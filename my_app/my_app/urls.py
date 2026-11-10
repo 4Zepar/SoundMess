@@ -4,11 +4,16 @@ from django.contrib.auth import views as auth_views
 from django.urls import path, re_path
 from django.views.static import serve
 
-from pc_store.views import accounts, artists, catalog, errors, library, moderation, playback, social, wallet
+from pc_store.views import accounts, artists, catalog, errors, library, moderation, playback, radio, social, wallet
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', catalog.track_list, name='home'),
+    path('radio/batch/', radio.batch, name='radio_batch'),
+    path('radio/preferences/', radio.preferences, name='radio_preferences'),
+    path('radio/track/<int:track_id>/dislike/', radio.dislike, name='radio_dislike'),
+    path('radio/track/<int:track_id>/listen/', radio.listen, name='radio_listen'),
+    path('moderation/catalog/', moderation.catalog_sync, name='moderation_catalog'),
     path('releases/', catalog.release_list, name='release_list'),
     path('register/', accounts.register_view, name='register'),
     path('login/', auth_views.LoginView.as_view(template_name='login.html'), name='login'),

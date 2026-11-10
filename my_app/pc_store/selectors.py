@@ -1,7 +1,7 @@
 from django.db.models import Count, Exists, IntegerField, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 
-from .models import Album, Track
+from .models import Album, RadioDislike, Track
 
 
 def track_cards(user, queryset=None):
@@ -13,21 +13,22 @@ def track_cards(user, queryset=None):
         tracks = tracks.annotate(
             is_liked=Exists(
                 Track.likes.through.objects.filter(track_id=OuterRef('pk'), user_id=user.pk)
-            )
+            ),
+            is_disliked=Exists(RadioDislike.objects.filter(track_id=OuterRef('pk'), user_id=user.pk)),
         )
     return tracks
 
 
 def album_cards(queryset=None):
     albums = queryset if queryset is not None else Album.objects.published()
-    return albums.select_related('owner').annotate(track_count=Count('tracks', distinct=True))
+    return albums.select_related('owner', 'external_artist').annotate(track_count=Count('tracks', distinct=True))
 
 
 def filter_tracks(tracks, data, *, search=True):
     if search and data.get('search'):
         text = data['search']
         tracks = tracks.filter(
-            Q(title__icontains=text) | Q(artist__user__username__icontains=text) | Q(
+            Q(title__icontains=text) | Q(artist__user__username__icontains=text) | Q(artist__external_name__icontains=text) | Q(
                 contained_in__is_public=True,
                 contained_in__moderation_status='approved',
                 contained_in__title__icontains=text
@@ -57,7 +58,7 @@ def filter_tracks(tracks, data, *, search=True):
 def filter_albums(albums, data):
     if data.get('search'):
         text = data['search']
-        albums = albums.filter(Q(title__icontains=text) | Q(owner__username__icontains=text))
+        albums = albums.filter(Q(title__icontains=text) | Q(owner__username__icontains=text) | Q(external_artist__external_name__icontains=text))
     if data.get('release_type'):
         albums = albums.filter(release_type=data['release_type'])
     if data.get('release_year_from'):

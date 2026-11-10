@@ -12,5 +12,7 @@
     {% if can_manage_users %}
     <a class="tab {% if request.resolver_match.url_name == 'moderation_users' %}is-active{% endif %}"
         href="{% url 'moderation_users' %}">Пользователи</a>
+    <a class="tab {% if request.resolver_match.url_name == 'moderation_catalog' %}is-active{% endif %}"
+        href="{% url 'moderation_catalog' %}">Импорт</a>
     {% endif %}
 </nav>

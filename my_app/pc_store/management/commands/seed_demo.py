@@ -15,21 +15,37 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from pc_store.models import Album, Artist, Comment, Follow, PlayEvent, Track
+from pc_store.models import Album, Artist, Comment, Follow, PlayEvent, RadioPreferences, Track
 from pc_store.services.payments import adjust_balance
 from pc_store.services.albums import set_album_tracks
 
 
-def sample_audio(frequency):
-    """An original, quiet synthetic tone for testing; this is not a music recording."""
-    rate, seconds = 8000, 40
+def sample_audio(index):
+    """Generate an original instrumental loop using only synthesized notes."""
+    rate, seconds = 12000, 40
+    beat = (0.48, 0.62, 0.55, 0.52, 0.70, 0.57)[index]
+    root = (45, 48, 43, 41, 50, 47)[index]
+    chords = (0, -2, 3, 5) if index % 2 == 0 else (0, 5, 2, -3)
+    steps = (0, 7, 3, 12, 7, 3, 10, 7) if index % 2 == 0 else (0, 4, 7, 12, 7, 11, 4, 7)
+    bar = beat * 4
+    notes = []
+    for measure in range(math.ceil(seconds / bar)):
+        base = root + chords[measure % len(chords)]
+        pitches = [440 * 2 ** ((base + 12 + offset - 69) / 12) for offset in steps]
+        notes.append((440 * 2 ** ((base - 69) / 12), pitches))
     frames = array('h')
-    for index in range(rate * seconds):
-        moment = index / rate
-        envelope = min(1, moment, seconds - moment)
-        value = math.sin(2 * math.pi * frequency * moment)
-        value += 0.3 * math.sin(2 * math.pi * frequency * 1.5 * moment)
-        frames.append(round(1600 * envelope * value))
+    for sample in range(rate * seconds):
+        moment = sample / rate
+        measure = int(moment / bar)
+        beat_time = moment % beat
+        note_time = moment % (beat / 2)
+        bass, melody = notes[measure]
+        pitch = melody[min(7, int((moment - measure * bar) / (beat / 2)))]
+        lead = math.sin(math.tau * pitch * note_time) * min(1, note_time * 85) * math.exp(-12 * note_time)
+        low = math.sin(math.tau * bass * beat_time) * min(1, beat_time * 40) * math.exp(-6 * beat_time)
+        pulse = math.sin(math.tau * 50 * beat_time) * min(1, beat_time * 200) * math.exp(-30 * beat_time)
+        envelope = min(1, moment * 2, (seconds - moment) * 2)
+        frames.append(round(2600 * envelope * (lead + 0.6 * low + 0.25 * pulse)))
     if sys.byteorder != 'little':
         frames.byteswap()
     output = io.BytesIO()
@@ -54,7 +70,7 @@ class Command(BaseCommand):
             raise CommandError('Используйте пароль длиной не менее 10 символов.')
         accounts = {}
         for name, group in (
-            ('demo_listener', None), ('demo_pulse', None), ('demo_echo', None),
+            ('demo_listener', None), ('demo_indie', None), ('demo_pulse', None), ('demo_echo', None),
             ('demo_admin', 'Администраторы'),
         ):
             user, created = get_user_model().objects.get_or_create(username=name)
@@ -74,7 +90,7 @@ class Command(BaseCommand):
             artist, created = Artist.objects.get_or_create(
                 user=user,
                 defaults={
-                    'bio': 'Демонстрационный артист. Аудио — синтетические тестовые сигналы.',
+                    'bio': 'Демонстрационный артист. Аудио создано синтезатором SoundMess для локального показа.',
                     'moderation_status': 'approved'
                 },
             )
@@ -83,16 +99,18 @@ class Command(BaseCommand):
                 user.profile.save(update_fields=['role'])
             artists.append(artist)
         listener = accounts['demo_listener']
+        RadioPreferences.objects.get_or_create(user=listener, defaults={'genres': ['electronic']})
+        RadioPreferences.objects.get_or_create(user=accounts['demo_indie'], defaults={'genres': ['indie']})
         adjust_balance(
             user=listener, amount_cents=2500, operation_key='seed-demo:opening-balance',
             description='Начальный демонстрационный баланс',
         )
         Follow.objects.get_or_create(follower=listener, artist=artists[0])
         if options['with_sample_audio']:
-            self.create_catalog(artists, listener)
+            self.create_catalog(artists, listener, accounts['demo_indie'])
         self.stdout.write(self.style.SUCCESS('Демо готово. Реальные платежи не выполняются.'))
 
-    def create_catalog(self, artists, listener):
+    def create_catalog(self, artists, listener, indie_listener):
         now = timezone.now()
         tracks = []
         for index, title in enumerate(
@@ -107,12 +125,10 @@ class Command(BaseCommand):
                     'genre': ('electronic', 'indie', 'rock')[index % 3],
                     'mood': ('energetic', 'relax', 'melancholic')[index % 3],
                     'tempo': ('fast', 'slow', 'medium')[index % 3],
-                    'lyrics': 'Синтетический тестовый сигнал для демонстрации плеера.' if index % 2 == 0 else '',
-                    'is_explicit': index == 4,
                 },
             )
             if created:
-                track.audio_file.save(f'demo-{index + 1}.wav', ContentFile(sample_audio(180 + index * 40)))
+                track.audio_file.save(f'demo-{index + 1}.wav', ContentFile(sample_audio(index)))
                 for day in range(14):
                     for event_index in range((day + index) % 4):
                         token = uuid5(NAMESPACE_URL, f'soundmess-demo:{track.pk}:{day}:{event_index}').hex
@@ -141,6 +157,7 @@ class Command(BaseCommand):
         if created:
             set_album_tracks(playlist, tracks[:3])
         tracks[0].likes.add(listener)
+        tracks[1].likes.add(indie_listener)
         Comment.objects.get_or_create(
             author=listener, track=tracks[0], text='Тестовый комментарий с таймкодом.',
             defaults={'timestamp_seconds': 12},

@@ -1,6 +1,37 @@
 import { confirmAction, toast } from './http.js';
 import { PageDialog } from './page-dialog.js';
 
+function uploadPage(url, body, signal, report) {
+    return new Promise((resolve, reject) => {
+        const request = new XMLHttpRequest();
+        request.open('POST', url);
+        request.setRequestHeader('Accept', 'text/html');
+        request.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+        const abort = () => request.abort();
+        signal.addEventListener('abort', abort, { once: true });
+        request.addEventListener('loadend', () => signal.removeEventListener('abort', abort));
+        request.upload.addEventListener('progress', report);
+        request.addEventListener('load', () => resolve({
+            url: request.responseURL, text: () => request.responseText,
+        }));
+        request.addEventListener('error', () => reject(new Error('Upload failed')));
+        request.addEventListener('abort', () => reject(new DOMException('Upload aborted', 'AbortError')));
+        request.send(body);
+    });
+}
+
+function restoreSelectedFiles(form, data) {
+    if (!form || typeof DataTransfer === 'undefined') return;
+    for (const input of form.querySelectorAll('input[type="file"]:not([aria-invalid="true"])')) {
+        const file = data.get(input.name);
+        if (!(file instanceof File) || !file.size) continue;
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+}
+
 export class Navigation {
     constructor({ mount, unmount }) {
         this.mount = mount;
@@ -33,7 +64,7 @@ export class Navigation {
         const trigger = options.trigger || active;
         document.documentElement.classList.add('is-navigating');
         try {
-            const response = await fetch(url, {
+            const response = options.upload ? await uploadPage(url, options.body, controller.signal, options.upload) : await fetch(url, {
                 method: options.method || 'GET', body: options.body,
                 signal: controller.signal, credentials: 'same-origin',
                 headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
@@ -57,6 +88,7 @@ export class Navigation {
                 this.pageDialog.show(formPage, response.url || url, shell.querySelector('#main-content > .messages'), {
                     direct: options.history === false, trigger,
                 });
+                if (options.upload) restoreSelectedFiles(formPage.querySelector('form'), options.body);
                 return;
             }
             const returnToBackground = this.pageDialog.dialog.open && response.url === location.href;
@@ -67,8 +99,10 @@ export class Navigation {
             shell.querySelectorAll('script:not([type="application/json"])').forEach(script => script.remove());
             if (options.history !== false) {
                 history.replaceState({ ...history.state, scroll: workspace.scrollTop }, '');
-                const target = response.url || new URL(url, location.href).href;
-                if (options.replace || target === location.href) history.replaceState({ scroll }, '', target);
+                const requested = new URL(url, location.href);
+                const target = new URL(response.url || requested.href);
+                if (requested.pathname === target.pathname) target.hash = requested.hash;
+                if (options.replace || target.href === location.href) history.replaceState({ scroll }, '', target);
                 else history.pushState({ scroll }, '', target);
             }
             document.getElementById('app-shell').replaceWith(shell);
@@ -77,6 +111,13 @@ export class Navigation {
             if (csrf) document.querySelector('meta[name="csrf-token"]').content = csrf.content;
             this.mount();
             document.getElementById('workspace').scrollTop = returnToBackground ? workspace.scrollTop : scroll;
+            const hash = new URL(url, location.href).hash;
+            const section = hash && document.getElementById(hash.slice(1));
+            if (section && !options.preserveFocus) {
+                section.scrollIntoView({ block: 'start' });
+                section.querySelector('input[type="search"]')?.focus({ preventScroll: true });
+                return;
+            }
             const field = focus && document.getElementById(focus.id);
             if (field) {
                 field.focus({ preventScroll: true });
@@ -113,18 +154,31 @@ export class Navigation {
         if (!anchor || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         const url = new URL(anchor.href, location.href);
         if (url.origin !== location.origin || !['http:', 'https:'].includes(url.protocol) || anchor.target || anchor.hasAttribute('download') || url.pathname.startsWith('/admin/')) return;
-        if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
+        if (url.pathname === location.pathname && url.search === location.search && url.hash) {
+            if (url.hash === '#catalog-search') {
+                event.preventDefault();
+                const search = document.getElementById('catalog-search');
+                search?.scrollIntoView({ block: 'start' });
+                search?.querySelector('input[type="search"]')?.focus({ preventScroll: true });
+            }
+            return;
+        }
         event.preventDefault();
         if (url.href !== location.href || this.pageDialog.dialog.open) this.navigate(url.href, { trigger: anchor });
     }
 
     async onSubmit(event) {
         const form = event.target;
-        if (!(form instanceof HTMLFormElement) || form.matches('[data-comment-form], [data-native]')) return;
+        if (!(form instanceof HTMLFormElement) || form.matches('[data-comment-form], [data-native], [data-radio-preferences]')) return;
         event.preventDefault();
         if (form.dataset.submitting === 'true') return;
         form.dataset.submitting = 'true';
-        if (form.dataset.confirm && !await confirmAction(form.dataset.confirm)) {
+        const decision = event.submitter?.value;
+        const review = form.hasAttribute('data-review-form') && ['hidden', 'rejected'].includes(decision);
+        const confirmation = form.dataset.confirm || (review && (
+            decision === 'hidden' ? 'Скрыть публикацию из каталога?' : 'Отклонить материал?'
+        ));
+        if (confirmation && !await confirmAction(confirmation)) {
             delete form.dataset.submitting;
             return;
         }
@@ -138,12 +192,29 @@ export class Navigation {
         }
         const buttons = [...form.querySelectorAll('button[type="submit"], button:not([type])')];
         buttons.forEach(button => { button.disabled = true; });
+        const progress = form.querySelector('[data-upload-progress]');
+        const hasFile = [...data.values()].some(value => value instanceof File && value.size);
+        let upload;
+        if (method === 'POST' && progress && hasFile) {
+            const bar = progress.querySelector('progress');
+            const label = progress.querySelector('[role="status"]');
+            progress.hidden = false;
+            bar.removeAttribute('value');
+            label.textContent = 'Загружаем файлы…';
+            upload = event => {
+                if (!event.lengthComputable) return;
+                const percent = Math.round(event.loaded / event.total * 100);
+                bar.value = percent;
+                label.textContent = percent === 100 ? 'Проверяем файлы…' : 'Загрузка · ' + percent + '%';
+            };
+        }
         await this.navigate(target.href, {
-            method, ...(method === 'POST' ? { body: data } : {}),
+            method, upload, ...(method === 'POST' ? { body: data } : {}),
             preserveScroll: form.hasAttribute('data-filter-form'),
             preserveFocus: form.hasAttribute('data-filter-form'),
             replace: form.dataset.autoSubmit === 'true',
         });
+        if (progress) progress.hidden = true;
         buttons.forEach(button => { button.disabled = false; });
         delete form.dataset.submitting;
     }

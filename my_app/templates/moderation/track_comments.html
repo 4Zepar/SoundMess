@@ -7,7 +7,7 @@
 <div class="page-head">
     <div>
         <h1>{{ track.title }}</h1>
-        <p>{{ track.artist.user.username }} · Комментариев: {{ comment_count }} · Веток: {{ thread_count }}</p>
+        <p>{{ track.artist.name }} · Комментариев: {{ comment_count }} · Веток: {{ thread_count }}</p>
     </div>
     <a class="btn btn-ghost" href="{% url 'moderation_comments' %}{% if back_query %}?{{ back_query }}{% endif %}">К списку песен</a>
 </div>

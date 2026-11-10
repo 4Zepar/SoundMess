@@ -12,17 +12,21 @@ from .constants import GENRES, MOODS, TEMPOS, PublicationStatus, ReleaseType
 
 class ContentQuerySet(models.QuerySet):
     def published(self):
-        filters = {'moderation_status': PublicationStatus.APPROVED}
+        query = self.filter(moderation_status=PublicationStatus.APPROVED)
         if self.model._meta.model_name == 'track':
-            filters.update(artist__moderation_status='approved', artist__user__is_active=True)
-        else:
-            filters.update(is_public=True, owner__artist__moderation_status='approved', owner__is_active=True)
-        query = self.filter(**filters)
-        if self.model._meta.model_name == 'album':
-            query = query.filter(tracks__isnull=False).exclude(
-                tracks__in=Track.objects.exclude(moderation_status=PublicationStatus.APPROVED)
-            ).distinct()
-        return query
+            return query.filter(artist__in=Artist.objects.public())
+        query = query.filter(is_public=True).filter(
+            Q(owner__artist__moderation_status='approved', owner__is_active=True)
+            | Q(external_artist__in=Artist.objects.public())
+        )
+        return query.filter(tracks__isnull=False).exclude(
+            tracks__in=Track.objects.exclude(moderation_status=PublicationStatus.APPROVED)
+        ).distinct()
+
+    def playable(self):
+        return self.published().exclude(
+            Q(source_provider='', audio_file='') | Q(source_available=False)
+        )
 
     def visible_to(self, user):
         from .permissions import can_manage_users
@@ -75,13 +79,42 @@ class Profile(models.Model):
         return str(self.user)
 
 
-class Artist(models.Model):
+class CatalogSource(models.Model):
+    source_provider = models.CharField(max_length=20, blank=True)
+    source_id = models.CharField(max_length=80, blank=True)
+    source_url = models.URLField(max_length=600, blank=True)
+    artwork_url = models.URLField(max_length=600, blank=True)
+
+    class Meta:
+        abstract = True
+        constraints = [
+            models.UniqueConstraint(
+                fields=['source_provider', 'source_id'],
+                condition=~Q(source_provider=''),
+                name='%(class)s_unique_catalog_source',
+            ),
+        ]
+
+    @property
+    def source_label(self):
+        return {'audius': 'Audius', 'jamendo': 'Jamendo'}.get(self.source_provider, '')
+
+
+class ArtistQuerySet(models.QuerySet):
+    def public(self):
+        return self.filter(moderation_status='approved').filter(
+            Q(user__is_active=True) | Q(user__isnull=True, source_provider__in=('audius', 'jamendo'))
+        )
+
+
+class Artist(CatalogSource):
     MODERATION_STATUS_CHOICES = [
         ('pending', 'На проверке'),
         ('approved', 'Одобрен'),
         ('rejected', 'Отклонён')
     ]
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True)
+    external_name = models.CharField(max_length=200, blank=True)
     bio = models.TextField(blank=True, max_length=2000, verbose_name='Об артисте')
     is_premium = models.BooleanField(default=False)
     moderation_status = models.CharField(
@@ -93,14 +126,25 @@ class Artist(models.Model):
     moderation_note = models.TextField(blank=True, max_length=2000)
     reviewed_at = models.DateTimeField(null=True, blank=True)
 
+    objects = ArtistQuerySet.as_manager()
+
+    @property
+    def name(self):
+        return self.user.username if self.user_id else self.external_name
+
+    @property
+    def avatar_url(self):
+        from .templatetags.music import image_url
+        return image_url(self.user.profile.avatar) if self.user_id else self.artwork_url
+
     def __str__(self):
-        return str(self.user)
+        return self.name
 
     def get_absolute_url(self):
         return reverse('artist_detail', args=[self.pk])
 
 
-class Track(ModeratedContent):
+class Track(ModeratedContent, CatalogSource):
     RELEASE_TYPE_CHOICES = ReleaseType.choices
     artist = models.ForeignKey(Artist, on_delete=models.CASCADE, related_name='tracks')
     title = models.CharField(max_length=200, verbose_name='Название')
@@ -123,8 +167,13 @@ class Track(ModeratedContent):
     lyrics = models.TextField(blank=True, max_length=30000, verbose_name='Текст песни')
     is_explicit = models.BooleanField(default=False, verbose_name='Содержит ненормативную лексику')
     likes = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='liked_tracks', blank=True)
+    stream_url = models.URLField(max_length=600, blank=True)
+    source_license = models.CharField(max_length=300, blank=True)
+    source_available = models.BooleanField(default=True)
+    source_popularity = models.PositiveIntegerField(default=0)
+    tags = models.JSONField(default=list, blank=True)
 
-    class Meta:
+    class Meta(CatalogSource.Meta):
         ordering = ['-published_at', '-pk']
         indexes = [
             models.Index(fields=['moderation_status', '-published_at'], name='track_mod_pub_idx'),
@@ -137,16 +186,28 @@ class Track(ModeratedContent):
         return reverse('comment_page', args=[self.pk])
 
     @property
+    def cover_url(self):
+        from .templatetags.music import image_url
+        return self.artwork_url or image_url(self.cover)
+
+    @property
     def audio_url(self):
+        if self.source_provider:
+            return reverse('track_audio', args=[self.pk]) if self.source_available and self.stream_url else ''
         if not self.audio_file or not self.audio_file.storage.exists(self.audio_file.name):
             return ''
         return reverse('track_audio', args=[self.pk])
 
 
-class Album(ModeratedContent):
+class Album(ModeratedContent, CatalogSource):
     title = models.CharField(max_length=200, verbose_name='Название')
     description = models.TextField(blank=True, max_length=2000, verbose_name='Описание')
-    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='albums')
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='albums', null=True, blank=True
+    )
+    external_artist = models.ForeignKey(
+        Artist, on_delete=models.CASCADE, related_name='external_releases', null=True, blank=True
+    )
     tracks = models.ManyToManyField(Track, through='AlbumTrack', related_name='contained_in', blank=True)
     is_favorite_folder = models.BooleanField(default=False)
     is_public = models.BooleanField(default=False, verbose_name='Публичный релиз')
@@ -161,9 +222,9 @@ class Album(ModeratedContent):
     cover = models.ImageField(upload_to='album_covers/', blank=True, null=True, verbose_name='Обложка')
     saved_by = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='saved_albums', blank=True)
 
-    class Meta:
+    class Meta(CatalogSource.Meta):
         ordering = ['-created_at', '-pk']
-        constraints = [
+        constraints = [*CatalogSource.Meta.constraints,
             models.UniqueConstraint(
                 fields=['owner'],
                 condition=Q(is_favorite_folder=True),
@@ -173,6 +234,15 @@ class Album(ModeratedContent):
 
     def __str__(self):
         return self.title
+
+    @property
+    def artist_name(self):
+        return self.external_artist.name if self.external_artist_id else self.owner.username
+
+    @property
+    def cover_url(self):
+        from .templatetags.music import image_url
+        return self.artwork_url or image_url(self.cover)
 
     def get_absolute_url(self):
         return reverse('album_detail', args=[self.pk])
@@ -357,3 +427,38 @@ class ModerationAction(models.Model):
         permissions = [
             ('manage_accounts', 'Управление пользователями и балансами')
         ]
+
+
+class CatalogSync(models.Model):
+    provider = models.CharField(max_length=20)
+    started_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True)
+    imported = models.PositiveIntegerField(default=0)
+    updated = models.PositiveIntegerField(default=0)
+    unavailable = models.PositiveIntegerField(default=0)
+    error = models.TextField(blank=True)
+
+
+class RadioPreferences(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    genres = models.JSONField(default=list, blank=True)
+
+
+class RadioDislike(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    track = models.ForeignKey(Track, on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'track'], name='radio_unique_dislike')]
+
+
+class RadioListen(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    track = models.ForeignKey(Track, on_delete=models.CASCADE)
+    token = models.CharField(max_length=64)
+    result = models.CharField(max_length=10)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'token'], name='radio_unique_listen')]
+        indexes = [models.Index(fields=['user', '-created_at'])]

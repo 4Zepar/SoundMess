@@ -1,5 +1,5 @@
 import { api, ApiError, confirmAction, toast } from './http.js';
-import { formatTime } from './player.js';
+import { formatTime, trackData } from './player.js';
 
 function node(tag, className, text) {
     const result = document.createElement(tag);
@@ -57,6 +57,31 @@ export class Actions {
             if (tab) { this.selectTab(tab.dataset.tab); return; }
             const close = target.closest('[data-close-dialog]');
             if (close) { close.closest('dialog').close(); return; }
+            const startRadio = target.closest('[data-radio-mode]');
+            if (startRadio) {
+                startRadio.disabled = true;
+                const details = startRadio.closest('details');
+                if (details) details.open = false;
+                const row = startRadio.closest('[data-track-source]');
+                try {
+                    await this.player.radio.start({
+                        mode: startRadio.dataset.radioMode,
+                        genre: startRadio.dataset.radioGenre || '',
+                        seed: startRadio.dataset.radioSeed || null,
+                    }, row ? trackData(row) : null);
+                } finally {
+                    startRadio.disabled = false;
+                }
+                return;
+            }
+            const queueAdd = target.closest('[data-queue-add]');
+            if (queueAdd) {
+                const added = this.player.addManual(trackData(queueAdd.closest('[data-track-source]')));
+                toast(added ? 'Трек добавлен в очередь.' : 'Трек уже выбран.');
+                return;
+            }
+            const dislike = target.closest('#radio-dislike');
+            if (dislike) { await this.dislike(dislike); return; }
             const play = target.closest('[data-play-track]');
             if (play) { this.player.playFromRow(play.closest('[data-track-source]')); return; }
             const like = target.closest('[data-like-id]');
@@ -107,13 +132,51 @@ export class Actions {
             }
             document.querySelectorAll('[data-like-count="' + id + '"]').forEach(count => { count.textContent = result.like_count; });
             document.querySelectorAll('[data-track-source][data-track-id="' + id + '"]').forEach(row => { row.dataset.liked = String(result.liked); });
+            if (result.liked) {
+                if (this.player.current?.id === id) this.player.current.disliked = false;
+                document.querySelectorAll('[data-track-source][data-track-id="' + id + '"]')
+                    .forEach(row => { row.dataset.disliked = 'false'; });
+            }
             this.player.setLiked(id, result.liked);
+            this.player.radio.refresh();
             if (document.getElementById('app-shell').dataset.page === 'profile') {
                 await this.navigation.navigate(location.href, { replace: true, preserveScroll: true });
             }
         } finally {
             this.pending.delete(key);
             controls.forEach(control => { control.disabled = false; });
+        }
+    }
+
+    async dislike(button) {
+        if (this.requireLogin()) return;
+        const track = this.player.current;
+        if (!track || button.disabled) return;
+        button.disabled = true;
+        try {
+            const { disliked, like_count: count } = await api('/radio/track/' + track.id + '/dislike/', {
+                disliked: !track.disliked,
+            });
+            track.disliked = disliked;
+            if (disliked) {
+                this.player.setLiked(track.id, false);
+                document.querySelectorAll('[data-like-id="' + track.id + '"]').forEach(control => {
+                    control.dataset.liked = 'false';
+                    control.classList.remove('is-liked');
+                    control.setAttribute('aria-pressed', 'false');
+                    control.setAttribute('aria-label', 'Добавить в любимое');
+                });
+                document.querySelectorAll('[data-like-count="' + track.id + '"]')
+                    .forEach(label => { label.textContent = count; });
+            }
+            document.querySelectorAll('[data-track-source][data-track-id="' + track.id + '"]').forEach(row => {
+                row.dataset.disliked = String(disliked);
+                if (disliked) row.dataset.liked = 'false';
+            });
+            this.player.radio.refresh();
+            toast(disliked ? 'Этот трек больше не появится в радио.' : 'Реакция отменена.');
+        } finally {
+            button.disabled = false;
         }
     }
 
@@ -201,6 +264,23 @@ export class Actions {
     }
 
     async onSubmit(event) {
+        const preferences = event.target.closest('[data-radio-preferences]');
+        if (preferences) {
+            event.preventDefault();
+            const button = preferences.querySelector('button[type="submit"]');
+            if (button.disabled) return;
+            button.disabled = true;
+            try {
+                await api('/radio/preferences/', { genres: new FormData(preferences).getAll('genre') });
+                this.player.radio.refresh();
+                toast('Музыкальные предпочтения сохранены.');
+            } catch (error) {
+                this.handleError(error);
+            } finally {
+                button.disabled = false;
+            }
+            return;
+        }
         const form = event.target.closest('[data-comment-form]');
         if (!form) return;
         event.preventDefault();

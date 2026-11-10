@@ -1,0 +1,43 @@
+<section class="surface-section radio-hero" aria-labelledby="radio-title">
+    <div class="radio-copy">
+        <span class="radio-eyebrow"><span aria-hidden="true"></span> Персональное радио</span>
+        <h1 id="radio-title">Радио SoundMess</h1>
+        <p>Открой независимую музыку. Сохраняй то, что нравится, и слушай, как меняется подборка.</p>
+        <div class="radio-start">
+            <button class="btn" type="button" data-radio-mode="personal">
+                {% include 'includes/icon.html' with name='play' %} Для меня
+            </button>
+            <details class="radio-settings">
+                <summary>Радио по жанру</summary>
+                <div class="radio-genres">
+                    {% for genre, label in radio_genres %}
+                    <button class="btn btn-ghost" type="button" data-radio-mode="genre" data-radio-genre="{{ genre }}">{{ label }}</button>
+                    {% endfor %}
+                </div>
+            </details>
+        </div>
+        {% if user.is_authenticated %}
+        <details class="radio-settings radio-preferences">
+            <summary>Мои жанры</summary>
+            <form data-radio-preferences>
+                <fieldset>
+                    <legend>Что тебе хочется слушать чаще?</legend>
+                    <div class="radio-genres">
+                        {% for genre, label in radio_genres %}
+                        <label><input type="checkbox" name="genre" value="{{ genre }}"{% if genre in preferred_genres %} checked{% endif %}> {{ label }}</label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                <button class="btn btn-secondary" type="submit">Сохранить</button>
+            </form>
+        </details>
+        {% endif %}
+        <p class="radio-status" data-radio-status role="status"></p>
+    </div>
+    <div class="radio-visual" aria-hidden="true">
+        <div class="radio-orbit"></div>
+        <div class="radio-wave">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+    </div>
+</section>

@@ -53,7 +53,12 @@ def review_content(instance, *, actor, decision, note=''):
     if decision in {'approved', 'rejected'} and instance.moderation_status not in {'pending', 'hidden'}:
         raise ValidationError('Материал должен быть отправлен на проверку.')
     if decision == 'approved':
-        if isinstance(instance, Album):
+        if instance.source_provider:
+            if isinstance(instance, Album) and not instance.tracks.exists():
+                raise ValidationError('В источнике релиза пока нет треков.')
+            if not isinstance(instance, Album) and not instance.audio_url:
+                raise ValidationError('Провайдер больше не даёт доступ к этому треку.')
+        elif isinstance(instance, Album):
             validate_release(instance, instance.tracks.all())
         else:
             require_approved_artist(instance.artist.user)

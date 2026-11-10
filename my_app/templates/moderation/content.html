@@ -52,9 +52,9 @@
             <h2><a href="{{ item.get_absolute_url }}">{{ item.title }}</a></h2>
             <p>
                 {% if kind == 'track' %}
-                {{ item.artist.user.username }}
+                {{ item.artist.name }}
                 {% else %}
-                {{ item.owner.username }}
+                {{ item.artist_name }}
                 {% endif %}
                 ·
                 {{ item.created_at|date:'d.m.Y H:i' }}
@@ -64,7 +64,8 @@
 
     </div>
     {% if kind == 'track' %}
-    <audio controls class="audio-preview" data-audio-preview src="{{ item.audio_url }}"></audio>
+    {% if item.audio_url %}<audio controls preload="none" class="audio-preview" data-audio-preview src="{{ item.audio_url }}"></audio>
+    {% else %}<p class="muted">Аудио недоступно.</p>{% endif %}
     {% else %}
     <p class="review-description">{{ item.description }}</p>
     {% endif %}
@@ -76,7 +77,7 @@
     {% endif %}
 
     {% if item.moderation_status != 'draft' and item.moderation_status != 'rejected' %}
-    <form class="review-controls" method="post"
+    <form class="review-controls" data-review-form method="post"
         action="{% if kind == 'track' %}{% url 'review_track' item.id %}{% else %}{% url 'review_album' item.id %}{% endif %}">
 
         {% csrf_token %}

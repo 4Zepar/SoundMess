@@ -41,7 +41,7 @@
     {% endif %}
 
     {% if application.moderation_status == 'pending' %}
-    <form class="review-controls" method="post" action="{% url 'review_artist_application' application.id %}">
+    <form class="review-controls" data-review-form method="post" action="{% url 'review_artist_application' application.id %}">
         {% csrf_token %}
         <label class="sr-only" for="note-{{ application.id }}">Причина решения</label><textarea
             id="note-{{ application.id }}" name="note" rows="2" maxlength="2000"

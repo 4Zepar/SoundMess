@@ -4,7 +4,7 @@ import re
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F
-from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpResponse
+from django.http import Http404, HttpResponse, JsonResponse, HttpResponseRedirect, StreamingHttpResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
@@ -18,7 +18,7 @@ def record_play(request, track_id):
     token = data.get('playback_token')
     if not isinstance(token, str) or not token.strip() or len(token) > 64:
         raise ValidationError('Некорректный идентификатор прослушивания.')
-    track = get_object_or_404(Track.objects.published(), pk=track_id)
+    track = get_object_or_404(Track.objects.playable(), pk=track_id)
     with transaction.atomic():
         event, created = PlayEvent.objects.get_or_create(
             playback_token=token,
@@ -64,6 +64,12 @@ def audio_chunks(field, start, length):
 @require_http_methods(['GET', 'HEAD'])
 def track_audio(request, track_id):
     track = get_object_or_404(Track.objects.visible_to(request.user), pk=track_id)
+    if track.source_provider:
+        if not track.source_available or not track.stream_url:
+            raise Http404
+        response = HttpResponseRedirect(track.stream_url)
+        response['Cache-Control'] = 'no-store'
+        return response
     if not track.audio_file:
         raise Http404
     try:

@@ -5,25 +5,26 @@
 {% block surface_class %}{% endblock %}
 
 {% block title %}
-{{ artist.user.username }}
+{{ artist.name }}
 {% endblock %}
 
 {% block content %}
 
 <section class="surface-section service-panel detail-hero artist-hero" aria-labelledby="artist-title">
     <div class="detail-art">
-        {% with avatar=artist.user.profile.avatar|image_url %}
+        {% with avatar=artist.avatar_url %}
 
         {% if avatar %}
         <img src="{{ avatar }}" alt="">
         {% else %}
-        <span class="art-placeholder">{{ artist.user.username|first|upper }}</span>
+        <span class="art-placeholder">{{ artist.name|first|upper }}</span>
         {% endif %}
 
         {% endwith %}
     </div>
     <div class="detail-info">
-        <h1 id="artist-title">{{ artist.user.username }}</h1>
+        <h1 id="artist-title">{{ artist.name }}</h1>
+        {% if artist.source_url %}<p><a href="{{ artist.source_url }}" target="_blank" rel="noopener noreferrer">Профиль на {{ artist.source_label }}</a></p>{% endif %}
         <p>{{ artist.bio|default:'Музыка говорит сама за себя.' }}</p>
         <p><span data-followers-count="{{ artist.id }}">{{ artist.followers.count }}</span> подписчиков</p>
         {% if user != artist.user %}
@@ -38,9 +39,9 @@
                 {% else %}
                 Подписаться
                 {% endif %}
-            </button><a class="btn btn-ghost" href="{% url 'support_artist' artist.id %}">
+            </button>{% if artist.user_id %}<a class="btn btn-ghost" href="{% url 'support_artist' artist.id %}">
                 {% include 'includes/icon.html' with name='heart' small=True %}
-                Поддержать</a>
+                Поддержать</a>{% endif %}
         </div>
         {% endif %}
     </div>

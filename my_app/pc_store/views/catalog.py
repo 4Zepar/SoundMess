@@ -5,15 +5,24 @@ from django.db.models import Case, Q, Value, When
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
+from pc_store.constants import GENRES
 from pc_store.forms import TrackFilterForm
-from pc_store.models import Album, Artist, Comment, Track
+from pc_store.models import Album, Artist, Comment, RadioPreferences, Track
 from pc_store.selectors import album_cards, filter_albums, filter_tracks, track_cards
 
 
 def track_list(request):
     form = TrackFilterForm(request.GET)
     tracks = track_cards(request.user)
+    search = ''
+    matching_artists = matching_albums = []
     if form.is_valid():
+        search = form.cleaned_data.get('search', '')
+        if search:
+            matching_artists = Artist.objects.public().select_related('user').filter(
+                Q(user__username__icontains=search) | Q(external_name__icontains=search)
+            )[:5]
+            matching_albums = filter_albums(album_cards(), {'search': search})[:5]
         tracks = filter_tracks(tracks, form.cleaned_data)
         sort = form.cleaned_data.get('sort')
         order = '-plays_count' if sort == 'popular' else '-like_count' if sort == 'liked' else '-created_at'
@@ -21,7 +30,16 @@ def track_list(request):
     else:
         tracks = tracks.none()
     page = Paginator(tracks, 24).get_page(request.GET.get('page'))
-    return render(request, 'index.html', {'page_obj': page, 'tracks': page.object_list, 'filter_form': form})
+    preferred_genres = []
+    if request.user.is_authenticated:
+        preferred_genres = RadioPreferences.objects.filter(
+            user=request.user
+        ).values_list('genres', flat=True).first() or []
+    return render(request, 'index.html', {
+        'page_obj': page, 'tracks': page.object_list, 'filter_form': form,
+        'search': search, 'matching_artists': matching_artists, 'matching_albums': matching_albums,
+        'radio_genres': GENRES, 'preferred_genres': preferred_genres,
+    })
 
 
 def release_list(request):
@@ -56,27 +74,24 @@ def release_list(request):
 
 def artist_list(request):
     query = request.GET.get('q', '')[:200].strip()
-    artists = Artist.objects.filter(
-        moderation_status='approved',
-        user__is_active=True
-    ).select_related('user__profile')
+    artists = Artist.objects.public().select_related('user__profile')
     if query:
-        artists = artists.filter(user__username__icontains=query)
-    page = Paginator(artists.order_by('user__username'), 24).get_page(request.GET.get('page'))
+        artists = artists.filter(Q(user__username__icontains=query) | Q(external_name__icontains=query))
+    page = Paginator(artists.order_by('external_name', 'user__username', 'pk'), 24).get_page(request.GET.get('page'))
     return render(request, 'artists.html', {'artists': page.object_list, 'page_obj': page, 'search': query})
 
 
 def artist_detail(request, artist_id):
     artist = get_object_or_404(
-        Artist.objects.select_related('user__profile'),
-        pk=artist_id,
-        moderation_status='approved',
-        user__is_active=True
+        Artist.objects.public().select_related('user__profile'),
+        pk=artist_id
     )
     tracks = track_cards(request.user, Track.objects.published().filter(artist=artist))
+    albums = Album.objects.published().filter(
+        Q(external_artist=artist) if artist.source_provider else Q(owner=artist.user)
+    )
     return render(request, 'artist_detail.html', {
-        'artist': artist, 'tracks': tracks,
-        'albums': album_cards(Album.objects.published().filter(owner=artist.user)),
+        'artist': artist, 'tracks': tracks, 'albums': album_cards(albums),
         'is_following': request.user.is_authenticated and artist.followers.filter(
             follower=request.user
         ).exists(),
@@ -84,7 +99,7 @@ def artist_detail(request, artist_id):
 
 
 def album_detail(request, album_id):
-    album = get_object_or_404(Album.objects.visible_to(request.user).select_related('owner'), pk=album_id)
+    album = get_object_or_404(Album.objects.visible_to(request.user).select_related('owner', 'external_artist'), pk=album_id)
     if album.is_favorite_folder:
         tracks = Track.objects.visible_to(request.user).filter(likes=album.owner)
     else:

@@ -4,12 +4,13 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
 from pc_store.http import api_endpoint, integer, json_body
-from pc_store.models import Album, Artist, Comment, Follow, ListeningHistory, Track
+from pc_store.models import Album, Artist, Comment, Follow, ListeningHistory, RadioDislike, Track
 from pc_store.selectors import album_cards, track_cards
 from pc_store.templatetags.music import image_url
 
@@ -29,6 +30,7 @@ def toggle_like(request, track_id):
         liked = desired_state(data, 'liked', track.likes.filter(pk=request.user.pk).exists())
         if liked:
             track.likes.add(request.user)
+            RadioDislike.objects.filter(user=request.user, track=track).delete()
         else:
             track.likes.remove(request.user)
     return JsonResponse({'liked': liked, 'like_count': track.likes.count()})
@@ -37,7 +39,7 @@ def toggle_like(request, track_id):
 @api_endpoint()
 def toggle_follow(request, artist_id):
     data = json_body(request)
-    artist = get_object_or_404(Artist, pk=artist_id, moderation_status='approved', user__is_active=True)
+    artist = get_object_or_404(Artist.objects.public(), pk=artist_id)
     if artist.user_id == request.user.pk:
         raise ValidationError('Нельзя подписаться на самого себя.')
     following = desired_state(
@@ -56,10 +58,8 @@ def toggle_follow(request, artist_id):
 @login_required
 def feed_view(request):
     followed = request.user.artist_follows.values_list('artist_id', flat=True)
-    followed_artists = Artist.objects.filter(
-        pk__in=followed, moderation_status='approved', user__is_active=True,
-    ).select_related('user__profile').order_by('user__username', 'pk')
-    albums = album_cards(Album.objects.published().filter(owner__artist__in=followed))
+    followed_artists = Artist.objects.public().filter(pk__in=followed).select_related('user__profile').order_by('user__username', 'pk')
+    albums = album_cards(Album.objects.published().filter(Q(owner__artist__in=followed) | Q(external_artist__in=followed)))
     tracks = track_cards(
         request.user,
         Track.objects.published().filter(

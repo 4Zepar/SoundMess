@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 
 from pc_store.constants import HISTORY_LIMIT
 from pc_store.forms import BalanceAdjustmentForm, ModerationCommentFilterForm, ReviewForm, UsernameChangeForm
-from pc_store.models import Album, Artist, Comment, ModerationAction, Track
+from pc_store.models import Album, Artist, CatalogSync, Comment, ModerationAction, Track
 from pc_store.permissions import administrator_required
 from pc_store.selectors import album_cards, track_cards
 from pc_store.services.payments import adjust_balance
@@ -23,7 +23,7 @@ from pc_store.views.wallet import payment_token, read_payment_token
 @administrator_required
 def dashboard(request):
     return render(request, 'moderation/dashboard.html', {
-        'pending_artists_count': Artist.objects.filter(moderation_status='pending').count(),
+        'pending_artists_count': Artist.objects.filter(user__isnull=False, moderation_status='pending').count(),
         'pending_tracks_count': Track.objects.filter(moderation_status='pending').count(),
         'pending_albums_count': Album.objects.filter(is_public=True, moderation_status='pending').count(),
         'actions': list(ModerationAction.objects.select_related('actor')[:HISTORY_LIMIT]),
@@ -41,7 +41,7 @@ def delete_action(request, action_id):
 @administrator_required
 def applications(request):
     status = request.GET.get('status', 'pending')
-    query = Artist.objects.select_related('user__profile')
+    query = Artist.objects.filter(user__isnull=False).select_related('user__profile')
     if status in {'pending', 'approved', 'rejected'}:
         query = query.filter(moderation_status=status)
     page = Paginator(query.order_by('-user__date_joined'), 20).get_page(request.GET.get('page'))
@@ -55,7 +55,7 @@ def applications(request):
 @administrator_required
 @require_POST
 def review_application(request, artist_id):
-    artist = get_object_or_404(Artist, pk=artist_id)
+    artist = get_object_or_404(Artist, pk=artist_id, user__isnull=False)
     form = ReviewForm(request.POST)
     if not form.is_valid() or form.cleaned_data['decision'] not in {'approved', 'rejected'}:
         messages.error(request, 'Выберите решение и укажите причину отклонения.')
@@ -91,14 +91,15 @@ def content_queue(request, kind):
     query = model.objects.all()
     query = query.select_related(
         'artist__user'
-    ) if kind == 'track' else query.filter(is_public=True).select_related('owner')
+    ) if kind == 'track' else query.filter(is_public=True).select_related('owner', 'external_artist')
     status = request.GET.get('status', 'pending')
     if status in {'draft', 'pending', 'approved', 'rejected', 'hidden'}:
         query = query.filter(moderation_status=status)
     search = request.GET.get('q', '')[:200].strip()
     if search:
         owner = 'artist__user__username__icontains' if kind == 'track' else 'owner__username__icontains'
-        query = query.filter(Q(title__icontains=search) | Q(**{owner: search}))
+        external = 'artist__external_name__icontains' if kind == 'track' else 'external_artist__external_name__icontains'
+        query = query.filter(Q(title__icontains=search) | Q(**{owner: search}) | Q(**{external: search}))
     page = Paginator(query.order_by('-created_at', '-pk'), 20).get_page(request.GET.get('page'))
     return render(
         request,
@@ -370,3 +371,12 @@ def update_user(request, user_id):
     if action == 'deleted':
         return redirect('moderation_users')
     return redirect('moderation_user_detail', user_id=user_id)
+
+
+@administrator_required
+def catalog_sync(request):
+    return render(request, 'moderation/catalog.html', {
+        'runs': CatalogSync.objects.order_by('-started_at')[:20],
+        'tracks_total': Track.objects.exclude(source_provider='').count(),
+        'tracks_playable': Track.objects.playable().exclude(source_provider='').count(),
+    })

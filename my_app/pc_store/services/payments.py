@@ -64,7 +64,7 @@ def adjust_balance(*, user, amount_cents, operation_key, description):
 def donate(*, donor, artist, amount_cents, operation_key):
     if donor.pk == artist.user_id:
         raise ValidationError('Нельзя поддержать самого себя.')
-    if amount_cents <= 0 or artist.moderation_status != 'approved' or not artist.user.is_active:
+    if amount_cents <= 0 or artist.moderation_status != 'approved' or not artist.user_id or not artist.user.is_active:
         raise ValidationError('Операция недоступна.')
     _validate_key(operation_key, 64)
     wallets = _lock_wallets(donor, artist.user)

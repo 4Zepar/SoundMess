@@ -10,10 +10,10 @@
 
 {% block content %}
 
-{% with cover=track.cover|image_url audio_url=track.audio_url %}
+{% with cover=track.cover_url audio_url=track.audio_url %}
 <section class="surface-section track-overview" aria-labelledby="track-title" {% include 'includes/track_source.html' %}>
     <div class="detail-hero release-hero">
-        {% if track.moderation_status == 'approved' and track.published_at %}
+        {% if track.moderation_status == 'approved' and track.published_at and not track.source_provider %}
         <div class="release-date">
             Дата публикации · <time datetime="{{ track.published_at|date:'c' }}">{{ track.published_at|date:'d.m.Y' }}</time>
         </div>
@@ -29,7 +29,7 @@
         </div>
         <div class="detail-info">
             <h1 id="track-title">{{ track.title }}</h1>
-            <p><a href="{{ track.artist.get_absolute_url }}">{{ track.artist.user.username }}</a> ·
+            <p><a href="{{ track.artist.get_absolute_url }}">{{ track.artist.name }}</a> ·
                 {{ track.get_genre_display }} · {{ track.get_release_type_display }}
                 {% if track.release_year %}
                 · {{ track.release_year }}
@@ -44,8 +44,32 @@
             {% if track.artist.user == user and track.moderation_note %}
             <div class="alert alert-info">{{ track.moderation_note }}</div>
             {% endif %}
+            {% if track.source_url %}
+            <p class="catalog-source">
+                <a href="{{ track.source_url }}" target="_blank" rel="noopener noreferrer">Оригинал на {{ track.source_label }}</a>
+                {% if track.source_provider == 'jamendo' and track.source_license %}
+                · <a href="{{ track.source_license }}" target="_blank" rel="noopener noreferrer">Лицензия Creative Commons</a>
+                {% elif track.source_provider == 'audius' %}
+                · {{ track.source_license|default:'Воспроизведение через Audius API' }}
+                {% endif %}
+            </p>
+            {% endif %}
             <div class="button-row">
+                {% if audio_url %}
+                <button class="btn" type="button" data-play-track>Слушать</button>
+                {% if track.moderation_status == 'approved' %}
+                <button class="btn btn-secondary" type="button" data-radio-mode="track" data-radio-seed="{{ track.pk }}">Радио по треку</button>
+                {% endif %}
+                <button class="btn btn-ghost" type="button" data-queue-add>В очередь</button>
+                {% endif %}
+                {% if track.moderation_status == 'approved' %}
+                <button class="icon-button {% if track.is_liked %}is-liked{% endif %}" type="button"
+                    data-like-id="{{ track.pk }}" data-liked="{{ track.is_liked|yesno:'true,false' }}"
+                    data-like-url="{% url 'toggle_like' track.pk %}" aria-label="Добавить в любимое"
+                    aria-pressed="{{ track.is_liked|yesno:'true,false' }}">{% include 'includes/icon.html' with name='heart' %}</button>
+                {% else %}
                 {% include 'includes/status.html' with item=track %}
+                {% endif %}
                 {% if can_manage_users and track.moderation_status == 'pending' and track.artist.user_id != user.pk %}
                 <form method="post" action="{% url 'review_track' track.id %}">
                     {% csrf_token %}

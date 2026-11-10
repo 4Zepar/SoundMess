@@ -1,6 +1,6 @@
 {% load music %}
 
-{% with cover=track.cover|image_url audio_url=track.audio_url %}
+{% with cover=track.cover_url audio_url=track.audio_url %}
 
 <div class="track-row" {% include 'includes/track_source.html' %}>
     <div class="track-art">
@@ -22,7 +22,9 @@
             {% if track.is_explicit %}
             <span class="badge" title="Ненормативная лексика">E</span>
             {% endif %}
-        </a><a class="track-artist" href="{{ track.artist.get_absolute_url }}">{{ track.artist.user.username }}</a>
+        </a><a class="track-artist" href="{{ track.artist.get_absolute_url }}">{{ track.artist.name }}</a>
+        {% if track.source_url %}<a class="track-source-tag" href="{{ track.source_url }}" target="_blank" rel="noopener noreferrer">{{ track.source_label }}</a>{% endif %}
+        {% if not audio_url and track.source_provider %}<small class="muted">Недоступен у источника</small>{% endif %}
     </div>
     <span class="track-genre">{{ track.get_genre_display }}</span><span class="track-stat"
         title="Прослушивания">{{ track.plays_count }}</span>

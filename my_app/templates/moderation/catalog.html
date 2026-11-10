@@ -1,0 +1,31 @@
+{% extends 'moderation/base.html' %}
+
+{% block title %}Импорт музыки{% endblock %}
+
+{% block moderation_heading %}
+<div class="page-head">
+    <div>
+        <h1>Импорт музыки</h1>
+        <p>Воспроизводятся {{ tracks_playable }} из {{ tracks_total }} записей внешнего каталога.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block moderation_content %}
+<section class="surface-section service-panel" aria-labelledby="sync-history">
+    <h2 id="sync-history">Последние синхронизации</h2>
+    {% for run in runs %}
+    <article class="review-item">
+        <h3>{{ run.provider|title }} · {{ run.started_at|date:'d.m.Y H:i' }}</h3>
+        {% if run.error %}
+        <p class="alert alert-error">{{ run.error }}</p>
+        {% elif not run.completed_at %}
+        <p class="muted">Синхронизация выполняется.</p>
+        {% endif %}
+        <p>Добавлено {{ run.imported }} · обновлено {{ run.updated }} · недоступно {{ run.unavailable }}</p>
+    </article>
+    {% empty %}
+    <p class="muted">История появится после первого запуска <code>manage.py sync_catalog</code>.</p>
+    {% endfor %}
+</section>
+{% endblock %}

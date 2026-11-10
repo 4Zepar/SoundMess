@@ -2,7 +2,7 @@
 <article class="music-card">
     <a class="music-card-art" href="{{ album.get_absolute_url }}"
         aria-label="{{ album.title }}{% if show_new %} — новый релиз{% endif %}">
-        {% with cover=album.cover|image_url %}
+        {% with cover=album.cover_url %}
 
         {% if cover %}
         <img src="{{ cover }}" alt="" loading="lazy">
@@ -18,7 +18,7 @@
         {% endif %}
     </a>
     <a class="music-card-title" href="{{ album.get_absolute_url }}">{{ album.title }}</a>
-    <p class="music-card-caption">{{ album.owner.username }} · {{ album.track_count|default:0 }} треков</p>
+    <p class="music-card-caption">{{ album.artist_name }} · {{ album.track_count|default:0 }} треков</p>
     {% if show_status or show_management %}
     <div class="music-card-management">
         {% include 'includes/status.html' with item=album %}

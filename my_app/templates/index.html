@@ -2,16 +2,19 @@
 {% block surface_class %}{% endblock %}
 
 {% block title %}
-Треки
+Открыть музыку
 {% endblock %}
 
 {% block content %}
 
-<section class="surface-section catalog-intro" aria-labelledby="catalog-title">
+{% if not search %}
+{% include 'includes/radio_hero.html' %}
+{% endif %}
+<section id="catalog-search" class="surface-section catalog-intro" aria-labelledby="catalog-title">
 <div class="page-head">
     <div>
-        <h1 id="catalog-title">Твоя следующая находка</h1>
-        <p>Треки под настроение. Музыка, которую захочется оставить с собой.</p>
+        {% if search %}<h1 id="catalog-title">Поиск музыки</h1>{% else %}<h2 id="catalog-title">Поиск музыки</h2>{% endif %}
+        <p>Найди трек, артиста или релиз в каталоге SoundMess.</p>
     </div>
     {% if current_artist.moderation_status == 'approved' %}
     <a class="btn btn-secondary" href="{% url 'upload_track' %}">
@@ -33,6 +36,22 @@
     <h2 id="tracks-title">Все треки</h2>
 </div>
 
+{% if matching_artists or matching_albums %}
+<div class="catalog-matches">
+    {% if matching_artists %}
+    <section aria-label="Найденные артисты">
+        <h3>Артисты</h3>
+        <ul>{% for artist in matching_artists %}<li><a href="{{ artist.get_absolute_url }}">{{ artist.name }}</a></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+    {% if matching_albums %}
+    <section aria-label="Найденные релизы">
+        <h3>Релизы</h3>
+        <ul>{% for album in matching_albums %}<li><a href="{{ album.get_absolute_url }}">{{ album.title }}</a></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+</div>
+{% endif %}
 {% if tracks %}
 <div class="track-list">
     {% for track in tracks %}
@@ -45,7 +64,7 @@
 {% else %}
 <div class="empty-state">
     {% include 'includes/icon.html' with name='search' %}
-    <h2>Пока ничего не найдено</h2>
+    <h2>Треки не найдены</h2>
     <p>Попробуйте изменить фильтры или вернитесь позже за новыми треками.</p><a class="btn btn-secondary"
         href="{% url 'home' %}">Сбросить фильтры</a>
 </div>

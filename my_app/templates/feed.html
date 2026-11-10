@@ -29,15 +29,15 @@
         <li>
             <a class="followed-artist" href="{{ artist.get_absolute_url }}">
                 <span class="followed-artist-avatar">
-                    {% with avatar=artist.user.profile.avatar|image_url %}
+                    {% with avatar=artist.avatar_url %}
                     {% if avatar %}
                     <img src="{{ avatar }}" alt="" loading="lazy">
                     {% else %}
-                    <span class="art-placeholder">{{ artist.user.username|first|upper }}</span>
+                    <span class="art-placeholder">{{ artist.name|first|upper }}</span>
                     {% endif %}
                     {% endwith %}
                 </span>
-                <span class="followed-artist-name">{{ artist.user.username }}</span>
+                <span class="followed-artist-name">{{ artist.name }}</span>
             </a>
         </li>
         {% endfor %}
