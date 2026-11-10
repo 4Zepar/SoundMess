@@ -24,6 +24,15 @@ def album_cards(queryset=None):
     return albums.select_related('owner', 'external_artist').annotate(track_count=Count('tracks', distinct=True))
 
 
+def player_track_data(track, **extra):
+    return {
+        'id': str(track.pk), 'title': track.title, 'artist': track.artist.name,
+        'url': track.audio_url, 'cover': track.cover_url, 'detail': track.get_absolute_url(),
+        'duration': track.duration_seconds or 0, 'liked': getattr(track, 'is_liked', False),
+        'countable': True, **extra,
+    }
+
+
 def filter_tracks(tracks, data, *, search=True):
     if search and data.get('search'):
         text = data['search']

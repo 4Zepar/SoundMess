@@ -3,13 +3,35 @@ import re
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import F
+from django.db.models import Case, F, Q, Value, When
 from django.http import Http404, HttpResponse, JsonResponse, HttpResponseRedirect, StreamingHttpResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
+from django.views.decorators.cache import never_cache
 
 from pc_store.http import api_endpoint, json_body
 from pc_store.models import PlayEvent, Track
+from pc_store.selectors import player_track_data, track_cards
+
+
+@never_cache
+@api_endpoint(methods=('GET',), authenticated=False)
+def track_info(request, track_id):
+    track = get_object_or_404(Track.objects.visible_to(request.user).select_related('artist__user'), pk=track_id)
+    album = track.contained_in.published().order_by('-published_at', 'pk').first()
+    related = Track.objects.playable().listed().exclude(pk=track.pk).filter(
+        Q(artist_id=track.artist_id) | Q(genre=track.genre)
+    ).order_by(
+        Case(When(artist_id=track.artist_id, then=Value(0)), default=Value(1)),
+        (F('plays_count') + F('source_popularity')).desc(), '-pk',
+    )
+    return JsonResponse({
+        'artist_url': track.artist.get_absolute_url(),
+        'genre': track.get_genre_display(), 'year': track.release_year, 'lyrics': track.lyrics,
+        'source': {'url': track.source_url, 'label': track.source_label} if track.source_url else None,
+        'release': {'title': album.title, 'url': album.get_absolute_url()} if album else None,
+        'related': [player_track_data(item) for item in track_cards(request.user, related)[:6] if item.audio_url],
+    })
 
 
 @api_endpoint(authenticated=False)

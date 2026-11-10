@@ -1,0 +1,49 @@
+<dialog id="now-playing" class="now-playing" aria-labelledby="now-title">
+    <header class="now-header">
+        <p id="now-context">Сейчас играет</p>
+        <button type="button" class="icon-button" data-close-dialog aria-label="Свернуть плеер" autofocus>
+            {% include 'includes/icon.html' with name='pixel-close' %}
+        </button>
+    </header>
+    <div class="now-art">
+        <img id="now-cover" alt="" hidden>
+        <span id="now-placeholder">{% include 'includes/icon.html' with name='music' %}</span>
+    </div>
+    <div class="now-track">
+        <h2 id="now-title"></h2>
+        <a id="now-artist" class="now-artist"></a>
+        <p id="now-meta" class="muted" hidden></p>
+    </div>
+    <div class="now-timeline">
+        <input id="now-progress" type="range" min="0" max="0" value="0" step="0.1" aria-label="Позиция воспроизведения">
+        <div><span id="now-current-time">0:00</span><span id="now-total-time">0:00</span></div>
+    </div>
+    <div class="now-controls" aria-label="Воспроизведение">
+        <button type="button" class="icon-button" data-player-control="shuffle" aria-label="Перемешать" aria-pressed="false">{% include 'includes/icon.html' with name='shuffle' %}</button>
+        <button type="button" class="icon-button" data-player-control="prev" aria-label="Предыдущий трек">{% include 'includes/icon.html' with name='previous' %}</button>
+        <button type="button" class="player-toggle" data-player-control="toggle" aria-label="Воспроизвести">{% include 'includes/icon.html' with name='play' %}</button>
+        <button type="button" class="icon-button" data-player-control="next" aria-label="Следующий трек">{% include 'includes/icon.html' with name='next' %}</button>
+        <button type="button" class="icon-button" data-player-control="repeat" aria-label="Повторять трек" aria-pressed="false">{% include 'includes/icon.html' with name='repeat' %}</button>
+    </div>
+    <div class="now-actions">
+        <button id="now-like" type="button" class="icon-button" data-like-id="" aria-label="Добавить в любимое" aria-pressed="false">{% include 'includes/icon.html' with name='heart' %}</button>
+        <button id="now-add" type="button" class="icon-button" data-add-track="" aria-label="Добавить в плейлист">{% include 'includes/icon.html' with name='plus' %}</button>
+        <button type="button" class="icon-button" data-player-control="queue" aria-haspopup="dialog" aria-label="Открыть очередь">{% include 'includes/icon.html' with name='library' %}</button>
+        <a id="now-comments" class="icon-button" aria-label="Комментарии к треку">{% include 'includes/icon.html' with name='comment' %}</a>
+        <button type="button" class="icon-button" data-player-control="mute" aria-label="Выключить звук">{% include 'includes/icon.html' with name='volume' %}</button>
+        <button type="button" class="btn btn-secondary" data-radio-dislike aria-pressed="false" hidden>Не нравится</button>
+    </div>
+    <p id="now-status" class="muted" role="status" hidden></p>
+    <section id="now-release" class="now-section" hidden>
+        <h3>Релиз</h3>
+        <a id="now-release-link"></a>
+    </section>
+    <section id="now-lyrics" class="now-section" hidden>
+        <details><summary>Текст песни</summary><p id="now-lyrics-text"></p></details>
+    </section>
+    <section id="now-related" class="now-section" hidden>
+        <h3>Похожие треки</h3>
+        <ul id="now-related-list"></ul>
+    </section>
+    <a id="now-source" class="now-source muted" target="_blank" rel="noopener noreferrer" hidden></a>
+</dialog>

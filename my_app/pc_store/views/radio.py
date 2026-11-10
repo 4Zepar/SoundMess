@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404
 from pc_store.constants import GENRES
 from pc_store.http import api_endpoint, integer, json_body
 from pc_store.models import RadioDislike, RadioListen, RadioPreferences, Track
+from pc_store.selectors import player_track_data
 from pc_store.services.radio import recommend
 
 
@@ -29,15 +30,7 @@ def batch(request):
     selection = recommend(request.user, mode=mode, genre=genre, seed=seed, exclude=excluded)
     if not selection and len(recent) > 8:
         selection = recommend(request.user, mode=mode, genre=genre, seed=seed, exclude=set(recent[-8:]) | ({seed.pk} if seed else set()))
-    return JsonResponse({'tracks': [
-        {
-            'id': str(track.pk), 'title': track.title, 'artist': track.artist.name,
-            'url': track.audio_url, 'cover': track.cover_url, 'detail': track.get_absolute_url(),
-            'duration': track.duration_seconds or 0, 'liked': getattr(track, 'is_liked', False),
-            'countable': True, 'reason': reason,
-        }
-        for track, reason in selection
-    ]})
+    return JsonResponse({'tracks': [player_track_data(track, reason=reason) for track, reason in selection]})
 
 
 @api_endpoint()

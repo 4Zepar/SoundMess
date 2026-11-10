@@ -1,3 +1,4 @@
+from dataclasses import replace
 from io import StringIO
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -5,6 +6,7 @@ from unittest.mock import patch
 from django.core.management import call_command
 from django.urls import reverse
 
+from pc_store.management.commands.sync_catalog import select_batch
 from pc_store.models import Album, Artist, CatalogSync, ListeningHistory, RadioListen, Track
 from pc_store.services.albums import set_album_tracks
 from pc_store.services.external_catalog import Audius, CatalogTrack
@@ -22,8 +24,9 @@ class DiplomaTests(AppTestCase):
         )
 
     def sync(self, *, available=True, refresh_only=False):
+        other = replace(self.item, id='side', title='Side tune', genre='electronic', stream=self.item.stream + '-side')
         api = SimpleNamespace(
-            tracks=lambda limit: [self.item], lookup=lambda ids: [self.item] if available else [],
+            tracks=lambda limit: [self.item, other], lookup=lambda ids: [self.item, other] if available else [other],
         )
         with patch('pc_store.management.commands.sync_catalog.PROVIDERS', {'audius': lambda: api}):
             call_command('sync_catalog', provider='audius', limit=10, refresh_only=refresh_only, stdout=StringIO())
@@ -65,7 +68,7 @@ class DiplomaTests(AppTestCase):
             self.assertEqual(self.post('radio_listen', {'result': 'completed', 'token': 'one-play'}, jazz.pk).status_code, 200)
         self.assertEqual(RadioListen.objects.count(), 1)
         self.assertEqual(self.post('radio_dislike', {'disliked': True}, jazz.pk).status_code, 200)
-        self.assertEqual(self.post('radio_batch', {}).json()['tracks'][0]['id'], str(self.track.pk))
+        self.assertNotIn(str(jazz.pk), [item['id'] for item in self.post('radio_batch', {}).json()['tracks']])
         self.assertEqual(self.post('toggle_like', {'liked': True}, jazz.pk).status_code, 200)
         self.assertEqual(self.post('radio_batch', {}).json()['tracks'][0]['id'], str(jazz.pk))
 
@@ -77,3 +80,39 @@ class DiplomaTests(AppTestCase):
         self.assertTrue(Audius().parse(row).usable)
         for restriction in ('is_unlisted', 'is_stream_gated', 'allowed_api_keys'):
             self.assertFalse(Audius().parse({**row, restriction: True}).usable)
+
+    def test_import_keeps_two_distinct_tracks_for_new_artists(self):
+        second = replace(self.item, id='second')
+        solo = replace(self.item, id='solo', artist_id='solo-artist')
+        candidates = [solo, self.item, self.item, second]
+        self.assertEqual(select_batch(candidates, 2, set()), [self.item, second])
+        self.assertEqual(select_batch(candidates, 1, set()), [])
+
+    def test_curation_preserves_saved_tracks_while_removing_them_from_discovery(self):
+        self.sync()
+        track = Track.objects.get(source_id='abc')
+        self.login()
+        track.likes.add(self.listener)
+        self.item.artist_listed = False
+        self.sync(refresh_only=True)
+        self.assertNotContains(self.client.get(reverse('home'), {'search': 'New Trio'}), 'Blue train')
+        self.assertNotContains(self.client.get(reverse('release_list')), 'Blue nights')
+        self.assertNotContains(self.client.get(reverse('artist_list')), 'New Trio')
+        self.assertContains(self.client.get(reverse('profile')), 'Blue train')
+        self.assertNotIn(str(track.pk), [item['id'] for item in self.post('radio_batch', {}).json()['tracks']])
+        self.assertEqual(self.client.get(reverse('track_info', args=[track.pk])).status_code, 200)
+
+    def test_player_details_use_public_releases_and_playable_related_tracks(self):
+        self.track.lyrics = 'Example lyrics'
+        self.track.save(update_fields=['lyrics'])
+        release = self.make_album()
+        related = self.make_track(title='Related rock track')
+        draft = self.make_track(title='Private draft', moderation_status='draft')
+        private = Album.objects.create(owner=self.listener, title='Private playlist')
+        set_album_tracks(private, [self.track])
+        info = self.client.get(reverse('track_info', args=[self.track.pk])).json()
+        self.assertEqual(info['artist_url'], self.artist.get_absolute_url())
+        self.assertEqual(info['release']['url'], release.get_absolute_url())
+        self.assertEqual(info['lyrics'], 'Example lyrics')
+        self.assertEqual([item['id'] for item in info['related']], [str(related.pk)])
+        self.assertEqual(self.client.get(reverse('track_info', args=[draft.pk])).status_code, 404)

@@ -15,6 +15,10 @@ from pc_store.constants import PublicationStatus
 from pc_store.models import Album, AlbumTrack, Artist, Track
 
 
+MIN_ARTIST_TRACKS = 3
+MIN_AUDIUS_FOLLOWERS = 25
+
+
 class CatalogError(Exception):
     pass
 
@@ -102,6 +106,8 @@ class CatalogTrack:
     popularity: int = 0
     release_year: int | None = None
     explicit: bool = False
+    artist_listed: bool = True
+    artist_followers: int = 0
 
     @property
     def usable(self):
@@ -121,14 +127,19 @@ class Audius:
 
     def tracks(self, limit):
         groups = [
-            self.rows('tracks/search', query=query, limit=max(8, (limit + 6) // 7 + 6))
+            self.rows('tracks/search', query=query, limit=min(100, max(16, limit // 3)))
             for query in ('indie', 'rock', 'hip hop', 'jazz', 'pop', 'classical')
         ]
-        groups.append(self.rows('tracks/trending', time='month', limit=min(100, limit)))
-        for group in zip_longest(*groups):
-            for row in group:
-                if row is not None:
-                    yield self.parse(row)
+        groups.append(self.rows('tracks/trending', time='month', limit=min(100, max(16, limit))))
+        ranked = []
+        for group in groups:
+            tracks = (self.parse(row) for row in group)
+            ranked.append(sorted(
+                (item for item in tracks if item.usable and item.artist_listed),
+                key=lambda item: (item.artist_followers, item.popularity), reverse=True,
+            ))
+        for group in zip_longest(*ranked):
+            yield from (item for item in group if item is not None)
 
     def lookup(self, ids):
         return [self.parse(row) for row in self.rows('tracks', id=ids)]
@@ -170,6 +181,9 @@ class Audius:
             duration=number(row.get('duration')), popularity=number(row.get('play_count')),
             release_year=year(row.get('release_date')),
             explicit=row.get('parental_warning_type') == 'explicit',
+            artist_listed=number(artist.get('track_count')) >= MIN_ARTIST_TRACKS
+            and number(artist.get('follower_count')) >= MIN_AUDIUS_FOLLOWERS,
+            artist_followers=number(artist.get('follower_count')),
         )
 
 
@@ -178,12 +192,11 @@ class Jamendo:
         self.key = os.environ.get('JAMENDO_CLIENT_ID')
         if not self.key:
             raise CatalogError('Укажите JAMENDO_CLIENT_ID приложения в окружении.')
+        self.artist_counts = {}
 
-    def rows(self, **params):
-        payload = get_json('https://api.jamendo.com/v3.0/tracks/', {
-            'client_id': self.key, 'track_type': 'both', 'include': 'musicinfo+licenses',
-            'audioformat': 'mp32', **params,
-        })
+    def rows(self, *, method='tracks', **params):
+        options = {'track_type': 'both', 'include': 'musicinfo+licenses', 'audioformat': 'mp32'} if method == 'tracks' else {}
+        payload = get_json(f'https://api.jamendo.com/v3.0/{method}/', {'client_id': self.key, **options, **params})
         headers = payload.get('headers') or {}
         rows = payload.get('results')
         if headers.get('status') != 'success' or not isinstance(rows, list):
@@ -192,16 +205,31 @@ class Jamendo:
 
     def tracks(self, limit):
         groups = [
-            self.rows(tags=tag, limit=max(6, (limit + 6) // 7 + 6), groupby='artist_id')
+            self.rows(tags=tag, limit=min(100, max(12, limit // 3)), order='popularity_month')
             for tag in ('indie', 'rock', 'hiphop', 'jazz', 'pop', 'classical', 'electronic')
         ]
+        # Check artists in batches as candidates are consumed, including artists with singles only.
+        candidates = []
         for group in zip_longest(*groups):
-            for row in group:
-                if row is not None:
-                    yield self.parse(row)
+            candidates.extend(self.parse(row) for row in group if row is not None)
+            if len(candidates) >= 30:
+                yield from self.curate(candidates)
+                candidates.clear()
+        yield from self.curate(candidates)
 
     def lookup(self, ids):
-        return [self.parse(row) for row in self.rows(id='+'.join(ids), limit=len(ids))]
+        return self.curate([self.parse(row) for row in self.rows(id='+'.join(ids), limit=len(ids))])
+
+    def curate(self, tracks):
+        missing = list(dict.fromkeys(item.artist_id for item in tracks if item.artist_id and item.artist_id not in self.artist_counts))
+        for start in range(0, len(missing), 15):
+            ids = missing[start:start + 15]
+            artists = self.rows(method='artists/tracks', id='+'.join(ids), track_type='single+albumtrack', limit=len(ids))
+            counts = {str(artist['id']): len(artist.get('tracks') or []) for artist in artists}
+            self.artist_counts.update({artist_id: counts.get(artist_id, 0) for artist_id in ids})
+        for item in tracks:
+            item.artist_listed = self.artist_counts.get(item.artist_id, 0) >= MIN_ARTIST_TRACKS
+        return tracks
 
     def parse(self, row):
         info = row.get('musicinfo') or {}
@@ -238,6 +266,7 @@ def save_track(provider, item):
     identity = {
         'external_name': item.artist_name, 'bio': item.bio,
         'source_url': item.artist_url, 'artwork_url': item.avatar,
+        'catalog_listed': item.artist_listed,
     }
     artist, _ = Artist.objects.update_or_create(
         source_provider=provider, source_id=item.artist_id, defaults=identity,

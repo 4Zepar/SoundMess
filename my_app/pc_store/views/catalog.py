@@ -13,16 +13,16 @@ from pc_store.selectors import album_cards, filter_albums, filter_tracks, track_
 
 def track_list(request):
     form = TrackFilterForm(request.GET)
-    tracks = track_cards(request.user)
+    tracks = track_cards(request.user, Track.objects.published().listed())
     search = ''
     matching_artists = matching_albums = []
     if form.is_valid():
         search = form.cleaned_data.get('search', '')
         if search:
-            matching_artists = Artist.objects.public().select_related('user').filter(
+            matching_artists = Artist.objects.public().listed().select_related('user').filter(
                 Q(user__username__icontains=search) | Q(external_name__icontains=search)
             )[:5]
-            matching_albums = filter_albums(album_cards(), {'search': search})[:5]
+            matching_albums = filter_albums(album_cards(Album.objects.published().listed()), {'search': search})[:5]
         tracks = filter_tracks(tracks, form.cleaned_data)
         sort = form.cleaned_data.get('sort')
         order = '-plays_count' if sort == 'popular' else '-like_count' if sort == 'liked' else '-created_at'
@@ -45,7 +45,7 @@ def track_list(request):
 def release_list(request):
     form = TrackFilterForm(request.GET)
     new_since = timezone.now() - timedelta(days=30)
-    albums = album_cards().annotate(
+    albums = album_cards(Album.objects.published().listed()).annotate(
         is_new=Case(
             When(
                 Q(published_at__gte=new_since)
@@ -74,7 +74,7 @@ def release_list(request):
 
 def artist_list(request):
     query = request.GET.get('q', '')[:200].strip()
-    artists = Artist.objects.public().select_related('user__profile')
+    artists = Artist.objects.public().listed().select_related('user__profile')
     if query:
         artists = artists.filter(Q(user__username__icontains=query) | Q(external_name__icontains=query))
     page = Paginator(artists.order_by('external_name', 'user__username', 'pk'), 24).get_page(request.GET.get('page'))

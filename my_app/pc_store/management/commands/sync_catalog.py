@@ -5,6 +5,23 @@ from pc_store.models import CatalogSync, Track
 from pc_store.services.external_catalog import PROVIDERS, CatalogError, save_track
 
 
+def select_batch(items, limit, established):
+    by_artist = {}
+    for item in items:
+        if item.usable and item.artist_listed:
+            by_artist.setdefault(item.artist_id, {}).setdefault(item.id, item)
+    selected = []
+    extras = []
+    for artist_id, candidates in by_artist.items():
+        minimum = 1 if artist_id in established else 2
+        if len(candidates) < minimum or len(selected) + minimum > limit:
+            continue
+        tracks = list(candidates.values())
+        selected.extend(tracks[:minimum])
+        extras.extend(tracks[minimum:])
+    return (selected + extras)[:limit]
+
+
 class Command(BaseCommand):
     help = 'Синхронизирует доступные для воспроизведения треки внешнего каталога.'
 
@@ -23,14 +40,12 @@ class Command(BaseCommand):
         try:
             api = PROVIDERS[provider]()
             if not options['refresh_only']:
-                for item in api.tracks(limit):
-                    if item.usable and item.id not in seen:
-                        self.save(run, provider, item)
-                        seen.add(item.id)
-                        if len(seen) == limit:
-                            break
+                established = set(Track.objects.playable().filter(source_provider=provider).values_list('artist__source_id', flat=True))
+                for item in select_batch(api.tracks(limit), limit, established):
+                    self.save(run, provider, item)
+                    seen.add(item.id)
                 if not seen:
-                    raise CatalogError('Провайдер не вернул доступных треков.')
+                    raise CatalogError('Провайдер не вернул достаточно треков подходящих артистов для выбранного лимита.')
             known = list(Track.objects.filter(source_provider=provider).exclude(
                 source_id__in=seen
             ).values_list('source_id', flat=True))

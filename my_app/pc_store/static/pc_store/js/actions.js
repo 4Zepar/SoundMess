@@ -80,7 +80,7 @@ export class Actions {
                 toast(added ? 'Трек добавлен в очередь.' : 'Трек уже выбран.');
                 return;
             }
-            const dislike = target.closest('#radio-dislike');
+            const dislike = target.closest('[data-radio-dislike]');
             if (dislike) { await this.dislike(dislike); return; }
             const play = target.closest('[data-play-track]');
             if (play) { this.player.playFromRow(play.closest('[data-track-source]')); return; }

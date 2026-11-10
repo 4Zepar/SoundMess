@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.urls import reverse
 from django.utils import timezone
 
@@ -27,6 +27,11 @@ class ContentQuerySet(models.QuerySet):
         return self.published().exclude(
             Q(source_provider='', audio_file='') | Q(source_available=False)
         )
+
+    def listed(self):
+        if self.model._meta.model_name == 'track':
+            return self.filter(artist__in=Artist.objects.listed())
+        return self.filter(Q(external_artist__isnull=True) | Q(external_artist__in=Artist.objects.listed()))
 
     def visible_to(self, user):
         from .permissions import can_manage_users
@@ -106,6 +111,12 @@ class ArtistQuerySet(models.QuerySet):
             Q(user__is_active=True) | Q(user__isnull=True, source_provider__in=('audius', 'jamendo'))
         )
 
+    def listed(self):
+        second_track = Track.objects.filter(
+            artist_id=OuterRef('pk'), moderation_status=PublicationStatus.APPROVED, source_available=True,
+        ).exclude(stream_url='').order_by()[1:2]
+        return self.filter(catalog_listed=True).filter(Q(source_provider='') | Exists(second_track))
+
 
 class Artist(CatalogSource):
     MODERATION_STATUS_CHOICES = [
@@ -115,6 +126,7 @@ class Artist(CatalogSource):
     ]
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True)
     external_name = models.CharField(max_length=200, blank=True)
+    catalog_listed = models.BooleanField(default=True)
     bio = models.TextField(blank=True, max_length=2000, verbose_name='Об артисте')
     is_premium = models.BooleanField(default=False)
     moderation_status = models.CharField(

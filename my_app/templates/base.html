@@ -122,9 +122,14 @@
                 </div>
                 {% endif %}
 
+                {% if not user.is_authenticated and request.resolver_match.url_name != 'login' and request.resolver_match.url_name != 'register' %}
+                {% include 'includes/guest_banner.html' %}
+                {% endif %}
+
                 {% block content %}
 
                 {% endblock %}
+                {% include 'includes/site_footer.html' %}
 
             </main>
         </div>
@@ -179,14 +184,14 @@
             <input id="progress-bar" type="range" min="0" max="0" value="0" step="0.1" disabled
                 aria-label="Позиция воспроизведения" aria-valuetext="0:00 из 0:00">
         </div>
-        <div class="player-info">
-            <div class="player-art"><img id="player-cover" alt="" hidden><span id="player-cover-placeholder">
+        <button class="player-info" type="button" id="player-details-toggle" aria-controls="now-playing" aria-expanded="false" aria-haspopup="dialog" disabled>
+            <span class="player-art"><img id="player-cover" alt="" hidden><span id="player-cover-placeholder">
                     {% include 'includes/icon.html' with name='music' %}
-                </span></div>
-            <div class="track-info"><a class="player-title" id="player-track-title">Выберите трек</a>
-                <p class="player-artist" id="player-track-artist">Музыка начнётся здесь</p>
-            </div>
-        </div>
+                </span></span>
+            <span class="track-info"><span class="player-title" id="player-track-title">Выберите трек</span>
+                <span class="player-artist" id="player-track-artist">Музыка начнётся здесь</span>
+            </span>
+        </button>
         <div class="player-center">
             <div class="player-controls">
                 <button class="icon-button player-shuffle" id="player-shuffle" aria-label="Перемешать треки"
@@ -225,6 +230,7 @@
                 aria-label="Громкость"></div>
         </div>
     </section>
+    {% include 'includes/now_playing.html' %}
     <dialog id="queue-dialog" class="queue-dialog" aria-labelledby="queue-title">
         <button class="icon-button dialog-close" type="button" data-close-dialog aria-label="Закрыть">
             {% include 'includes/icon.html' with name='pixel-close' %}
@@ -234,7 +240,7 @@
         <p id="queue-reason" class="muted"></p>
         <div class="queue-controls">
             <button class="btn btn-secondary" type="button" id="queue-like" data-like-id="" aria-pressed="false">В любимое</button>
-            <button class="btn btn-secondary" type="button" id="radio-dislike" aria-pressed="false" hidden>Не нравится</button>
+            <button class="btn btn-secondary" type="button" id="radio-dislike" data-radio-dislike aria-pressed="false" hidden>Не нравится</button>
             <button class="btn btn-secondary" type="button" id="queue-skip">Следующий</button>
         </div>
         <p id="queue-status" class="muted" role="status"></p>

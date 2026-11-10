@@ -2,7 +2,7 @@
 
 {% with cover=track.cover_url audio_url=track.audio_url %}
 
-<div class="track-row" {% include 'includes/track_source.html' %}>
+<div class="track-row{% if audio_url %} is-playable{% endif %}" {% include 'includes/track_source.html' %}>
     <div class="track-art">
         {% if cover %}
         <img src="{{ cover }}" alt="" loading="lazy">
@@ -11,18 +11,20 @@
             {% include 'includes/icon.html' with name='music' %}
         </span>
         {% endif %}
-        <button class="track-play" data-play-track
+        <button class="track-play" type="button" data-play-track
             aria-label="{% if audio_url %}Слушать {{ track.title }}{% else %}Аудиофайл недоступен{% endif %}"
             {% if not audio_url %}disabled{% endif %}><svg class="icon" aria-hidden="true">
                 <use href="#icon-play"></use>
             </svg></button>
     </div>
-    <div class="track-info"><a class="track-title" href="{{ track.get_absolute_url }}">{{ track.title }}
-
+    <div class="track-info">
+        <button class="track-title" type="button" data-play-track {% if not audio_url %}disabled{% endif %}>
+            {{ track.title }}
             {% if track.is_explicit %}
             <span class="badge" title="Ненормативная лексика">E</span>
             {% endif %}
-        </a><a class="track-artist" href="{{ track.artist.get_absolute_url }}">{{ track.artist.name }}</a>
+        </button>
+        <span class="track-artist">{{ track.artist.name }}</span>
         {% if track.source_url %}<a class="track-source-tag" href="{{ track.source_url }}" target="_blank" rel="noopener noreferrer">{{ track.source_label }}</a>{% endif %}
         {% if not audio_url and track.source_provider %}<small class="muted">Недоступен у источника</small>{% endif %}
     </div>

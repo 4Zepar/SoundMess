@@ -55,7 +55,7 @@ def taste_for(user):
 def recommend(user, *, mode='personal', genre='', seed=None, exclude=(), baseline=False):
     taste, known_artists, disliked = taste_for(user)
     seed_features = features(seed) if seed else set()
-    candidates = list(track_cards(user, Track.objects.playable()).exclude(pk__in=set(exclude) | disliked))
+    candidates = list(track_cards(user, Track.objects.playable().listed()).exclude(pk__in=set(exclude) | disliked))
     if mode == 'genre':
         candidates = [track for track in candidates if track.genre == genre]
     candidates = [track for track in candidates if track.audio_url]

@@ -35,6 +35,7 @@ urlpatterns = [
     path('track/<int:track_id>/comments/', social.comments, name='add_comment'),
     path('track/<int:track_id>/comments/page/', catalog.comment_page, name='comment_page'),
     path('track/<int:track_id>/play/', playback.record_play, name='record_play'),
+    path('track/<int:track_id>/info/', playback.track_info, name='track_info'),
     path('track/<int:track_id>/audio/', playback.track_audio, name='track_audio'),
     path('album/<int:album_id>/', catalog.album_detail, name='album_detail'),
     path('album/<int:album_id>/favorite/', library.add_album_to_favorites, name='add_album_to_favorites'),
