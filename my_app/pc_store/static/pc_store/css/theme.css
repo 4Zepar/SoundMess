@@ -880,10 +880,6 @@ dialog:has(> .dialog-close) > h2 {
     min-height: 0;
 }
 
-body:has(#catalog-search) .ambient-tree {
-    opacity: .38;
-}
-
 .catalog-intro .tabs {
     margin-bottom: 10px;
     border-color: var(--panel-edge);

@@ -6,7 +6,7 @@ const TREE_HEIGHT_SCALE = 1.26;
 const TREE_Y_OFFSET = 18;
 const ROOT_X = 715;
 const ROOT_Y = 245 * TREE_HEIGHT_SCALE + TREE_Y_OFFSET;
-const PALETTE = ['#3b1d15', '#79200d', '#b53609', '#eb4c06', '#ff680e', '#fff0bb'];
+const SHADE_COUNT = 6;
 const MOTION_KEY = 'soundmess.ambient-paused';
 
 function sampleBranch(path) {
@@ -89,9 +89,8 @@ export class AmbientTree {
                 this.leafOrigins.push(samples[index]);
             }
         }
-        this.paths = PALETTE.map(color => {
+        this.paths = Array.from({ length: SHADE_COUNT }, () => {
             const path = document.createElementNS(SVG_NS, 'path');
-            path.setAttribute('fill', color);
             pixels.append(path);
             return path;
         });
@@ -139,7 +138,7 @@ export class AmbientTree {
         }
 
         this.drawLeaves(cells, gust, ripple);
-        const shades = PALETTE.map(() => []);
+        const shades = this.paths.map(() => []);
         for (const { column, row, color } of cells.values()) {
             shades[color].push(`M${column * PIXEL} ${row * PIXEL}h${PIXEL}v${PIXEL}h-${PIXEL}z`);
         }

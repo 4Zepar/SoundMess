@@ -14,9 +14,12 @@
     --accent-contrast: #000;
     --accent-hover: color-mix(in srgb, var(--accent) 88%, var(--accent-contrast));
     --accent-ink: color-mix(in srgb, var(--accent) 38%, var(--text));
-    --tree-pixel-muted: color-mix(in srgb, var(--accent) 36%, var(--bg));
-    --tree-pixel-mid: color-mix(in srgb, var(--accent) 57%, var(--bg));
-    --tree-pixel-bright: color-mix(in srgb, var(--accent) 79%, var(--bg));
+    --tree-pixel-shadow: #3b1d15;
+    --tree-pixel-muted: #79200d;
+    --tree-pixel-mid: #b53609;
+    --tree-pixel-bright: #eb4c06;
+    --tree-pixel-accent: #ff680e;
+    --tree-pixel-highlight: #fff0bb;
     --subtle-fill: rgb(255 255 255 / 6%);
     --input-surface: var(--light-raised, #1c1c1c);
     --danger: #ff8585;
@@ -24,6 +27,15 @@
     --radius: 12px;
     --player-height: 72px;
     --sidebar-width: 224px;
+}
+
+:root[data-accent]:not([data-accent="orange"], [data-accent="#ff620f"]) {
+    --tree-pixel-shadow: color-mix(in srgb, var(--accent) 20%, #100e0e);
+    --tree-pixel-muted: color-mix(in srgb, var(--accent) 38%, #100e0e);
+    --tree-pixel-mid: color-mix(in srgb, var(--accent) 66%, #100e0e);
+    --tree-pixel-bright: color-mix(in srgb, var(--accent) 86%, #100e0e);
+    --tree-pixel-accent: var(--accent);
+    --tree-pixel-highlight: color-mix(in srgb, var(--accent) 26%, white);
 }
 
 :root[data-theme="light"] {
@@ -2821,12 +2833,12 @@ html.is-navigating::before {
 .site-footer .brand { font-size: 1.15rem; width: fit-content; color: var(--text); margin: 0; padding: 0; }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
 .site-footer nav a:hover { color: var(--text); }
-.ambient-pixels path:nth-child(1) { fill: color-mix(in srgb, var(--accent) 18%, var(--bg)); }
+.ambient-pixels path:nth-child(1) { fill: var(--tree-pixel-shadow); }
 .ambient-pixels path:nth-child(2) { fill: var(--tree-pixel-muted); }
 .ambient-pixels path:nth-child(3) { fill: var(--tree-pixel-mid); }
 .ambient-pixels path:nth-child(4) { fill: var(--tree-pixel-bright); }
-.ambient-pixels path:nth-child(5) { fill: var(--accent); }
-.ambient-pixels path:nth-child(6) { fill: var(--accent-ink); }
+.ambient-pixels path:nth-child(5) { fill: var(--tree-pixel-accent); }
+.ambient-pixels path:nth-child(6) { fill: var(--tree-pixel-highlight); }
 .is-disliked { color: var(--danger); background: rgb(255 120 120 / 10%); }
 
 .radio-stage {
