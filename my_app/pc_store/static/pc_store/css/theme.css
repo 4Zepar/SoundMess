@@ -579,7 +579,7 @@ dialog:has(> .dialog-close) > h2 {
 
 .page-dialog-profile-card .page-dialog-panel {
     position: absolute;
-    inset: auto auto var(--workspace-bottom) var(--panel-gap);
+    inset: auto auto var(--workspace-bottom) calc(2 * var(--panel-gap));
     width: min(22rem, calc(100% - 2 * var(--panel-gap)));
     height: auto;
     max-height: calc(100% - var(--workspace-bottom) - var(--panel-gap));
@@ -587,8 +587,26 @@ dialog:has(> .dialog-close) > h2 {
     box-shadow: 0 16px 44px rgb(0 0 0 / 28%);
 }
 
+.page-dialog-profile-card[open] .page-dialog-panel {
+    animation-name: profile-card-in;
+}
+
+.page-dialog-profile-card[open].is-closing .page-dialog-panel {
+    animation-name: profile-card-out;
+}
+
+@keyframes profile-card-in {
+    from { opacity: 0; transform: translateY(calc(-1 * var(--panel-gap))); }
+}
+
+@keyframes profile-card-out {
+    from { transform: var(--dialog-close-from, none); }
+    to { opacity: 0; transform: translateY(calc(-1 * var(--panel-gap))); }
+}
+
 .page-dialog-profile-panel .page-dialog-panel { width: min(42rem, 100%); }
 .profile-dialog-enter { animation: profile-dialog-in 130ms ease-out both; }
+:where(.page-dialog-profile-card) .profile-dialog-enter { animation-name: profile-card-in; }
 
 @keyframes profile-dialog-in {
     from { opacity: 0; transform: translateX(var(--dialog-content-slide)); }
