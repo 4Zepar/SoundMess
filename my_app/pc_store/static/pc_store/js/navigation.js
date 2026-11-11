@@ -34,9 +34,10 @@ function restoreSelectedFiles(form, data) {
 }
 
 export class Navigation {
-    constructor({ mount, unmount }) {
+    constructor({ mount, unmount, mountDialog }) {
         this.mount = mount;
         this.unmount = unmount;
+        this.mountDialog = mountDialog;
         this.controller = null;
         this.pageDialog = new PageDialog(() => this.dismissPageDialog());
         history.scrollRestoration = 'manual';
@@ -48,7 +49,8 @@ export class Navigation {
         });
         const formPage = document.querySelector('[data-page-dialog]');
         if (formPage) {
-            this.pageDialog.show(formPage, location.href, document.querySelector('#main-content > .messages'), { direct: true });
+            this.pageDialog.show(formPage, location.href, document.querySelector('.page-content > .messages'), { direct: true });
+            this.mountDialog();
         }
     }
 
@@ -90,9 +92,11 @@ export class Navigation {
                 document.querySelectorAll('dialog[open]:not(#page-dialog)').forEach(dialog => dialog.close());
                 const menu = document.querySelector('.mobile-more[open]');
                 if (menu) menu.open = false;
-                this.pageDialog.show(formPage, response.url || url, shell.querySelector('#main-content > .messages'), {
+                this.applyAppearance(next);
+                this.pageDialog.show(formPage, response.url || url, shell.querySelector('.page-content > .messages'), {
                     direct: options.history === false, trigger,
                 });
+                this.mountDialog();
                 if (options.upload) restoreSelectedFiles(formPage.querySelector('form'), options.body);
                 return;
             }
@@ -111,7 +115,7 @@ export class Navigation {
                 else history.pushState({ scroll }, '', target);
             }
             document.getElementById('app-shell').replaceWith(shell);
-            document.documentElement.dataset.accent = next.documentElement.dataset.accent;
+            this.applyAppearance(next);
             document.title = next.title;
             const csrf = next.querySelector('meta[name="csrf-token"]');
             if (csrf) document.querySelector('meta[name="csrf-token"]').content = csrf.content;
@@ -138,6 +142,16 @@ export class Navigation {
         } finally {
             if (this.controller === controller) document.documentElement.classList.remove('is-navigating');
         }
+    }
+
+    applyAppearance(next) {
+        const root = document.documentElement;
+        root.dataset.accent = next.documentElement.dataset.accent;
+        root.dataset.theme = next.documentElement.dataset.theme;
+        for (const property of ['--accent', '--accent-rgb', '--accent-contrast', '--accent-ink']) {
+            root.style.setProperty(property, next.documentElement.style.getPropertyValue(property));
+        }
+        document.querySelector('meta[name="theme-color"]').content = next.querySelector('meta[name="theme-color"]').content;
     }
 
     login() {
@@ -175,7 +189,11 @@ export class Navigation {
 
     async onSubmit(event) {
         const form = event.target;
-        if (!(form instanceof HTMLFormElement) || form.matches('[data-comment-form], [data-native], [data-radio-preferences], [data-equalizer-form]')) return;
+        if (!(form instanceof HTMLFormElement)) return;
+        if (form.matches('[data-profile-language]') && this.pageDialog.content.contains(form) && !this.pageDialog.direct) {
+            form.elements.next.value = location.pathname + location.search + location.hash;
+        }
+        if (form.matches('[data-comment-form], [data-native], [data-radio-preferences], [data-equalizer-form]')) return;
         event.preventDefault();
         if (form.dataset.submitting === 'true') return;
         form.dataset.submitting = 'true';

@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% load music i18n %}
+{% block surface_class %}{% endblock %}
+{% block title %}{% translate 'Профиль' %}{% endblock %}
+{% block content %}
+<section class="surface-section profile-menu" data-page-dialog="{% url 'profile' %}" data-profile-card>
+    <header class="profile-menu-header">
+        <span class="avatar avatar-large">
+            {% with avatar=user.profile.avatar|image_url %}
+            {% if avatar %}<img src="{{ avatar }}" alt="">{% else %}{{ user.username|first|upper }}{% endif %}
+            {% endwith %}
+        </span>
+        <h1><span class="sr-only">{% translate 'Профиль' %} · </span>{{ user.username }}</h1>
+        {% if user.email %}<p>{{ user.email }}</p>{% endif %}
+    </header>
+    <nav class="profile-menu-links" aria-label="{% translate 'Профиль' %}">
+        {% url 'profile_settings' as settings_url %}
+        {% include 'includes/profile_menu_link.html' with href=settings_url icon='settings' label=_('Настройки') %}
+        {% url 'profile_language' as language_url %}
+        {% if request.LANGUAGE_CODE == 'en' %}
+        {% include 'includes/profile_menu_link.html' with href=language_url icon='globe' label='English' %}
+        {% else %}
+        {% include 'includes/profile_menu_link.html' with href=language_url icon='globe' label='Русский' %}
+        {% endif %}
+        {% url 'appearance' as appearance_url %}
+        {% include 'includes/profile_menu_link.html' with href=appearance_url icon='appearance' label=_('Внешний вид') %}
+        {% include 'includes/ambient_toggle.html' with in_profile=True %}
+    </nav>
+    <form class="profile-menu-sign-out" method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button class="profile-menu-row" type="submit">
+            {% include 'includes/icon.html' with name='sign-out' %}<span>{% translate 'Выйти из аккаунта' %}</span>
+        </button>
+    </form>
+</section>
+{% endblock %}

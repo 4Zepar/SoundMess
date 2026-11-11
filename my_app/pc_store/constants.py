@@ -1,15 +1,19 @@
 from django.utils.translation import gettext_lazy as translate_ui
-from django.utils.translation import gettext_lazy as translate_ui
 from django.db import models
 
 HISTORY_LIMIT = 20
 
-ACCENTS = (
-    ('orange', translate_ui('Оранжевый')), ('cyan', translate_ui('Бирюзовый')), ('violet', translate_ui('Фиолетовый')),
-    ('pink', translate_ui('Розовый')), ('lime', translate_ui('Лаймовый')), ('blue', translate_ui('Синий')),
-)
+ACCENTS = {
+    'orange': ('#ff620f', translate_ui('Оранжевый')),
+    'cyan': ('#4ad9cb', translate_ui('Бирюзовый')),
+    'violet': ('#b39bff', translate_ui('Фиолетовый')),
+    'pink': ('#ff8cc5', translate_ui('Розовый')),
+    'lime': ('#bbe36b', translate_ui('Лаймовый')),
+    'blue': ('#72b7ff', translate_ui('Синий')),
+}
+SITE_THEMES = (('dark', translate_ui('Тёмная')), ('light', translate_ui('Светлая')))
 SITE_LANGUAGES = (('ru', 'Русский'), ('en', 'English'))
-EQ_FREQUENCIES = (60, 170, 350, 1000, 3500, 10000)
+EQ_FREQUENCIES = (60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000)
 MIN_ARTIST_TRACKS = 5
 EXTERNAL_CATALOG_LIMIT = 500
 

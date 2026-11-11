@@ -22,7 +22,7 @@ from pc_store.forms import (
     AccountChangeForm, AppearanceForm, ProfileForm, RegistrationForm, ResendConfirmationForm,
     UsernameChangeForm, available_email,
 )
-from pc_store.constants import EQ_FREQUENCIES
+from pc_store.constants import ACCENTS, EQ_FREQUENCIES, SITE_LANGUAGES, SITE_THEMES
 from pc_store.http import api_endpoint, integer, json_body
 from pc_store.models import AccountConfirmation, Artist
 from pc_store.services.confirmation import send_confirmation, token_hash
@@ -54,6 +54,20 @@ def logout_view(request):
 
 
 @login_required
+def profile_menu(request):
+    return render(request, 'profile_menu.html')
+
+
+@login_required
+def profile_settings(request):
+    return render(request, 'profile_settings.html')
+
+
+def profile_language(request):
+    return render(request, 'profile_language.html', {'site_languages': SITE_LANGUAGES})
+
+
+@login_required
 def profile_edit(request):
     data = request.POST if request.method == 'POST' else None
     form = ProfileForm(data, request.FILES or None, instance=request.user.profile)
@@ -70,13 +84,16 @@ def profile_edit(request):
 
 @login_required
 def appearance(request):
-    form = AppearanceForm(request.POST or None, instance=request.user.profile)
+    form = AppearanceForm(request.POST if request.method == 'POST' else None)
     if request.method == 'POST' and form.is_valid():
-        profile = form.save()
-        response = redirect('profile_edit')
-        response.set_cookie(settings.LANGUAGE_COOKIE_NAME, profile.language, max_age=31536000, samesite='Lax')
-        return response
-    return render(request, 'appearance.html', {'form': form})
+        profile = request.user.profile
+        changes = {field: value for field, value in form.cleaned_data.items() if value}
+        if changes:
+            for field, value in changes.items():
+                setattr(profile, field, value)
+            profile.save(update_fields=list(changes))
+        return redirect('appearance')
+    return render(request, 'appearance.html', {'form': form, 'accents': ACCENTS, 'themes': SITE_THEMES})
 
 
 @require_POST
@@ -96,9 +113,10 @@ def set_language(request):
 
 @login_required
 def audio_settings(request):
-    settings = request.user.profile.equalizer
-    bands = settings.get('bands', [0] * len(EQ_FREQUENCIES))
-    return render(request, 'audio_settings.html', {'bands': zip(EQ_FREQUENCIES, bands), 'enabled': settings.get('enabled', False)})
+    settings = request.user.profile.playback_equalizer
+    bands = [(frequency, f'{frequency // 1000}k' if frequency >= 1000 else str(frequency), gain)
+             for frequency, gain in zip(EQ_FREQUENCIES, settings['bands'])]
+    return render(request, 'audio_settings.html', {'bands': bands, 'enabled': settings['enabled'], 'level': settings['level']})
 
 
 @api_endpoint()
@@ -108,7 +126,10 @@ def save_equalizer(request):
     bands = data.get('bands')
     if not isinstance(enabled, bool) or not isinstance(bands, list) or len(bands) != len(EQ_FREQUENCIES):
         raise ValidationError(_('Некорректные настройки эквалайзера.'))
-    settings = {'enabled': enabled, 'bands': [integer(band, _('Усиление'), -12, 12) for band in bands]}
+    settings = {
+        'enabled': enabled, 'bands': [integer(band, _('Усиление'), -12, 12) for band in bands],
+        'level': integer(data.get('level', 0), _('Уровень'), -12, 12),
+    }
     request.user.profile.equalizer = settings
     request.user.profile.save(update_fields=['equalizer'])
     return JsonResponse(settings)

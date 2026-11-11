@@ -1,13 +1,45 @@
 {% extends 'base.html' %}
 {% load i18n %}
-{% block title %}{% translate 'Язык и оформление' %}{% endblock %}
+{% block title %}{% translate 'Внешний вид' %}{% endblock %}
 {% block content %}
-<section class="surface-section service-panel form-page" data-page-dialog="{% url 'profile_edit' %}">
-    <div class="page-head"><h1>{% translate 'Язык и оформление' %}</h1></div>
-    <form class="panel" method="post" action="{% url 'appearance' %}" data-native>
+<section class="surface-section service-panel form-page" data-page-dialog="{% url 'profile' %}" data-profile-panel>
+    {% url 'profile_menu' as back_url %}{% include 'includes/profile_back.html' %}
+    <div class="page-head"><h1>{% translate 'Внешний вид' %}</h1></div>
+    <form class="panel appearance-form" method="post" action="{% url 'appearance' %}">
         {% csrf_token %}
-        {% for field in form %}{% include 'includes/field.html' %}{% endfor %}
-        <button class="btn" type="submit">{% translate 'Сохранить' %}</button>
+        {{ form.theme.errors }}
+        <fieldset>
+            <legend>{% translate 'Тема сайта' %}</legend>
+            <div class="theme-options">
+                {% for value, label in themes %}
+                <button class="theme-option" type="submit" name="theme" value="{{ value }}" aria-pressed="{% if theme == value %}true{% else %}false{% endif %}">
+                    <span class="theme-preview" data-preview-theme="{{ value }}" aria-hidden="true"><i></i><i></i><i></i></span>
+                    {{ label }}
+                </button>
+                {% endfor %}
+            </div>
+        </fieldset>
+    </form>
+    <form class="panel appearance-form" method="post" action="{% url 'appearance' %}">
+        {% csrf_token %}
+        {{ form.accent.errors }}
+        <fieldset>
+            <legend>{% translate 'Акцентный цвет' %}</legend>
+            <div class="accent-options">
+                {% for value, option in accents.items %}
+                <button class="accent-option" type="submit" name="accent" value="{{ value }}" style="--swatch: {{ option.0 }}"
+                    aria-label="{{ option.1 }}" title="{{ option.1 }}" aria-pressed="{% if accent_hex == option.0 %}true{% else %}false{% endif %}"></button>
+                {% endfor %}
+            </div>
+        </fieldset>
+    </form>
+    <form class="panel appearance-form accent-custom" method="post" action="{% url 'appearance' %}">
+        {% csrf_token %}
+        <label for="accent-color">{% translate 'Свой цвет' %}</label>
+        <input type="color" id="accent-color" name="accent" value="{{ accent_hex }}" data-accent-picker
+            pattern="#[0-9a-fA-F]{6}" maxlength="7" required>
+        <code aria-hidden="true">{{ accent_hex }}</code>
+        <button class="btn btn-ghost" type="submit">{% translate 'Сохранить' %}</button>
     </form>
 </section>
 {% endblock %}

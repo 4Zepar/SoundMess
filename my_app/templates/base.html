@@ -1,11 +1,12 @@
 {% load static music i18n %}
 
 <!doctype html>
-<html lang="{{ request.LANGUAGE_CODE|default:'ru' }}" data-accent="{{ accent }}">
+<html lang="{{ request.LANGUAGE_CODE|default:'ru' }}" data-accent="{{ accent }}" data-theme="{{ theme }}"
+    style="--accent: {{ accent_hex }}; --accent-rgb: {{ accent_rgb }}; --accent-contrast: {{ accent_contrast }}; --accent-ink: {{ accent_ink }};">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#101010">
+    <meta name="theme-color" content="{% if theme == 'light' %}#f1f0ed{% else %}#101010{% endif %}">
     <meta name="csrf-token" content="{{ csrf_token }}">
     <link rel="icon" type="image/svg+xml" href="{% static 'pc_store/favicon.svg' %}">
     <title>
@@ -27,7 +28,7 @@
         data-page="{{ request.resolver_match.url_name }}" data-user="{{ user.pk|default:'' }}">
         <aside class="sidebar" aria-label="{% translate 'Основная навигация' %}">
             <a class="brand" href="{% url 'home' %}" aria-label="SoundMess — главная">
-                <img class="brand-mark" src="{% static 'pc_store/brand.svg' %}" alt="">
+                {% include 'includes/icon.html' with name='brand' %}
                 <span>Sound<span class="brand-accent">Mess</span></span>
             </a>
             <nav>
@@ -86,7 +87,7 @@
             <div class="sidebar-bottom">
 
                 {% if user.is_authenticated %}
-                <a class="sidebar-account" href="{% url 'profile_edit' %}"><span class="avatar">
+                <a class="sidebar-account" href="{% url 'profile_menu' %}" aria-haspopup="dialog"><span class="avatar">
                         {% with avatar=user.profile.avatar|image_url %}
 
                         {% if avatar %}
@@ -96,20 +97,22 @@
                         {% endif %}
 
                         {% endwith %}
-                    </span><span><strong>{{ user.username }}</strong><small>{% translate "Настроить профиль" %}</small></span></a>
+                    </span><span><strong>{{ user.username }}</strong><small>{% translate "Профиль" %}</small></span></a>
 
                 {% else %}
                 <div class="sidebar-auth">
                     <a class="btn btn-secondary" href="{% url 'login' %}">{% translate "Войти" %}</a>
                     <a class="btn btn-ghost" href="{% url 'register' %}">{% translate "Регистрация" %}</a>
+                    <a class="btn btn-ghost" href="{% url 'profile_language' %}">{% if request.LANGUAGE_CODE == 'en' %}English{% else %}Русский{% endif %}</a>
                 </div>
                 {% endif %}
 
-                {% include 'includes/ambient_toggle.html' %}
+                {% if not user.is_authenticated %}{% include 'includes/ambient_toggle.html' %}{% endif %}
             </div>
         </aside>
         <div class="workspace" id="workspace">
-            <main class="main-content {% block surface_class %}page-surface{% endblock %}" id="main-content" tabindex="-1">
+            <main class="main-content" id="main-content" tabindex="-1">
+                <div class="page-content {% block surface_class %}page-surface{% endblock %}">
 
                 {% if messages %}
                 <div class="messages" aria-live="polite">
@@ -125,6 +128,7 @@
                 {% block content %}
 
                 {% endblock %}
+                </div>
                 {% include 'includes/site_footer.html' %}
 
             </main>
@@ -154,7 +158,7 @@
                     <a href="{% url 'release_list' %}">{% translate "Релизы" %}</a>
                     {% if user.is_authenticated %}
                     <a href="{% url 'feed' %}">{% translate "Подписки" %}</a>
-                    <a href="{% url 'profile_edit' %}">{% translate "Настройки профиля" %}</a>
+                    <a href="{% url 'profile_menu' %}" aria-haspopup="dialog">{% translate "Профиль" %}</a>
                     <a href="{% url 'wallet_top_up' %}">{% translate "Кошелёк" %}</a>
                     {% if current_artist.moderation_status == 'approved' %}
                     <a href="{% url 'artist_dashboard' %}">{% translate "Кабинет артиста" %}</a>
@@ -168,8 +172,9 @@
                     {% else %}
                     <a href="{% url 'login' %}">{% translate "Войти" %}</a>
                     <a href="{% url 'register' %}">{% translate "Регистрация" %}</a>
-                    {% endif %}
+                    <a href="{% url 'profile_language' %}">{% if request.LANGUAGE_CODE == 'en' %}English{% else %}Русский{% endif %}</a>
                     {% include 'includes/ambient_toggle.html' %}
+                    {% endif %}
                 </div>
             </details>
         </nav>

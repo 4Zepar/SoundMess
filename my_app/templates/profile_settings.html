@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block surface_class %}{% endblock %}
+{% block title %}{% translate 'Настройки' %}{% endblock %}
+{% block content %}
+<section class="surface-section service-panel form-page" data-page-dialog="{% url 'profile' %}" data-profile-card>
+    {% url 'profile_menu' as back_url %}{% include 'includes/profile_back.html' %}
+    <div class="page-head"><h1>{% translate 'Настройки' %}</h1></div>
+    <nav class="profile-menu-links" aria-label="{% translate 'Настройки профиля' %}">
+        {% url 'profile_edit' as edit_url %}
+        {% include 'includes/profile_menu_link.html' with href=edit_url icon='edit' label=_('Редактировать профиль') %}
+        {% url 'account_change' 'email' as email_url %}
+        {% include 'includes/profile_menu_link.html' with href=email_url icon='mail' label=_('Сменить почту') detail=user.email %}
+        {% url 'account_change' 'password' as password_url %}
+        {% include 'includes/profile_menu_link.html' with href=password_url icon='lock' label=_('Сменить пароль') %}
+        {% url 'audio_settings' as audio_url %}
+        {% include 'includes/profile_menu_link.html' with href=audio_url icon='equalizer' label=_('Эквалайзер') %}
+    </nav>
+</section>
+{% endblock %}

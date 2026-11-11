@@ -12,6 +12,7 @@ const navigation = new Navigation({
         ambient.sync();
     },
     unmount: () => actions.unmount(),
+    mountDialog: () => ambient.sync(),
 });
 actions = new Actions(player, navigation);
 actions.mount();

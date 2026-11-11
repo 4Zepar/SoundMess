@@ -2,7 +2,8 @@
 {% load i18n %}
 {% block title %}{% translate 'Безопасность аккаунта' %}{% endblock %}
 {% block content %}
-<section class="surface-section service-panel form-page" data-page-dialog="{% url 'profile_edit' %}">
+<section class="surface-section service-panel form-page" data-page-dialog="{% url 'profile' %}" data-profile-panel>
+    {% url 'profile_settings' as back_url %}{% include 'includes/profile_back.html' %}
     <div class="page-head"><h1>{% if purpose == 'email' %}{% translate 'Сменить почту' %}{% else %}{% translate 'Сменить пароль' %}{% endif %}</h1></div>
     <form class="panel" method="post" action="{% url 'account_change' purpose %}">
         {% csrf_token %}

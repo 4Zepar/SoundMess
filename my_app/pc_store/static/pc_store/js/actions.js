@@ -320,7 +320,7 @@ export class Actions {
             if (submit.disabled) return;
             submit.disabled = true;
             const data = new FormData(equalizer);
-            const settings = { enabled: data.has('enabled'), bands: data.getAll('band').map(Number) };
+            const settings = { enabled: data.has('enabled'), bands: data.getAll('band').map(Number), level: Number(data.get('level')) };
             try {
                 const saved = await api(equalizer.dataset.saveUrl, settings);
                 this.player.setEqualizer(saved);
@@ -432,18 +432,19 @@ export class Actions {
             const gains = PRESETS[input.value];
             if (gains) input.form.querySelectorAll('input[name="band"]').forEach((band, index) => {
                 band.value = gains[index];
-                band.parentElement.querySelector('output').textContent = band.value + ' dB';
+                band.setAttribute('aria-valuetext', band.value + ' dB');
             });
         }
+        if (input.matches('[data-accent-picker]') && input.type === 'color') input.form.requestSubmit();
         if (input.matches('input[type="file"]')) this.previewFile(input);
         const form = input.closest('[data-filter-form]');
         if (form && !input.matches('input[type="search"]')) this.submitFilters(form, 0);
     }
 
     onInput(event) {
-        if (event.target.matches('[data-equalizer-form] input[name="band"]')) {
-            event.target.parentElement.querySelector('output').textContent = event.target.value + ' dB';
-            event.target.form.elements.preset.value = 'custom';
+        if (event.target.matches('[data-equalizer-form] input[type="range"]')) {
+            event.target.setAttribute('aria-valuetext', event.target.value + ' dB');
+            if (event.target.name === 'band') event.target.form.elements.preset.value = 'custom';
         }
         const form = event.target.closest('[data-filter-form]');
         if (form && event.target.matches('input[type="search"]')) this.submitFilters(form, 400);

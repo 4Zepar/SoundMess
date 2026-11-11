@@ -9,7 +9,7 @@ from django.db.models import Exists, OuterRef, Q
 from django.urls import reverse
 from django.utils import timezone
 
-from .constants import ACCENTS, GENRES, MIN_ARTIST_TRACKS, MOODS, SITE_LANGUAGES, TEMPOS, PublicationStatus, ReleaseType
+from .constants import EQ_FREQUENCIES, GENRES, MIN_ARTIST_TRACKS, MOODS, SITE_LANGUAGES, SITE_THEMES, TEMPOS, PublicationStatus, ReleaseType
 
 
 class ContentQuerySet(models.QuerySet):
@@ -81,8 +81,19 @@ class Profile(models.Model):
     bio = models.TextField(blank=True, verbose_name=translate_ui('О себе'), max_length=2000)
     avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
     language = models.CharField(max_length=2, choices=SITE_LANGUAGES, default='ru')
-    accent = models.CharField(max_length=10, choices=ACCENTS, default='orange')
+    accent = models.CharField(max_length=10, default='orange')
+    theme = models.CharField(max_length=5, choices=SITE_THEMES, default='dark')
     equalizer = models.JSONField(default=dict, blank=True)
+
+    @property
+    def playback_equalizer(self):
+        bands = self.equalizer.get('bands', [])
+        if len(bands) == 6:
+            low, low_mid, mid, voice, presence, treble = bands
+            bands = [low, low_mid, mid, 0, voice, presence, 0, treble, 0, 0]
+        elif len(bands) != len(EQ_FREQUENCIES):
+            bands = [0] * len(EQ_FREQUENCIES)
+        return {'enabled': self.equalizer.get('enabled', False), 'bands': bands, 'level': self.equalizer.get('level', 0)}
 
     @property
     def favorite_album(self):

@@ -2,28 +2,43 @@
 {% load i18n %}
 {% block title %}{% translate 'Эквалайзер' %}{% endblock %}
 {% block content %}
-<section class="surface-section service-panel form-page" data-page-dialog="{% url 'profile_edit' %}">
+<section class="surface-section service-panel form-page" data-page-dialog="{% url 'profile' %}" data-profile-panel>
+    {% url 'profile_settings' as back_url %}{% include 'includes/profile_back.html' %}
     <div class="page-head"><h1>{% translate 'Эквалайзер' %}</h1></div>
     <form class="panel eq-form" data-equalizer-form data-save-url="{% url 'save_equalizer' %}">
-        <label class="eq-switch"><input type="checkbox" name="enabled"{% if enabled %} checked{% endif %}> {% translate 'Включить эквалайзер' %}</label>
-        <label for="eq-preset">{% translate 'Пресет' %}</label>
-        <select id="eq-preset" name="preset">
-            <option value="custom">{% translate 'Свой' %}</option>
-            <option value="flat">{% translate 'Ровный' %}</option>
-            <option value="bass">{% translate 'Бас' %}</option>
-            <option value="voice">{% translate 'Вокал' %}</option>
-            <option value="bright">{% translate 'Высокие частоты' %}</option>
-        </select>
-        <div class="eq-bands">
-            {% for frequency, gain in bands %}
-            <label><span>{{ frequency }} {% translate 'Гц' %}</span>
-                <input type="range" name="band" min="-12" max="12" step="1" value="{{ gain }}">
-                <output>{{ gain }} dB</output>
-            </label>
-            {% endfor %}
+        <label class="eq-switch">
+            <span>{% translate 'Включить эквалайзер' %}</span>
+            <input type="checkbox" role="switch" name="enabled"{% if enabled %} checked{% endif %}>
+        </label>
+        <div class="eq-board">
+            <div class="eq-scale" aria-hidden="true"><span>+12 dB</span><span>0 dB</span><span>−12 dB</span></div>
+            <div class="eq-bands">
+                <label class="eq-band">
+                    <input type="range" orient="vertical" name="level" min="-12" max="12" step="1" value="{{ level }}"
+                        aria-label="{% translate 'Уровень' %}" aria-valuetext="{{ level }} dB">
+                    <span>{% translate 'Уровень' %}</span>
+                </label>
+                {% for frequency, label, gain in bands %}
+                <label class="eq-band">
+                    <input type="range" orient="vertical" name="band" min="-12" max="12" step="1" value="{{ gain }}"
+                        aria-label="{{ frequency }} {% translate 'Гц' %}" aria-valuetext="{{ gain }} dB">
+                    <span>{{ label }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="eq-controls">
+            <label for="eq-preset">{% translate 'Пресет' %}</label>
+            <select id="eq-preset" name="preset">
+                <option value="custom">{% translate 'Свой' %}</option>
+                <option value="flat">{% translate 'Ровный' %}</option>
+                <option value="bass">{% translate 'Бас' %}</option>
+                <option value="voice">{% translate 'Вокал' %}</option>
+                <option value="bright">{% translate 'Высокие частоты' %}</option>
+            </select>
+            <button class="btn" type="submit">{% translate 'Сохранить' %}</button>
         </div>
         <p role="status" data-eq-status></p>
-        <button class="btn" type="submit">{% translate 'Сохранить' %}</button>
     </form>
 </section>
 {% endblock %}

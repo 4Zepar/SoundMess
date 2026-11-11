@@ -1,0 +1,5 @@
+<a class="profile-menu-row" href="{{ href }}">
+    {% include 'includes/icon.html' with name=icon %}
+    <span>{{ label }}{% if detail %}<small>{{ detail }}</small>{% endif %}</span>
+    {% include 'includes/icon.html' with name='forward' small=True %}
+</a>

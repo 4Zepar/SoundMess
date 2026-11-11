@@ -97,6 +97,9 @@ msgstr "Album deleted."
 msgid "Альбомы, EP и микстейпы. У каждого релиза свой ритм."
 msgstr "Albums, EPs, and mixtapes. Explore the latest releases."
 
+msgid "Анимация дерева"
+msgstr "Tree animation"
+
 msgid "Анимация фона"
 msgstr "Background animation"
 
@@ -196,6 +199,9 @@ msgstr "Unmute"
 msgid "Включить эквалайзер"
 msgstr "Enable equalizer"
 
+msgid "Внешний вид"
+msgstr "Appearance"
+
 msgid "Возвращён"
 msgstr "Refunded"
 
@@ -270,6 +276,9 @@ msgstr "Choose an amount"
 
 msgid "Выбери трек, чтобы начать"
 msgstr "Choose a track to start"
+
+msgid "Выберите допустимый цвет."
+msgstr "Choose a valid color."
 
 msgid "Выберите жанр из каталога."
 msgstr "Select a genre from the catalog."
@@ -741,6 +750,9 @@ msgstr "Mood"
 
 msgid "Настроить профиль"
 msgstr "Edit profile"
+
+msgid "Настройки"
+msgstr "Settings"
 
 msgid "Настройки профиля"
 msgstr "Profile settings"
@@ -1276,6 +1288,9 @@ msgstr "Listen to the submission and check its description before publishing."
 msgid "Прослушивания"
 msgstr "Plays"
 
+msgid "Профиль"
+msgstr "Profile"
+
 msgid "Профиль на"
 msgstr "Profile on"
 
@@ -1344,6 +1359,9 @@ msgstr "Sign up"
 
 msgid "Редактировать"
 msgstr "Edit"
+
+msgid "Редактировать профиль"
+msgstr "Edit profile"
 
 msgid "Редактор плейлиста"
 msgstr "Playlist editor"
@@ -1420,8 +1438,14 @@ msgstr "Collapse"
 msgid "Свернуть плеер"
 msgstr "Collapse player"
 
+msgid "Светлая"
+msgstr "Light"
+
 msgid "Свой"
 msgstr "Custom"
+
+msgid "Свой цвет"
+msgstr "Custom color"
 
 msgid "Сейчас играет"
 msgstr "Now playing"
@@ -1630,6 +1654,9 @@ msgstr "Current password"
 msgid "Текущий пароль указан неверно."
 msgstr "The current password is incorrect."
 
+msgid "Тема сайта"
+msgstr "Site theme"
+
 msgid "Темп"
 msgstr "Tempo"
 
@@ -1693,6 +1720,9 @@ msgstr "Release tracks"
 msgid "Треков пока нет."
 msgstr "No tracks yet."
 
+msgid "Тёмная"
+msgstr "Dark"
+
 msgid "У этой песни пока нет комментариев"
 msgstr "This track has no comments yet"
 
@@ -1737,6 +1767,9 @@ msgstr "Administration"
 
 msgid "Управление аккаунтом"
 msgstr "Account management"
+
+msgid "Уровень"
+msgstr "Level"
 
 msgid "Уровень доступа"
 msgstr "Access level"

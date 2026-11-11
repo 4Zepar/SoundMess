@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block surface_class %}{% endblock %}
+{% block title %}{% translate 'Язык интерфейса' %}{% endblock %}
+{% block content %}
+{% url 'profile_language' as language_url %}
+<section class="surface-section service-panel form-page" data-page-dialog="{% if user.is_authenticated %}{% url 'profile' %}{% else %}{% url 'home' %}{% endif %}" data-profile-card>
+    {% if user.is_authenticated %}{% url 'profile_menu' as back_url %}{% else %}{% url 'home' as back_url %}{% endif %}
+    {% include 'includes/profile_back.html' %}
+    <div class="page-head"><h1>{% translate 'Язык интерфейса' %}</h1></div>
+    <form class="profile-menu-links" method="post" action="{% url 'set_language' %}" data-native data-profile-language>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ language_url }}">
+        {% for code, label in site_languages %}
+        <button class="profile-menu-row" type="submit" name="language" value="{{ code }}" aria-pressed="{% if request.LANGUAGE_CODE == code %}true{% else %}false{% endif %}"{% if request.LANGUAGE_CODE == code %} disabled{% endif %}>
+            <span lang="{{ code }}">{{ label }}</span>
+            {% if request.LANGUAGE_CODE == code %}{% include 'includes/icon.html' with name='check' small=True %}{% endif %}
+        </button>
+        {% endfor %}
+    </form>
+</section>
+{% endblock %}

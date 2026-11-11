@@ -22,7 +22,9 @@ export class PageDialog {
     }
 
     show(section, url, messages, { direct = false, trigger = document.activeElement } = {}) {
-        if (!this.dialog.open) {
+        const wasOpen = this.dialog.open;
+        const switched = wasOpen && this.url !== url && section.matches('[data-profile-card], [data-profile-panel]');
+        if (!wasOpen) {
             this.trigger = trigger;
             this.direct = direct;
         }
@@ -34,9 +36,14 @@ export class PageDialog {
         this.namespaceIds(section);
         this.dialog.setAttribute('aria-labelledby', heading.id);
         this.dialog.classList.toggle('page-dialog-compact', section.classList.contains('auth-page'));
+        this.dialog.classList.toggle('page-dialog-profile-card', section.hasAttribute('data-profile-card'));
+        this.dialog.classList.toggle('page-dialog-profile-panel', section.hasAttribute('data-profile-panel'));
+        section.classList.toggle('profile-dialog-enter', switched);
         this.content.replaceChildren(...(messages ? [messages, section] : [section]));
+        const picker = section.querySelector('[data-accent-picker]');
+        if (picker?.type === 'color') picker.form.dataset.nativePicker = '';
         this.content.scrollTop = 0;
-        if (!this.dialog.open) this.dialog.showModal();
+        if (!wasOpen) this.dialog.showModal();
         const invalid = section.querySelector('[aria-invalid="true"]');
         (invalid || heading).focus({ preventScroll: !invalid });
     }

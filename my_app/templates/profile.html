@@ -31,9 +31,9 @@
             {% translate "· Администратор" %}
             {% endif %}
         </p>
-        <div class="page-actions"><a class="btn btn-ghost" href="{% url 'profile_edit' %}">
+        <div class="page-actions"><a class="btn btn-ghost" href="{% url 'profile_menu' %}" aria-haspopup="dialog">
                 {% include 'includes/icon.html' with name='edit' small=True %}
-                {% translate "Настроить профиль" %}</a>
+                {% translate "Профиль" %}</a>
             {% if current_artist.moderation_status == 'approved' %}
             <a class="btn btn-secondary" href="{% url 'artist_dashboard' %}">{% translate "Кабинет артиста" %}</a>
             {% endif %}

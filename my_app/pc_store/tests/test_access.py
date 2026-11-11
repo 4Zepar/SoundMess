@@ -10,6 +10,29 @@ from .base import AppTestCase
 
 
 class AccessTests(AppTestCase):
+    def test_profile_appearance_saves_custom_color_and_theme_independently(self):
+        self.login()
+        url = reverse('appearance')
+        self.assertRedirects(self.client.post(url, {'accent': '#2A38BB'}), url)
+        self.assertRedirects(self.client.post(url, {'theme': 'light'}), url)
+        self.assertContains(self.client.post(url, {'accent': '#fff; x:'}), 'Выберите допустимый цвет.')
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, 'data-theme="light"')
+        self.assertContains(response, '--accent: #2a38bb;')
+        self.assertContains(response, '--accent-contrast: #fff;')
+
+    def test_audio_settings_keep_existing_bands_and_save_the_new_level(self):
+        self.login()
+        profile = self.listener.profile
+        profile.equalizer = {'enabled': True, 'bands': [6, 4, 0, -1, 0, 1]}
+        profile.save(update_fields=['equalizer'])
+        self.assertEqual(profile.playback_equalizer['bands'], [6, 4, 0, 0, -1, 0, 0, 1, 0, 0])
+        settings = {'enabled': True, 'bands': [3] * 10, 'level': -2}
+        response = self.client.post(reverse('save_equalizer'), settings, content_type='application/json')
+        self.assertEqual(response.json(), settings)
+        profile.refresh_from_db()
+        self.assertEqual(profile.playback_equalizer, settings)
+
     def test_guests_can_browse_and_listen(self):
         album = self.make_album()
         for name, args in [

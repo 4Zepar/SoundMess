@@ -1,8 +1,8 @@
 from decimal import Decimal
 from math import isfinite
 from pathlib import Path
+import re
 
-from django.utils.translation import gettext_lazy as translate_ui
 from django.utils.translation import gettext_lazy as translate_ui
 from django import forms
 from django.contrib.auth import get_user_model
@@ -13,7 +13,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from mutagen import File as AudioFile, MutagenError
 
-from .constants import GENRES, MOODS, TEMPOS, ReleaseType
+from .constants import ACCENTS, GENRES, MOODS, SITE_THEMES, TEMPOS, ReleaseType
 from .models import AccountConfirmation, Album, Artist, Profile, Track
 
 
@@ -62,11 +62,15 @@ def available_email(email, user_id=None):
     return email
 
 
-class AppearanceForm(StyledFormMixin, forms.ModelForm):
-    class Meta:
-        model = Profile
-        fields = ['language', 'accent']
-        labels = {'language': translate_ui('Язык интерфейса'), 'accent': translate_ui('Акцентный цвет')}
+class AppearanceForm(forms.Form):
+    theme = forms.ChoiceField(choices=SITE_THEMES, required=False)
+    accent = forms.CharField(max_length=10, required=False)
+
+    def clean_accent(self):
+        accent = self.cleaned_data['accent'].lower()
+        if accent and accent not in ACCENTS and not re.fullmatch(r'#[0-9a-f]{6}', accent):
+            raise ValidationError(translate_ui('Выберите допустимый цвет.'))
+        return accent
 
 
 class AccountChangeForm(StyledFormMixin, forms.Form):

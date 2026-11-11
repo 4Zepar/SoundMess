@@ -9,18 +9,13 @@
 {% endblock %}
 
 {% block content %}
-<section class="surface-section service-panel form-page" data-page-dialog="{% url 'profile' %}">
+<section class="surface-section service-panel form-page" data-page-dialog="{% url 'profile' %}" data-profile-panel>
+    {% url 'profile_settings' as back_url %}{% include 'includes/profile_back.html' %}
     <div class="page-head">
         <div>
-            <h1>{% translate 'Настройки профиля' %}</h1>
+            <h1>{% translate 'Редактировать профиль' %}</h1>
         </div>
     </div>
-    <nav class="settings-links" aria-label="{% translate 'Настройки профиля' %}">
-        <a href="{% url 'appearance' %}">{% translate 'Язык и оформление' %}</a>
-        <a href="{% url 'audio_settings' %}">{% translate 'Эквалайзер' %}</a>
-        <a href="{% url 'account_change' 'email' %}">{% translate 'Сменить почту' %}<small>{{ user.email }}</small></a>
-        <a href="{% url 'account_change' 'password' %}">{% translate 'Сменить пароль' %}</a>
-    </nav>
     <div class="panel">
         <form method="post" enctype="multipart/form-data">
 
@@ -48,14 +43,7 @@
                 {% endwith %}
 
             </div>
-            <div class="button-row"><button class="btn">{% translate "Сохранить" %}</button><a class="btn btn-ghost" data-dismiss-page-dialog
-                    href="{% url 'profile' %}">{% translate "Отмена" %}</a></div>
-        </form>
-    </div>
-    <div class="panel profile-sign-out">
-        <form method="post" action="{% url 'logout' %}">
-            {% csrf_token %}
-            <button class="btn btn-ghost" type="submit">{% translate "Выйти из аккаунта" %}</button>
+            <div class="button-row"><button class="btn">{% translate "Сохранить" %}</button></div>
         </form>
     </div>
 </section>
