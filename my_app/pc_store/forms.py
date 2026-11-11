@@ -74,10 +74,16 @@ class AppearanceForm(forms.Form):
 
 
 class AccountChangeForm(StyledFormMixin, forms.Form):
-    current_password = forms.CharField(label=translate_ui('Текущий пароль'), widget=forms.PasswordInput)
+    current_password = forms.CharField(
+        label=translate_ui('Текущий пароль'), widget=forms.PasswordInput(attrs={'autocomplete': 'current-password'}),
+    )
     email = forms.EmailField(label=translate_ui('Новый адрес почты'), max_length=254, required=False)
-    new_password = forms.CharField(label=translate_ui('Новый пароль'), widget=forms.PasswordInput, required=False)
-    repeat_password = forms.CharField(label=translate_ui('Повторите новый пароль'), widget=forms.PasswordInput, required=False)
+    new_password = forms.CharField(
+        label=translate_ui('Новый пароль'), widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}), required=False,
+    )
+    repeat_password = forms.CharField(
+        label=translate_ui('Повторите новый пароль'), widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}), required=False,
+    )
 
     def __init__(self, *args, account, purpose, **kwargs):
         super().__init__(*args, **kwargs)

@@ -1,5 +1,19 @@
 {% load i18n %}
 <section class="guest-banner" aria-labelledby="guest-banner-title">
+    <svg class="guest-banner-branch" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+        <defs>
+            <pattern id="guest-branch" width="432" height="56" patternUnits="userSpaceOnUse">
+                <path class="guest-branch-stem" d="M0 34H28v-2h31v-3h30v-3h24v2h25v4h38v4h27v2h31v-2h26v-3h24v-4h25v-4h26v-2h28v2h22v3h21v3h26v3" />
+                <path class="guest-branch-twigs" d="M60 30h15v-4h13v-5h12v-5h9v-5h10v-3h12
+                    M109 12h-5V7h-8V4h-7 M113 27h12v5h10v5h12v5h12v5h15
+                    M186 37h10v-5h11v-5h10v-6h10v-5h11v-3h13 M227 17h-3v-6h-7V7h-9
+                    M247 35h16v4h15v4h12v5h12v4h10 M311 25h11v-5h12v-5h12v-4h16v-4h15
+                    M349 12h-3V7h-9V3h-7 M378 25h13v6h9v5h12v5h12v3h8" />
+                <path class="guest-branch-leaves" d="M92 3h4v2h-4zM123 7h5v2h-5zM162 46h6v2h-6zM212 6h4v2h-4zM243 12h5v2h-5zM298 47h4v2h-4zM369 6h5v2h-5zM415 40h5v2h-5z" />
+            </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#guest-branch)" />
+    </svg>
     <span class="guest-banner-icon" aria-hidden="true">{% include 'includes/icon.html' with name='library' %}</span>
     <div class="guest-banner-copy">
         <h2 id="guest-banner-title">{% translate 'Вся музыка — в твоей медиатеке' %}</h2>

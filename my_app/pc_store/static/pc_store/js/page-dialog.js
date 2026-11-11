@@ -2,6 +2,7 @@ export class PageDialog {
     constructor(dismiss) {
         this.dialog = document.getElementById('page-dialog');
         this.panel = this.dialog.querySelector('.page-dialog-panel');
+        this.toolbar = this.dialog.querySelector('.page-dialog-toolbar');
         this.content = this.dialog.querySelector('.page-dialog-scroll');
         this.dialog.addEventListener('keydown', event => {
             if (event.key === 'Escape') {
@@ -39,6 +40,9 @@ export class PageDialog {
         this.dialog.classList.toggle('page-dialog-profile-card', section.hasAttribute('data-profile-card'));
         this.dialog.classList.toggle('page-dialog-profile-panel', section.hasAttribute('data-profile-panel'));
         section.classList.toggle('profile-dialog-enter', switched);
+        this.toolbar.querySelector('.profile-back')?.remove();
+        const back = section.querySelector('.profile-back');
+        if (back) this.toolbar.prepend(back);
         this.content.replaceChildren(...(messages ? [messages, section] : [section]));
         const picker = section.querySelector('[data-accent-picker]');
         if (picker?.type === 'color') picker.form.dataset.nativePicker = '';
@@ -76,6 +80,7 @@ export class PageDialog {
         this.dialog.close();
         this.dialog.classList.remove('is-closing');
         this.panel.style.removeProperty('--dialog-close-from');
+        this.toolbar.querySelector('.profile-back')?.remove();
         this.content.replaceChildren();
         this.dialog.removeAttribute('aria-labelledby');
         const trigger = this.trigger;

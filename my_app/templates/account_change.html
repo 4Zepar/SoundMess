@@ -9,7 +9,9 @@
         {% csrf_token %}
         {{ form.non_field_errors }}
         {% for field in form %}{% include 'includes/field.html' %}{% endfor %}
-        <button class="btn" type="submit">{% translate 'Отправить письмо' %}</button>
+        <div class="button-row">
+            <button class="btn" type="submit">{% translate 'Отправить письмо' %}</button>
+        </div>
     </form>
 </section>
 {% endblock %}
