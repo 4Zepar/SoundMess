@@ -587,6 +587,11 @@ dialog:has(> .dialog-close) > h2 {
     box-shadow: 0 16px 44px rgb(0 0 0 / 28%);
 }
 
+.page-dialog-profile-card:has([data-profile-settings]) .page-dialog-panel {
+    inset-inline: calc(var(--workspace-start) + var(--panel-gap)) auto;
+    width: min(22rem, calc(100% - var(--workspace-start) - var(--panel-gap) * 3));
+}
+
 .page-dialog-profile-panel .page-dialog-panel { width: min(42rem, 100%); }
 .profile-dialog-enter { animation: profile-dialog-in 130ms ease-out both; }
 
