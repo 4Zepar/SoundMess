@@ -24,16 +24,18 @@
 <div class="section-head"><h2 id="moderated-discussion-title">{% translate "Обсуждение песни" %}</h2></div>
 <p class="helptext comment-guidance">{% translate "Ответы находятся под исходным комментарием и идут по порядку. Новые ветки показаны первыми. Скрытие убирает ветку из публичного обсуждения; удаление комментария навсегда удаляет и все ответы на него." %}</p>
 
+{% partialdef results inline %}
 {% if comment_threads %}
-<ol class="moderation-threads" aria-label="Ветки обсуждения">
+<ol class="moderation-threads" id="list-results" data-list-items="results" aria-label="Ветки обсуждения">
     {% for comment in comment_threads %}
-    <li class="moderation-thread">{% include 'moderation/comment_node.html' %}</li>
+    <li class="moderation-thread" data-list-item="{{ comment.pk }}">{% include 'moderation/comment_node.html' %}</li>
     {% endfor %}
 </ol>
 {% else %}
 <div class="empty-state"><h2>{% translate "У этой песни пока нет комментариев" %}</h2></div>
 {% endif %}
 
-{% include 'includes/pagination.html' %}
+{% include 'includes/load_more.html' %}
+{% endpartialdef %}
 </section>
 {% endblock %}

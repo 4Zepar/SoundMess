@@ -12,7 +12,8 @@ from django.utils import timezone
 
 from pc_store.forms import ArtistApplicationForm, TrackForm
 from pc_store.models import Album, Artist, PlayEvent, Track
-from pc_store.selectors import album_cards, track_cards
+from pc_store.selectors import album_cards
+from pc_store.services.lists import batch, render_batches
 from pc_store.services.publication import prepare_submission, require_approved_artist
 
 
@@ -40,6 +41,15 @@ def artist_dashboard(request):
         artist = require_approved_artist(request.user)
     except ValidationError:
         return redirect('artist_application')
+    track_page = batch(request, artist.tracks.all(), 'tracks_page')
+    albums = album_cards(Album.objects.filter(owner=request.user, is_public=True)).order_by('-created_at', '-pk')
+    album_page = batch(request, albums, 'albums_page')
+    lists = {
+        'tracks': track_page.object_list, 'albums': album_page.object_list,
+        'track_page': track_page, 'album_page': album_page,
+    }
+    if request.GET.get('_list'):
+        return render_batches(request, 'artist_dashboard.html', lists, 'tracks', 'albums')
     period = 7 if request.GET.get('period') == '7' else 30
     start = timezone.localdate() - timedelta(days=period - 1)
     counts = dict(
@@ -58,9 +68,8 @@ def artist_dashboard(request):
     return render(request, 'artist_dashboard.html', {
         'artist': artist, 'period': period, 'chart_points': points,
         'chart_values': values, 'chart_dates': dates, 'chart_total': sum(values), 'chart_max': maximum,
-        'tracks': track_cards(request.user, artist.tracks.all()),
+        **lists,
         'top_tracks': artist.tracks.order_by('-plays_count', '-pk')[:5],
-        'albums': album_cards(Album.objects.filter(owner=request.user, is_public=True)),
         'followers_count': artist.followers.count(),
     })
 

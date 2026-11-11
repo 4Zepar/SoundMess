@@ -11,6 +11,8 @@ def relative_luminance(rgb):
 
 
 def navigation(request):
+    if getattr(request, 'list_fragment', False):
+        return {}
     profile = request.user.profile if request.user.is_authenticated else None
     accent = profile.accent if profile else 'orange'
     theme = profile.theme if profile else 'dark'

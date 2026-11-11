@@ -34,7 +34,8 @@ function restoreSelectedFiles(form, data) {
 }
 
 export class Navigation {
-    constructor({ mount, unmount, mountDialog }) {
+    constructor({ lists, mount, unmount, mountDialog }) {
+        this.lists = lists;
         this.mount = mount;
         this.unmount = unmount;
         this.mountDialog = mountDialog;
@@ -45,7 +46,7 @@ export class Navigation {
         document.addEventListener('click', event => this.onClick(event));
         document.addEventListener('submit', event => this.onSubmit(event));
         window.addEventListener('popstate', event => {
-            this.navigate(location.href, { history: false, scroll: event.state?.scroll || 0 });
+            this.navigate(location.href, { history: false, scroll: event.state?.scroll || 0, batches: event.state?.batches || {} });
         });
         const formPage = document.querySelector('[data-page-dialog]');
         if (formPage) {
@@ -104,10 +105,12 @@ export class Navigation {
             await this.pageDialog.close();
             if (controller.signal.aborted) return;
             this.unmount();
+            const batches = this.lists.snapshot();
+            this.lists.unmount();
             document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
             shell.querySelectorAll('script:not([type="application/json"])').forEach(script => script.remove());
             if (options.history !== false) {
-                history.replaceState({ ...history.state, scroll: workspace.scrollTop }, '');
+                history.replaceState({ ...history.state, scroll: workspace.scrollTop, batches }, '');
                 const requested = new URL(url, location.href);
                 const target = new URL(response.url || requested.href);
                 if (requested.pathname === target.pathname) target.hash = requested.hash;
@@ -120,6 +123,9 @@ export class Navigation {
             const csrf = next.querySelector('meta[name="csrf-token"]');
             if (csrf) document.querySelector('meta[name="csrf-token"]').content = csrf.content;
             this.mount();
+            this.lists.mount();
+            await this.lists.restore(options.batches || (returnToBackground || (options.replace && options.preserveScroll) ? batches : {}), controller.signal);
+            if (controller.signal.aborted) return;
             document.getElementById('workspace').scrollTop = returnToBackground ? workspace.scrollTop : scroll;
             const hash = new URL(url, location.href).hash;
             const section = hash && document.getElementById(hash.slice(1));
@@ -210,10 +216,7 @@ export class Navigation {
         const method = (form.getAttribute('method') || 'GET').toUpperCase();
         const formUrl = this.pageDialog.content.contains(form) ? this.pageDialog.url : location.href;
         const target = new URL(form.getAttribute('action') || formUrl, formUrl);
-        if (form.hasAttribute('data-page-jump')) {
-            target.search = new URL(formUrl).search;
-            target.searchParams.set('page', Number(data.get('page')));
-        } else if (method === 'GET') {
+        if (method === 'GET') {
             target.search = '';
             for (const [key, value] of data) if (typeof value === 'string' && value.trim()) target.searchParams.append(key, value);
         }

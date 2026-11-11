@@ -71,27 +71,35 @@
 <div class="section-head">
     <h2 id="own-tracks-title">{% translate "Мои треки" %}</h2>
 </div>
+{% partialdef tracks inline %}
+{% if tracks %}
+<div id="list-tracks" data-list-items="tracks">
 {% for track in tracks %}
-<div class="management-row">
+<div class="management-row" data-list-item="{{ track.pk }}">
     <div><a href="{{ track.get_absolute_url }}"><strong>{{ track.title }}</strong></a><small>{{ track.get_genre_display }}
             · {{ track.plays_count }} {% translate "прослушиваний" %}</small></div>
     {% include 'includes/status.html' with item=track %}
     <a class="btn btn-ghost" href="{% url 'edit_track' track.id %}">{% translate "Изменить" %}</a>
 </div>
-{% empty %}
+{% endfor %}
+</div>
+{% else %}
 <div class="empty-state">
     <h2>{% translate "Первая публикация начинается здесь" %}</h2>
     <p>{% translate "Загрузи трек и отправь его на проверку." %}</p>
 </div>
-{% endfor %}
+{% endif %}
+{% include 'includes/load_more.html' with page_obj=track_page list_name='tracks' page_parameter='tracks_page' %}
+{% endpartialdef %}
 </section>
 
 <section class="surface-section surface-results" aria-labelledby="own-releases-title">
 <div class="section-head">
     <h2 id="own-releases-title">{% translate "Мои релизы" %}</h2>
 </div>
+{% partialdef albums inline %}
 {% if albums %}
-<div class="card-grid">
+<div class="card-grid" id="list-albums" data-list-items="albums">
     {% for album in albums %}
     {% include 'includes/album_card.html' with show_management=True %}
     {% endfor %}
@@ -99,6 +107,8 @@
 {% else %}
 <p class="muted">{% translate "Собери свои треки в первый релиз." %}</p>
 {% endif %}
+{% include 'includes/load_more.html' with page_obj=album_page list_name='albums' page_parameter='albums_page' %}
+{% endpartialdef %}
 </section>
 
 {% endblock %}

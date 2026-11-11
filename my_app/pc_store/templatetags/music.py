@@ -48,16 +48,8 @@ def duration(value):
 
 
 @register.simple_tag(takes_context=True)
-def page_query(context, page):
+def page_query(context, page, parameter='page'):
     query = context['request'].GET.copy()
-    query['page'] = page
+    query.pop('_list', None)
+    query[parameter] = page
     return query.urlencode()
-
-
-@register.simple_tag(takes_context=True)
-def pagination_filters(context):
-    names = {'q', 'status', 'artist', 'release_kind', 'list_page'}
-    filter_form = context.get('filter_form')
-    if filter_form is not None:
-        names.update(filter_form.fields)
-    return [(key, value) for key, values in context['request'].GET.lists() if key in names for value in values]

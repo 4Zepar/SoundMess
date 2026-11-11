@@ -2,7 +2,7 @@
 
 {% with cover=track.cover_url audio_url=track.audio_url %}
 
-<div class="track-row{% if audio_url %} is-playable{% endif %}" {% include 'includes/track_source.html' %}>
+<div class="track-row{% if audio_url %} is-playable{% endif %}" data-list-item="{{ track.pk }}" {% include 'includes/track_source.html' %}>
     <div class="track-art">
         {% if cover %}
         <img src="{{ cover }}" alt="" loading="lazy">

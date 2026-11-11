@@ -369,7 +369,11 @@ export class Actions {
             const item = this.commentNode(comment, form.dataset.trackId, depth);
             const root = document.querySelector('[data-comment-root]');
             if (parent) parent.querySelector('.comment-replies').append(item);
-            else if (root) root.append(item);
+            else if (root) {
+                item.dataset.listItem = comment.id;
+                item.dataset.listLocal = '';
+                root.append(item);
+            }
             root?.querySelector('.empty-comments')?.remove();
             form.reset();
             if (parent) form.hidden = true;

@@ -28,8 +28,11 @@
 
 {% block moderation_content %}
 <section class="surface-section service-panel surface-results" aria-label="Список пользователей">
+{% partialdef results inline %}
+{% if users %}
+<div id="list-results" data-list-items="results">
 {% for account in users %}
-<a class="user-row" href="{% url 'moderation_user_detail' account.id %}"><span class="avatar">
+<a class="user-row" data-list-item="{{ account.pk }}" href="{% url 'moderation_user_detail' account.id %}"><span class="avatar">
         {% with avatar=account.profile.avatar|image_url %}
 
         {% if avatar %}
@@ -46,12 +49,15 @@
     <span class="badge badge-hidden">{% translate "Заблокирован" %}</span>
     {% endif %}
     <span class="user-balance">{{ account.wallet.balance_usd|floatformat:2 }} USD</span></a>
-{% empty %}
+{% endfor %}
+</div>
+{% else %}
 <div class="empty-state">
     <h2>{% translate "Пользователи не найдены" %}</h2>
 </div>
-{% endfor %}
+{% endif %}
 
-{% include 'includes/pagination.html' %}
+{% include 'includes/load_more.html' %}
+{% endpartialdef %}
 </section>
 {% endblock %}

@@ -1,0 +1,8 @@
+{% load i18n music %}
+{% if page_obj.has_next %}
+<div class="list-continuation" data-load-more="{{ list_name|default:'results' }}"
+    data-loading="{% translate 'Загружаем…' %}" data-error="{% translate 'Не удалось загрузить продолжение.' %}">
+    <a class="btn btn-ghost" href="?{% page_query page_obj.next_page_number page_parameter|default:'page' %}#{% if list_anchor %}{{ list_anchor }}{% else %}list-{{ list_name|default:'results' }}{% endif %}">{% translate 'Загрузить ещё' %}</a>
+    <span class="muted" role="status"></span>
+</div>
+{% endif %}

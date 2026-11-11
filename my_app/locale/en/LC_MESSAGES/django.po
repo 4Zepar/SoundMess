@@ -439,6 +439,9 @@ msgstr "Loading track details…"
 msgid "Загружаем файлы…"
 msgstr "Uploading files…"
 
+msgid "Загружаем…"
+msgstr "Loading…"
+
 msgid "Загрузи аудио, добавь обложку и расскажи о своём треке."
 msgstr "Upload audio, add artwork, and describe your track."
 
@@ -447,6 +450,9 @@ msgstr "Upload a track to get started."
 
 msgid "Загрузи трек и отправь его на проверку."
 msgstr "Upload a track and submit it for review."
+
+msgid "Загрузить ещё"
+msgstr "Load more"
 
 msgid "Загрузить трек"
 msgstr "Upload track"
@@ -775,6 +781,9 @@ msgstr "The action failed. Try again."
 msgid "Не удалось выполнить запрос. Обновите страницу и повторите."
 msgstr "The request failed. Refresh the page and try again."
 
+msgid "Не удалось загрузить продолжение."
+msgstr "Could not load more results."
+
 msgid "Не удалось загрузить страницу. Попробуйте ещё раз немного позже."
 msgstr "The page could not load. Try again in a moment."
 
@@ -882,9 +891,6 @@ msgstr "New playlist"
 
 msgid "Новый сингл"
 msgstr "New single"
-
-msgid "Номер страницы"
-msgstr "Page number"
 
 msgid "О себе"
 msgstr "About you"
@@ -1050,9 +1056,6 @@ msgstr "A play counts after 30 seconds of playback."
 
 msgid "Первые треки появятся здесь после публикации."
 msgstr "Tracks will appear here after publication."
-
-msgid "Перейти"
-msgstr "Go"
 
 msgid "Перемешать"
 msgstr "Shuffle"
@@ -1605,9 +1608,6 @@ msgstr "Become an artist"
 
 msgid "Страница не найдена или материал пока не опубликован."
 msgstr "This page could not be found. The material may still be unpublished."
-
-msgid "Страницы результатов"
-msgstr "Result pages"
 
 msgid "Сумма отличается от подтверждённой."
 msgstr "The amount differs from the confirmed amount."

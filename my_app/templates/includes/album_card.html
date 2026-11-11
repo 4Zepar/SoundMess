@@ -1,6 +1,6 @@
 {% load i18n %}
 {% load music %}
-<article class="music-card">
+<article class="music-card" data-list-item="{{ album.pk }}">
     <a class="music-card-art" href="{{ album.get_absolute_url }}"
         aria-label="{{ album.title }}{% if show_new %} — новый релиз{% endif %}">
         {% with cover=album.cover_url %}

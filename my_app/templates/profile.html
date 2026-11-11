@@ -56,15 +56,16 @@
 </div>
 <div class="tabs" role="tablist" aria-label="{% translate 'Медиатека' %}"><button class="tab" role="tab" id="tab-favorites"
         data-tab="favorites" aria-selected="true" aria-controls="panel-favorites">{% translate "Любимое" %} <span class="tab-count"
-            id="favorite-count">{{ favorite_tracks.count }}</span></button><button class="tab" role="tab"
+            id="favorite-count">{{ favorites.paginator.count }}</span></button><button class="tab" role="tab"
         id="tab-playlists" data-tab="playlists" aria-selected="false"
         aria-controls="panel-playlists">{% translate "Плейлисты" %}</button><button class="tab" role="tab" id="tab-saved" data-tab="saved"
         aria-selected="false" aria-controls="panel-saved">{% translate "Сохранённые релизы" %}</button><button class="tab" role="tab"
         id="tab-history" data-tab="history" aria-selected="false" aria-controls="panel-history">{% translate "История" %}</button></div>
 <section id="panel-favorites" role="tabpanel" aria-labelledby="tab-favorites" data-tab-panel="favorites">
 
+    {% partialdef favorites inline %}
     {% if favorite_tracks %}
-    <div class="track-list">
+    <div class="track-list" id="list-favorites" data-list-items="favorites">
 
         {% for track in favorite_tracks %}
 
@@ -80,11 +81,14 @@
             href="{% url 'home' %}">{% translate "Открыть каталог" %}</a>
     </div>
     {% endif %}
+    {% include 'includes/load_more.html' with page_obj=favorites list_name='favorites' page_parameter='favorites_page' list_anchor='favorites' %}
+    {% endpartialdef %}
 </section>
 <section id="panel-playlists" role="tabpanel" aria-labelledby="tab-playlists" data-tab-panel="playlists" hidden>
 
+    {% partialdef playlists inline %}
     {% if my_albums %}
-    <div class="card-grid">
+    <div class="card-grid" id="list-playlists" data-list-items="playlists">
 
         {% for album in my_albums %}
 
@@ -100,11 +104,14 @@
             href="{% url 'create_album' %}">{% translate "Создать плейлист" %}</a>
     </div>
     {% endif %}
+    {% include 'includes/load_more.html' with page_obj=playlists list_name='playlists' page_parameter='playlists_page' list_anchor='playlists' %}
+    {% endpartialdef %}
 </section>
 <section id="panel-saved" role="tabpanel" aria-labelledby="tab-saved" data-tab-panel="saved" hidden>
 
+    {% partialdef saved inline %}
     {% if saved_albums %}
-    <div class="card-grid">
+    <div class="card-grid" id="list-saved" data-list-items="saved">
 
         {% for album in saved_albums %}
 
@@ -120,6 +127,8 @@
         <p>{% translate "Сохраняй альбомы на их страницах — они появятся здесь." %}</p>
     </div>
     {% endif %}
+    {% include 'includes/load_more.html' with page_obj=saved list_name='saved' page_parameter='saved_page' list_anchor='saved' %}
+    {% endpartialdef %}
 </section>
 <section id="panel-history" role="tabpanel" aria-labelledby="tab-history" data-tab-panel="history" hidden>
 

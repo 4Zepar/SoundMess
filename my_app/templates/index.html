@@ -54,8 +54,9 @@
     {% endif %}
 </div>
 {% endif %}
+{% partialdef results inline %}
 {% if tracks %}
-<div class="track-list">
+<div class="track-list" id="list-results" data-list-items="results">
     {% for track in tracks %}
 
     {% include 'includes/track_item.html' %}
@@ -72,7 +73,8 @@
 </div>
 {% endif %}
 
-{% include 'includes/pagination.html' %}
+{% include 'includes/load_more.html' %}
+{% endpartialdef %}
 </section>
 
 {% endblock %}

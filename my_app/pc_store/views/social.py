@@ -3,9 +3,9 @@ from datetime import timedelta
 from django.utils.translation import gettext_lazy as translate_ui
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, Value
+from django.db.models.functions import Coalesce
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
@@ -13,6 +13,7 @@ from django.utils import timezone
 from pc_store.http import api_endpoint, integer, json_body
 from pc_store.models import Album, Artist, Comment, Follow, ListeningHistory, RadioDislike, Track
 from pc_store.selectors import album_cards, track_cards
+from pc_store.services.lists import batch, render_batches
 from pc_store.templatetags.music import image_url
 
 
@@ -60,33 +61,30 @@ def toggle_follow(request, artist_id):
 def feed_view(request):
     followed = request.user.artist_follows.values_list('artist_id', flat=True)
     followed_artists = Artist.objects.public().filter(pk__in=followed).select_related('user__profile').order_by('user__username', 'pk')
-    albums = album_cards(Album.objects.published().filter(Q(owner__artist__in=followed) | Q(external_artist__in=followed)))
-    tracks = track_cards(
-        request.user,
-        Track.objects.published().filter(
-            artist__in=followed,
-            release_type='single'
-        ).exclude(contained_in__in=Album.objects.published())
+    albums = Album.objects.published().filter(Q(owner__artist__in=followed) | Q(external_artist__in=followed))
+    tracks = Track.objects.published().filter(artist__in=followed, release_type='single').exclude(
+        contained_in__in=Album.objects.published()
     )
+    release_index = albums.order_by().annotate(
+        entry_date=Coalesce('published_at', 'created_at'), entry_kind=Value('album')
+    ).values_list('pk', 'entry_date', 'entry_kind')
+    track_index = tracks.order_by().annotate(
+        entry_date=Coalesce('published_at', 'created_at'), entry_kind=Value('track')
+    ).values_list('pk', 'entry_date', 'entry_kind')
+    page = batch(request, release_index.union(track_index).order_by('-entry_date', '-pk', 'entry_kind'), size=20)
+    rows = list(page.object_list)
+    items = {
+        'album': album_cards(albums.filter(pk__in=[pk for pk, _, kind in rows if kind == 'album'])).in_bulk(),
+        'track': track_cards(request.user, tracks.filter(pk__in=[pk for pk, _, kind in rows if kind == 'track'])).in_bulk(),
+    }
     entries = [
-        {
-            'item': item,
-            'kind': 'album',
-            'date': item.published_at or item.created_at
-        } for item in albums
+        {'item': items[kind][pk], 'kind': kind, 'date': date}
+        for pk, date, kind in rows if pk in items[kind]
     ]
-    entries.extend(
-        {
-            'item': item,
-            'kind': 'track',
-            'date': item.published_at or item.created_at
-        } for item in tracks
-    )
-    entries.sort(key=lambda entry: (entry['date'], entry['item'].pk), reverse=True)
-    page = Paginator(entries, 20).get_page(request.GET.get('page'))
-    return render(request, 'feed.html', {
-        'entries': page.object_list, 'page_obj': page, 'followed_artists': followed_artists,
-    })
+    artist_page = batch(request, followed_artists, 'artists_page')
+    return render_batches(request, 'feed.html', {
+        'entries': entries, 'page_obj': page, 'followed_artists': artist_page.object_list, 'artist_page': artist_page,
+    }, 'results', 'artists')
 
 
 @api_endpoint(methods=('GET', 'POST'), authenticated=False)

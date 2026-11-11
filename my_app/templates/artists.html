@@ -30,10 +30,11 @@
 </section>
 
 <section class="surface-section surface-results" aria-label="Каталог артистов">
+{% partialdef results inline %}
 {% if artists %}
-<div class="card-grid">
+<div class="card-grid" id="list-results" data-list-items="results">
     {% for artist in artists %}
-    <article class="music-card artist-card"><a class="music-card-art" href="{{ artist.get_absolute_url }}">
+    <article class="music-card artist-card" data-list-item="{{ artist.pk }}"><a class="music-card-art" href="{{ artist.get_absolute_url }}">
             {% with avatar=artist.avatar_url %}
 
             {% if avatar %}
@@ -57,7 +58,8 @@
 </div>
 {% endif %}
 
-{% include 'includes/pagination.html' %}
+{% include 'includes/load_more.html' %}
+{% endpartialdef %}
 </section>
 
 {% endblock %}

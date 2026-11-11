@@ -28,8 +28,9 @@
     <h2 id="releases-title">{% translate "Все релизы" %}</h2>
 </div>
 
+{% partialdef results inline %}
 {% if albums %}
-<div class="card-grid">
+<div class="card-grid" id="list-results" data-list-items="results">
     {% for album in albums %}
 
     {% include 'includes/album_card.html' with show_new=album.is_new %}
@@ -45,7 +46,8 @@
 </div>
 {% endif %}
 
-{% include 'includes/pagination.html' %}
+{% include 'includes/load_more.html' %}
+{% endpartialdef %}
 </section>
 
 {% endblock %}

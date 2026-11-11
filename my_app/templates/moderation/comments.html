@@ -32,9 +32,10 @@
     <h2 id="commented-tracks-title">{% translate "Песни с комментариями" %}</h2>
     <small>{{ page_obj.paginator.count }} {% translate "найдено" %}</small>
 </div>
-<div class="comment-track-list">
+{% partialdef results inline %}
+<div class="comment-track-list" id="list-results" data-list-items="results">
     {% for track in tracks %}
-    <a class="comment-track-card" href="{% url 'moderation_track_comments' track.id %}?{{ detail_query }}">
+    <a class="comment-track-card" data-list-item="{{ track.pk }}" href="{% url 'moderation_track_comments' track.id %}?{{ detail_query }}">
         <div class="track-art">
             {% with cover=track.cover_url %}
                 {% if cover %}
@@ -64,6 +65,7 @@
     {% endfor %}
 </div>
 
-{% include 'includes/pagination.html' %}
+{% include 'includes/load_more.html' %}
+{% endpartialdef %}
 </section>
 {% endblock %}

@@ -110,7 +110,8 @@
 
         {% endif %}
 
-        <div id="comments-tree" data-comment-root>
+        {% partialdef results inline %}
+        <div id="list-results" data-comment-root data-list-items="results">
 
             {% for node in comment_tree %}
 
@@ -120,6 +121,8 @@
             <p class="muted empty-comments">{% translate "Пока тихо. Начни разговор о музыке." %}</p>
             {% endfor %}
         </div>
+        {% include 'includes/load_more.html' %}
+        {% endpartialdef %}
     </section>
     <section class="surface-section lyrics-panel" aria-labelledby="lyrics-title">
         <div class="section-head">

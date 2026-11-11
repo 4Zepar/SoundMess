@@ -4,7 +4,6 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Exists, Max, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect, render
@@ -17,6 +16,7 @@ from pc_store.forms import BalanceAdjustmentForm, ModerationCommentFilterForm, R
 from pc_store.models import Album, Artist, CatalogSync, Comment, ModerationAction, Track
 from pc_store.permissions import administrator_required
 from pc_store.selectors import album_cards, track_cards
+from pc_store.services.lists import batch, render_batches
 from pc_store.services.payments import adjust_balance
 from pc_store.services.publication import review_content
 from pc_store.views.wallet import payment_token, read_payment_token
@@ -46,8 +46,8 @@ def applications(request):
     query = Artist.objects.filter(user__isnull=False).select_related('user__profile')
     if status in {'pending', 'approved', 'rejected'}:
         query = query.filter(moderation_status=status)
-    page = Paginator(query.order_by('-user__date_joined'), 20).get_page(request.GET.get('page'))
-    return render(
+    page = batch(request, query.order_by('-user__date_joined', '-pk'), size=20)
+    return render_batches(
         request,
         'moderation/applications.html',
         {'applications': page.object_list, 'page_obj': page, 'status': status}
@@ -102,8 +102,8 @@ def content_queue(request, kind):
         owner = 'artist__user__username__icontains' if kind == 'track' else 'owner__username__icontains'
         external = 'artist__external_name__icontains' if kind == 'track' else 'external_artist__external_name__icontains'
         query = query.filter(Q(title__icontains=search) | Q(**{owner: search}) | Q(**{external: search}))
-    page = Paginator(query.order_by('-created_at', '-pk'), 20).get_page(request.GET.get('page'))
-    return render(
+    page = batch(request, query.order_by('-created_at', '-pk'), size=20)
+    return render_batches(
         request,
         'moderation/content.html',
         {
@@ -165,11 +165,11 @@ def comments(request):
             tracks = tracks.filter(has_album=data['release_kind'] == 'album')
     else:
         tracks = tracks.none()
-    page = Paginator(tracks.order_by('-last_comment_at', '-pk'), 24).get_page(request.GET.get('page'))
+    page = batch(request, tracks.order_by('-last_comment_at', '-pk'))
     detail_query = request.GET.copy()
     detail_query.pop('page', None)
     detail_query['list_page'] = page.number
-    return render(request, 'moderation/comments.html', {
+    return render_batches(request, 'moderation/comments.html', {
         'filter_form': form, 'tracks': page.object_list, 'page_obj': page,
         'detail_query': detail_query.urlencode(),
     })
@@ -179,7 +179,7 @@ def comments(request):
 def track_comments(request, track_id):
     track = get_object_or_404(track_cards(request.user, Track.objects.all()), pk=track_id)
     query = track.comments.filter(parent__isnull=True).select_related('author').order_by('-created_at', '-pk')
-    page = Paginator(query, 30).get_page(request.GET.get('page'))
+    page = batch(request, query, size=30)
     roots = list(page.object_list)
     comments = list(roots)
     for comment in roots:
@@ -207,7 +207,7 @@ def track_comments(request, track_id):
     back_query.pop('page', None)
     if list_page:
         back_query['page'] = list_page[-1]
-    return render(request, 'moderation/track_comments.html', {
+    return render_batches(request, 'moderation/track_comments.html', {
         'track': track, 'comments': comments, 'comment_threads': roots, 'page_obj': page,
         'comment_count': track.comments.count(), 'thread_count': page.paginator.count,
         'back_query': back_query.urlencode(),
@@ -264,8 +264,8 @@ def users(request):
     search = request.GET.get('q', '')[:200].strip()
     if search:
         query = query.filter(Q(username__icontains=search) | Q(email__icontains=search))
-    page = Paginator(query, 30).get_page(request.GET.get('page'))
-    return render(
+    page = batch(request, query, size=30)
+    return render_batches(
         request,
         'moderation/users.html',
         {'users': page.object_list, 'page_obj': page, 'search': search}

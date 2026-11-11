@@ -201,19 +201,44 @@ export class Player {
     }
 
     playFromRow(row) {
-        const queue = [...document.querySelectorAll('[data-track-source]')]
-            .map(trackData).filter(track => track.url)
-            .filter((track, index, all) => all.findIndex(item => item.id === track.id) === index);
-        this.playFromList(trackData(row), queue);
+        const list = row.closest('[data-list-items]');
+        const seen = new Set();
+        const queue = [...(list || document).querySelectorAll('[data-track-source]')].map(trackData).filter(track => {
+            if (!track.url || seen.has(track.id)) return false;
+            seen.add(track.id);
+            return true;
+        });
+        this.playFromList(trackData(row), queue, list ? this.listKey(list) : null);
     }
 
-    playFromList(metadata, queue) {
+    listKey(list) {
+        return location.pathname + location.search + '#' + list.dataset.listItems;
+    }
+
+    listExtended(list, rows) {
+        const sources = rows.flatMap(row => row.matches('[data-track-source]') ? [row] : [...row.querySelectorAll('[data-track-source]')]);
+        if (!sources.length) return;
+        if (!this.radio.active && this.queueSource === this.listKey(list)) {
+            const known = new Set([...this.queue, ...this.playOrder].map(track => track.id));
+            const tracks = sources.map(trackData).filter(track => {
+                if (!track.url || known.has(track.id)) return false;
+                known.add(track.id);
+                return true;
+            });
+            this.queue.push(...tracks);
+            this.playOrder.push(...(this.shuffle ? this.shuffleTracks([...tracks]) : tracks));
+        }
+        this.sync();
+    }
+
+    playFromList(metadata, queue, source = null) {
         if (!metadata.url) return;
         if (this.radio.active && this.current?.id === metadata.id) {
             this.toggle();
             return;
         }
         if (this.radio.active) this.radio.stop();
+        this.queueSource = source;
         const sameQueue = queue.length === this.queue.length
             && queue.every((track, index) => track.id === this.queue[index].id);
         this.queue = queue;
@@ -287,11 +312,15 @@ export class Player {
         const current = this.playOrder.findIndex(track => track.id === currentId);
         if (current < 0) return;
         const [track] = this.playOrder.splice(current, 1);
-        for (let index = this.playOrder.length - 1; index > 0; index--) {
+        this.shuffleTracks(this.playOrder).unshift(track);
+    }
+
+    shuffleTracks(tracks) {
+        for (let index = tracks.length - 1; index > 0; index--) {
             const other = Math.floor(Math.random() * (index + 1));
-            [this.playOrder[index], this.playOrder[other]] = [this.playOrder[other], this.playOrder[index]];
+            [tracks[index], tracks[other]] = [tracks[other], tracks[index]];
         }
-        this.playOrder.unshift(track);
+        return tracks;
     }
 
     toggleShuffle() {

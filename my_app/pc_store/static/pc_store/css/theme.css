@@ -571,13 +571,11 @@ dialog:has(> .dialog-close) > h2 {
     outline: none;
 }
 
-.page-dialog-profile-card,
-.page-dialog-profile-card::backdrop {
+.page-dialog-profile-card {
     inset: 0;
     border-radius: 0;
+    --dialog-blur: 0px;
 }
-
-.page-dialog-profile-card:has(.profile-menu) { --dialog-blur: 0px; }
 
 .page-dialog-profile-card .page-dialog-panel {
     position: absolute;

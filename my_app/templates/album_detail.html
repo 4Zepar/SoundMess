@@ -106,8 +106,9 @@
     <div class="section-head">
         <h2 id="tracks-title">{% translate "Треки" %}</h2>
     </div>
+    {% partialdef results inline %}
     {% if tracks %}
-    <div class="track-list">
+    <div class="track-list" id="list-results" data-list-items="results">
         {% for track in tracks %}
         {% include 'includes/track_item.html' with current_album=album %}
         {% endfor %}
@@ -118,6 +119,8 @@
         <p>{% translate "Добавьте треки в редакторе плейлиста или релиза." %}</p>
     </div>
     {% endif %}
+    {% include 'includes/load_more.html' %}
+    {% endpartialdef %}
 </section>
 
 {% endblock %}

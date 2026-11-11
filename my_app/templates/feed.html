@@ -23,11 +23,12 @@
 {% if followed_artists %}
 <section class="surface-section feed-panel" aria-labelledby="followed-artists-title">
     <div class="section-head">
-        <h2 id="followed-artists-title">{% translate "Артисты" %} <span class="tab-count">{{ followed_artists|length }}</span></h2>
+        <h2 id="followed-artists-title">{% translate "Артисты" %} <span class="tab-count">{{ artist_page.paginator.count }}</span></h2>
     </div>
-    <ul class="followed-artists">
+    {% partialdef artists inline %}
+    <ul class="followed-artists" id="list-artists" data-list-items="artists">
         {% for artist in followed_artists %}
-        <li>
+        <li data-list-item="{{ artist.pk }}">
             <a class="followed-artist" href="{{ artist.get_absolute_url }}">
                 <span class="followed-artist-avatar">
                     {% with avatar=artist.avatar_url %}
@@ -43,15 +44,18 @@
         </li>
         {% endfor %}
     </ul>
+    {% include 'includes/load_more.html' with page_obj=artist_page list_name='artists' page_parameter='artists_page' %}
+    {% endpartialdef %}
 </section>
 {% endif %}
 
 <section class="surface-section surface-results" aria-labelledby="feed-publications-title">
 <div class="section-head"><h2 id="feed-publications-title">{% translate "Новые публикации" %}</h2></div>
+{% partialdef results inline %}
 {% if entries %}
-<div class="card-grid feed-entries">
+<div class="card-grid feed-entries" id="list-results" data-list-items="results">
     {% for entry in entries %}
-    <div class="feed-entry{% if entry.kind == 'track' %} feed-entry-track{% endif %}">
+    <div class="feed-entry{% if entry.kind == 'track' %} feed-entry-track{% endif %}" data-list-item="{{ entry.kind }}-{{ entry.item.pk }}">
         {% if entry.kind == 'album' %}
         {% include 'includes/album_card.html' with album=entry.item show_new=True %}
         {% else %}
@@ -78,7 +82,8 @@
 </div>
 {% endif %}
 
-{% include 'includes/pagination.html' %}
+{% include 'includes/load_more.html' %}
+{% endpartialdef %}
 </section>
 
 {% endblock %}

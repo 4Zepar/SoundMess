@@ -14,25 +14,30 @@ from pc_store.http import api_endpoint, integer, json_body
 from pc_store.models import Album, Track
 from pc_store.selectors import album_cards, track_cards
 from pc_store.services.albums import add_album_track
+from pc_store.services.lists import batch, render_batches
 from pc_store.services.publication import prepare_submission, require_approved_artist, validate_release
 
 
 @login_required
 def profile_view(request):
     visible_tracks = Track.objects.visible_to(request.user)
-    return render(request, 'profile.html', {
+    favorites = batch(request, track_cards(
+        request.user, visible_tracks.filter(likes=request.user)
+    ).order_by('-published_at', '-pk'), 'favorites_page')
+    playlists = batch(request, album_cards(
+        Album.objects.filter(owner=request.user, is_public=False, is_favorite_folder=False)
+    ).order_by('-created_at', '-pk'), 'playlists_page')
+    saved = batch(request, album_cards(request.user.saved_albums.published()).order_by('-created_at', '-pk'), 'saved_page')
+    return render_batches(request, 'profile.html', {
         'profile': request.user.profile,
-        'favorite_tracks': track_cards(request.user, visible_tracks.filter(likes=request.user)),
-        'my_albums': album_cards(
-            Album.objects.filter(owner=request.user, is_public=False, is_favorite_folder=False)
-        ),
-        'saved_albums': album_cards(request.user.saved_albums.published()),
-        'my_tracks': track_cards(request.user, Track.objects.filter(artist__user=request.user)),
-        'history': list(request.user.history.filter(
+        'favorites': favorites, 'favorite_tracks': favorites.object_list,
+        'playlists': playlists, 'my_albums': playlists.object_list,
+        'saved': saved, 'saved_albums': saved.object_list,
+        'history': [] if request.GET.get('_list') else list(request.user.history.filter(
             track__in=visible_tracks
         ).select_related('track__artist__user')[:HISTORY_LIMIT]),
         'wallet': request.user.wallet,
-    })
+    }, 'favorites', 'playlists', 'saved')
 
 
 @login_required

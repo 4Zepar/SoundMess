@@ -45,8 +45,11 @@
 
 {% block moderation_content %}
 <section class="surface-section service-panel surface-results" aria-label="Очередь публикаций">
+{% partialdef results inline %}
+{% if items %}
+<div id="list-results" data-list-items="results">
 {% for item in items %}
-<article class="review-item">
+<article class="review-item" data-list-item="{{ item.pk }}">
     <div class="review-head">
         <div>
             <h2><a href="{{ item.get_absolute_url }}">{{ item.title }}</a></h2>
@@ -100,14 +103,17 @@
     {% endif %}
 
 </article>
-{% empty %}
+{% endfor %}
+</div>
+{% else %}
 <div class="empty-state">
     {% include 'includes/icon.html' with name='check' %}
     <h2>{% translate "Очередь пуста" %}</h2>
     <p>{% translate "Материалов с выбранным статусом нет." %}</p>
 </div>
-{% endfor %}
+{% endif %}
 
-{% include 'includes/pagination.html' %}
+{% include 'includes/load_more.html' %}
+{% endpartialdef %}
 </section>
 {% endblock %}

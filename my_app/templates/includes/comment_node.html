@@ -1,6 +1,6 @@
 {% load i18n %}
 {% load music %}
-<article class="comment-node" data-comment-id="{{ node.comment.id }}" data-depth="{{ depth }}">
+<article class="comment-node" data-comment-id="{{ node.comment.id }}" data-list-item="{{ node.comment.id }}" data-depth="{{ depth }}">
     <div class="avatar">
         {% with avatar=node.comment.author.profile.avatar|image_url %}
 

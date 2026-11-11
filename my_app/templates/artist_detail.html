@@ -49,11 +49,12 @@
 
 <section class="surface-section service-panel" aria-labelledby="artist-tracks-title">
 <div class="section-head">
-    <h2 id="artist-tracks-title">{% translate "Треки" %}</h2><small>{{ tracks.count }} {% translate "треков" %}</small>
+    <h2 id="artist-tracks-title">{% translate "Треки" %}</h2><small>{{ track_page.paginator.count }} {% translate "треков" %}</small>
 </div>
 
+{% partialdef tracks inline %}
 {% if tracks %}
-<div class="track-list">
+<div class="track-list" id="list-tracks" data-list-items="tracks">
     {% for track in tracks %}
 
     {% include 'includes/track_item.html' %}
@@ -66,6 +67,8 @@
     <p>{% translate "Первые треки появятся здесь после публикации." %}</p>
 </div>
 {% endif %}
+{% include 'includes/load_more.html' with page_obj=track_page list_name='tracks' page_parameter='tracks_page' %}
+{% endpartialdef %}
 
 </section>
 
@@ -73,8 +76,9 @@
 <div class="section-head">
     <h2 id="artist-releases-title">{% translate "Релизы" %}</h2>
 </div>
+{% partialdef albums inline %}
 {% if albums %}
-<div class="card-grid">
+<div class="card-grid" id="list-albums" data-list-items="albums">
 
     {% for album in albums %}
 
@@ -86,6 +90,8 @@
 <p class="muted">
     {% translate "Публичных релизов пока нет." %}</p>
 {% endif %}
+{% include 'includes/load_more.html' with page_obj=album_page list_name='albums' page_parameter='albums_page' %}
+{% endpartialdef %}
 
 </section>
 
