@@ -1,10 +1,10 @@
 {% extends 'moderation/base.html' %}
+{% load i18n %}
 
 {% load music %}
 
 {% block title %}
-{{ account.username }} —
-аккаунт
+{{ account.username }} {% translate "— аккаунт" %}
 {% endblock %}
 
 {% block moderation_heading %}
@@ -14,38 +14,37 @@
         <p>{{ account.email|default:'Email не указан' }} · {{ account.profile.get_role_display }} ·
 
             {% if account.is_active %}
-            Активен
+            {% translate "Активен" %}
             {% else %}
-            Заблокирован
+            {% translate "Заблокирован" %}
             {% endif %}
         </p>
-    </div><a class="btn btn-ghost" href="{% url 'moderation_users' %}">Все пользователи</a>
+    </div><a class="btn btn-ghost" href="{% url 'moderation_users' %}">{% translate "Все пользователи" %}</a>
 </div>
 {% endblock %}
 
 {% block moderation_content %}
 <div class="wallet-layout service-grid">
     <section class="surface-section service-panel account-controls" aria-labelledby="access-title">
-        <div class="section-head"><h2 id="access-title">Управление аккаунтом</h2></div>
+        <div class="section-head"><h2 id="access-title">{% translate "Управление аккаунтом" %}</h2></div>
         {% if account != user and not account.is_superuser %}
         <form method="post" action="{% url 'moderation_update_user' account.id %}">
             {% csrf_token %}
             <input type="hidden" name="action" value="rename">
             {% include 'includes/field.html' with field=username_form.username %}
-            <div class="button-row"><button class="btn btn-secondary" type="submit">Сохранить имя</button></div>
+            <div class="button-row"><button class="btn btn-secondary" type="submit">{% translate "Сохранить имя" %}</button></div>
         </form>
         <form method="post" action="{% url 'moderation_update_user' account.id %}">
             {% csrf_token %}
             <input type="hidden" name="action" value="role">
-            <div class="form-field"><label for="account-role">Уровень доступа</label><select name="role"
+            <div class="form-field"><label for="account-role">{% translate "Уровень доступа" %}</label><select name="role"
                     id="account-role">
-                    <option value="member" {% if account_role == 'member' %}selected{% endif %}>Пользователь</option>
+                    <option value="member" {% if account_role == 'member' %}selected{% endif %}>{% translate "Пользователь" %}</option>
                     <option value="administrator" {% if account_role == 'administrator' %}selected{% endif %}>
-                        Администратор</option>
+                        {% translate "Администратор" %}</option>
                 </select></div>
-            <p class="helptext">Администратор проверяет заявки, публикации и комментарии, управляет пользователями и балансами.
-                Статус артиста подтверждается отдельно через заявку.</p>
-            <div class="button-row"><button class="btn btn-secondary" type="submit">Сохранить права</button></div>
+            <p class="helptext">{% translate "Администратор проверяет заявки, публикации и комментарии, управляет пользователями и балансами. Статус артиста подтверждается отдельно через заявку." %}</p>
+            <div class="button-row"><button class="btn btn-secondary" type="submit">{% translate "Сохранить права" %}</button></div>
         </form>
         <form method="post" action="{% url 'moderation_update_user' account.id %}"
             data-confirm="Изменить доступ пользователя {{ account.username }}?">
@@ -55,10 +54,9 @@
             <div class="button-row"><button
                     class="btn {% if account.is_active %}btn-danger{% else %}btn-secondary{% endif %}">
                     {% if account.is_active %}
-                    Заблокировать
-                    аккаунт
+                    {% translate "Заблокировать аккаунт" %}
                     {% else %}
-                    Разблокировать аккаунт
+                    {% translate "Разблокировать аккаунт" %}
                     {% endif %}
                 </button></div>
         </form>
@@ -66,15 +64,15 @@
             data-confirm="Удалить аккаунт «{{ account.username }}» вместе с его публикациями и личной медиатекой? Это действие нельзя отменить.">
             {% csrf_token %}
             <input type="hidden" name="action" value="delete">
-            <div class="button-row"><button class="btn btn-danger" type="submit">Удалить аккаунт</button></div>
+            <div class="button-row"><button class="btn btn-danger" type="submit">{% translate "Удалить аккаунт" %}</button></div>
         </form>
         {% else %}
-        <p class="muted">Собственные права и доступ суперпользователя здесь менять нельзя.</p>
+        <p class="muted">{% translate "Собственные права и доступ суперпользователя здесь менять нельзя." %}</p>
         {% endif %}
 
     </section>
     <section class="surface-section service-panel" aria-labelledby="balance-title">
-        <div class="section-head"><h2 id="balance-title">Баланс: {{ wallet.balance_usd|floatformat:2 }} USD</h2></div>
+        <div class="section-head"><h2 id="balance-title">{% translate "Баланс:" %} {{ wallet.balance_usd|floatformat:2 }} USD</h2></div>
         <form method="post" action="{% url 'adjust_user_balance' account.id %}">
 
             {% csrf_token %}
@@ -84,16 +82,16 @@
             {% include 'includes/field.html' %}
 
             {% endfor %}
-            <div class="button-row"><button class="btn btn-secondary">Изменить баланс</button></div>
+            <div class="button-row"><button class="btn btn-secondary">{% translate "Изменить баланс" %}</button></div>
         </form>
     </section>
 </div>
 <section class="surface-section service-panel" aria-labelledby="transactions-title">
-    <div class="section-head"><h2 id="transactions-title">Операции кошелька</h2></div>
+    <div class="section-head"><h2 id="transactions-title">{% translate "Операции кошелька" %}</h2></div>
     {% include 'includes/transactions.html' %}
 </section>
 <section class="surface-section service-panel" aria-labelledby="user-tracks-title">
-    <div class="section-head"><h2 id="user-tracks-title">Треки пользователя</h2></div>
+    <div class="section-head"><h2 id="user-tracks-title">{% translate "Треки пользователя" %}</h2></div>
 {% if tracks %}
 <div class="track-list">
 
@@ -104,13 +102,12 @@
     {% endfor %}
 </div>
 {% else %}
-<p class="muted">Треков
-    пока нет.</p>
+<p class="muted">{% translate "Треков пока нет." %}</p>
 {% endif %}
 </section>
 
 <section class="surface-section service-panel" aria-labelledby="user-albums-title">
-    <div class="section-head"><h2 id="user-albums-title">Релизы</h2></div>
+    <div class="section-head"><h2 id="user-albums-title">{% translate "Релизы" %}</h2></div>
     {% if albums %}
     <div class="card-grid">
         {% for album in albums %}
@@ -118,7 +115,7 @@
         {% endfor %}
     </div>
     {% else %}
-    <p class="muted">Релизов пока нет.</p>
+    <p class="muted">{% translate "Релизов пока нет." %}</p>
     {% endif %}
 </section>
 

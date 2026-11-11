@@ -1,23 +1,24 @@
 {% extends 'moderation/base.html' %}
+{% load i18n %}
 
 {% block title %}
-Заявки артистов
+{% translate "Заявки артистов" %}
 {% endblock %}
 
 {% block moderation_heading %}
 <div class="page-head">
     <div>
-        <h1>Заявки артистов</h1>
-        <p>Познакомьтесь с артистом перед открытием публикаций.</p>
+        <h1>{% translate "Заявки артистов" %}</h1>
+        <p>{% translate "Познакомьтесь с артистом перед открытием публикаций." %}</p>
     </div>
 </div>
 {% endblock %}
 
 {% block moderation_filters %}
 <nav class="tabs" aria-label="Статус заявок"><a class="tab {% if status == 'pending' %}is-active{% endif %}"
-        href="?status=pending">На проверке</a><a class="tab {% if status == 'approved' %}is-active{% endif %}"
-        href="?status=approved">Одобренные</a><a class="tab {% if status == 'rejected' %}is-active{% endif %}"
-        href="?status=rejected">Отклонённые</a></nav>
+        href="?status=pending">{% translate "На проверке" %}</a><a class="tab {% if status == 'approved' %}is-active{% endif %}"
+        href="?status=approved">{% translate "Одобренные" %}</a><a class="tab {% if status == 'rejected' %}is-active{% endif %}"
+        href="?status=rejected">{% translate "Отклонённые" %}</a></nav>
 
 {% endblock %}
 
@@ -28,7 +29,7 @@
     <div class="review-head">
         <div>
             <h2>{{ application.user.username }}</h2>
-            <p>Аккаунт создан {{ application.user.date_joined|date:'d.m.Y' }}</p>
+            <p>{% translate "Аккаунт создан" %} {{ application.user.date_joined|date:'d.m.Y' }}</p>
         </div>
         {% include 'includes/status.html' with item=application %}
 
@@ -43,11 +44,11 @@
     {% if application.moderation_status == 'pending' %}
     <form class="review-controls" data-review-form method="post" action="{% url 'review_artist_application' application.id %}">
         {% csrf_token %}
-        <label class="sr-only" for="note-{{ application.id }}">Причина решения</label><textarea
+        <label class="sr-only" for="note-{{ application.id }}">{% translate "Причина решения" %}</label><textarea
             id="note-{{ application.id }}" name="note" rows="2" maxlength="2000"
             placeholder="Причина отклонения или комментарий артисту"></textarea>
-        <div class="button-row"><button class="btn" name="decision" value="approved">Одобрить</button><button
-                class="btn btn-danger" name="decision" value="rejected">Отклонить</button></div>
+        <div class="button-row"><button class="btn" name="decision" value="approved">{% translate "Одобрить" %}</button><button
+                class="btn btn-danger" name="decision" value="rejected">{% translate "Отклонить" %}</button></div>
     </form>
     {% endif %}
 
@@ -55,8 +56,8 @@
 {% empty %}
 <div class="empty-state">
     {% include 'includes/icon.html' with name='check' %}
-    <h2>Очередь пуста</h2>
-    <p>Заявок с выбранным статусом нет.</p>
+    <h2>{% translate "Очередь пуста" %}</h2>
+    <p>{% translate "Заявок с выбранным статусом нет." %}</p>
 </div>
 {% endfor %}
 

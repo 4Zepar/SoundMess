@@ -1,4 +1,4 @@
-{% load music %}
+{% load music i18n %}
 
 {% with cover=track.cover_url audio_url=track.audio_url %}
 
@@ -21,15 +21,15 @@
         <button class="track-title" type="button" data-play-track {% if not audio_url %}disabled{% endif %}>
             {{ track.title }}
             {% if track.is_explicit %}
-            <span class="badge" title="Ненормативная лексика">E</span>
+            <span class="badge" title="{% translate 'Ненормативная лексика' %}">E</span>
             {% endif %}
         </button>
         <span class="track-artist">{{ track.artist.name }}</span>
         {% if track.source_url %}<a class="track-source-tag" href="{{ track.source_url }}" target="_blank" rel="noopener noreferrer">{{ track.source_label }}</a>{% endif %}
-        {% if not audio_url and track.source_provider %}<small class="muted">Недоступен у источника</small>{% endif %}
+        {% if not audio_url and track.source_provider %}<small class="muted">{% translate "Недоступен у источника" %}</small>{% endif %}
     </div>
     <span class="track-genre">{{ track.get_genre_display }}</span><span class="track-stat"
-        title="Прослушивания">{{ track.plays_count }}</span>
+        title="{% translate 'Прослушивания' %}">{{ track.plays_count }}</span>
     <span class="track-duration">
         {% if track.duration_seconds %}
         {{ track.duration_seconds|duration }}
@@ -40,6 +40,9 @@
     <div class="track-actions">
 
         {% if track.moderation_status == 'approved' %}
+        <button class="icon-button{% if track.is_disliked %} is-disliked{% endif %}" type="button"
+            data-radio-dislike data-dislike-id="{{ track.id }}" aria-pressed="{{ track.is_disliked|yesno:'true,false' }}"
+            aria-label="{% translate 'Не нравится' %}">{% include 'includes/icon.html' with name='dislike' small=True %}</button>
 
         <span class="like-control"><button class="icon-button {% if track.is_liked %}is-liked{% endif %}"
                 data-like-id="{{ track.id }}" data-liked="{{ track.is_liked|yesno:'true,false' }}"
@@ -55,12 +58,12 @@
 
         {% if current_album.owner == user and not current_album.is_favorite_folder %}
         <button class="icon-button" data-remove-track="{{ track.id }}" data-album-id="{{ current_album.id }}"
-            aria-label="Удалить из плейлиста">
+            aria-label="{% translate 'Удалить из плейлиста' %}">
             {% include 'includes/icon.html' with name='close' small=True %}
         </button>
 
         {% else %}
-        <button class="icon-button" data-add-track="{{ track.id }}" aria-label="Добавить в плейлист">
+        <button class="icon-button" data-add-track="{{ track.id }}" aria-label="{% translate 'Добавить в плейлист' %}">
             {% include 'includes/icon.html' with name='plus' small=True %}
         </button>
         {% endif %}

@@ -1,13 +1,14 @@
 {% extends 'moderation/base.html' %}
+{% load i18n %}
 {% load music %}
 
-{% block title %}Модерация комментариев{% endblock %}
+{% block title %}{% translate "Модерация комментариев" %}{% endblock %}
 
 {% block moderation_heading %}
 <div class="page-head">
     <div>
-        <h1>Комментарии к песням</h1>
-        <p>Выбери песню, чтобы просмотреть обсуждение и изменить видимость комментариев.</p>
+        <h1>{% translate "Комментарии к песням" %}</h1>
+        <p>{% translate "Выбери песню, чтобы просмотреть обсуждение и изменить видимость комментариев." %}</p>
     </div>
 </div>
 {% endblock %}
@@ -18,8 +19,8 @@
         {% include 'includes/field.html' %}
     {% endfor %}
     <div class="button-row">
-        <button class="btn btn-secondary" type="submit">Применить фильтры</button>
-        <a class="btn btn-ghost" href="{% url 'moderation_comments' %}">Сбросить</a>
+        <button class="btn btn-secondary" type="submit">{% translate "Применить фильтры" %}</button>
+        <a class="btn btn-ghost" href="{% url 'moderation_comments' %}">{% translate "Сбросить" %}</a>
     </div>
 </form>
 
@@ -28,8 +29,8 @@
 {% block moderation_content %}
 <section class="surface-section service-panel surface-results" aria-labelledby="commented-tracks-title">
 <div class="section-head">
-    <h2 id="commented-tracks-title">Песни с комментариями</h2>
-    <small>{{ page_obj.paginator.count }} найдено</small>
+    <h2 id="commented-tracks-title">{% translate "Песни с комментариями" %}</h2>
+    <small>{{ page_obj.paginator.count }} {% translate "найдено" %}</small>
 </div>
 <div class="comment-track-list">
     {% for track in tracks %}
@@ -45,11 +46,11 @@
         </div>
         <div class="track-info">
             <strong class="track-title">{{ track.title }}</strong>
-            <span class="track-artist">{{ track.artist.name }} · {% if track.has_album %}Из альбома / EP{% else %}Отдельный трек{% endif %}</span>
+            <span class="track-artist">{{ track.artist.name }} · {% if track.has_album %}{% translate "Из альбома / EP" %}{% else %}{% translate "Отдельный трек" %}{% endif %}</span>
         </div>
         <div class="comment-track-stats">
-            <strong>{{ track.comment_count }} комм.</strong>
-            {% if track.hidden_comment_count %}<small>{{ track.hidden_comment_count }} скрыто</small>{% endif %}
+            <strong>{{ track.comment_count }} {% translate "комм." %}</strong>
+            {% if track.hidden_comment_count %}<small>{{ track.hidden_comment_count }} {% translate "скрыто" %}</small>{% endif %}
             <small>{{ track.last_comment_at|date:'d.m H:i' }}</small>
         </div>
         {% include 'includes/icon.html' with name='chevron' small=True %}
@@ -57,8 +58,8 @@
     {% empty %}
     <div class="empty-state">
         {% include 'includes/icon.html' with name='comment' %}
-        <h2>Песни с комментариями не найдены</h2>
-        <p>Измени фильтры или дождись новых комментариев.</p>
+        <h2>{% translate "Песни с комментариями не найдены" %}</h2>
+        <p>{% translate "Измени фильтры или дождись новых комментариев." %}</p>
     </div>
     {% endfor %}
 </div>

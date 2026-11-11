@@ -120,7 +120,8 @@ export class AmbientTree {
 
     drawFrame() {
         const cells = new Map();
-        const gust = Math.sin(this.time * 1.05);
+        const radioPulse = document.querySelector('.radio-stage.is-on') ? .28 * Math.sin(this.time * 3.5) : 0;
+        const gust = Math.sin(this.time * 1.05) + radioPulse;
         const ripple = Math.sin(this.time * 1.7);
 
         // Bend the source geometry, then light cells on the same grid for every frame.

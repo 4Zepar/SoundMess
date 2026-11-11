@@ -53,6 +53,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'pc_store.account_access.ProfileLocaleMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -112,6 +113,19 @@ AUTH_PASSWORD_VALIDATORS = [
 # https://docs.djangoproject.com/en/6.0/topics/i18n/
 
 LANGUAGE_CODE = 'ru'
+LANGUAGES = [('ru', 'Русский'), ('en', 'English')]
+LOCALE_PATHS = [BASE_DIR / 'locale']
+AUTHENTICATION_BACKENDS = ['pc_store.account_access.ConfirmedAccountBackend']
+
+EMAIL_BACKEND = os.getenv('DJANGO_EMAIL_BACKEND', 'django.core.mail.backends.filebased.EmailBackend')
+EMAIL_FILE_PATH = BASE_DIR / 'mail-outbox'
+DEFAULT_FROM_EMAIL = os.getenv('DJANGO_FROM_EMAIL', 'SoundMess <noreply@soundmess.local>')
+EMAIL_HOST = os.getenv('DJANGO_EMAIL_HOST', 'localhost')
+EMAIL_PORT = int(os.getenv('DJANGO_EMAIL_PORT', '587'))
+EMAIL_HOST_USER = os.getenv('DJANGO_EMAIL_USER', '')
+EMAIL_HOST_PASSWORD = os.getenv('DJANGO_EMAIL_PASSWORD', '')
+EMAIL_USE_TLS = os.getenv('DJANGO_EMAIL_USE_TLS', 'True').lower() in {'1', 'true', 'yes'}
+EMAIL_TIMEOUT = 10
 
 TIME_ZONE = 'Europe/Moscow'
 

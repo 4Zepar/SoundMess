@@ -1,22 +1,23 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
 {% block surface_class %}{% endblock %}
 
 {% block title %}
-Кошелёк
+{% translate "Кошелёк" %}
 {% endblock %}
 
 {% block content %}
 <section class="surface-section service-panel wallet-overview" aria-labelledby="wallet-title">
 <div class="page-head">
     <div>
-        <h1 id="wallet-title">Кошелёк</h1>
-        <p>Виртуальный баланс для поддержки артистов.</p>
+        <h1 id="wallet-title">{% translate "Кошелёк" %}</h1>
+        <p>{% translate "Виртуальный баланс для поддержки артистов." %}</p>
     </div>
 </div>
 <div class="wallet-summary">
     <div>
-        <p class="eyebrow">Доступный баланс</p><strong>{{ wallet.balance_usd|floatformat:2 }} <span
+        <p class="eyebrow">{% translate "Доступный баланс" %}</p><strong>{{ wallet.balance_usd|floatformat:2 }} <span
                 class="muted">USD</span></strong>
     </div>
     {% include 'includes/icon.html' with name='wallet' %}
@@ -27,16 +28,16 @@
     <section class="surface-section service-panel" aria-labelledby="top-up-title">
         <div class="section-head"><h2 id="top-up-title">
             {% if confirmation %}
-            Подтвердить пополнение
+            {% translate "Подтвердить пополнение" %}
             {% else %}
-            Пополнить баланс
+            {% translate "Пополнить баланс" %}
             {% endif %}
         </h2></div>
         <form method="post">
             {% csrf_token %}
             {{ form.non_field_errors }}
             {% if confirmation %}
-            <p class="muted">На баланс будет зачислено</p>
+            <p class="muted">{% translate "На баланс будет зачислено" %}</p>
             <p class="confirmation-amount">{{ confirmation_amount }} <span class="muted">USD</span></p>
             {{ form.amount.as_hidden }}<input type="hidden" name="confirm" value="yes">{{ form.token }}
             {% else %}
@@ -51,21 +52,20 @@
 
             <div class="button-row"><button class="btn" type="submit">
                     {% if confirmation %}
-                    Подтвердить
-                    пополнение
+                    {% translate "Подтвердить пополнение" %}
                     {% else %}
-                    Продолжить
+                    {% translate "Продолжить" %}
                     {% endif %}
                 </button>
                 {% if confirmation %}
-                <a class="btn btn-ghost" href="{% url 'wallet_top_up' %}">Отмена</a>
+                <a class="btn btn-ghost" href="{% url 'wallet_top_up' %}">{% translate "Отмена" %}</a>
                 {% endif %}
             </div>
         </form>
-        <p class="wallet-notice">Средства виртуальные. Реальные деньги не списываются и не зачисляются.</p>
+        <p class="wallet-notice">{% translate "Средства виртуальные. Реальные деньги не списываются и не зачисляются." %}</p>
     </section>
     <section class="surface-section service-panel" aria-labelledby="wallet-history-title">
-        <div class="section-head"><h2 id="wallet-history-title">История операций</h2></div>
+        <div class="section-head"><h2 id="wallet-history-title">{% translate "История операций" %}</h2></div>
         {% include 'includes/history.html' with entries=transactions row_template='includes/transaction_row.html' empty_message='Операций пока нет.' only %}
 
     </section>

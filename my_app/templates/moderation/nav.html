@@ -1,18 +1,19 @@
+{% load i18n %}
 <nav class="tabs" aria-label="Разделы модерации"><a
         class="tab {% if request.resolver_match.url_name == 'moderation_dashboard' %}is-active{% endif %}"
-        href="{% url 'moderation_dashboard' %}">Обзор</a><a
+        href="{% url 'moderation_dashboard' %}">{% translate "Обзор" %}</a><a
         class="tab {% if request.resolver_match.url_name == 'moderation_applications' %}is-active{% endif %}"
-        href="{% url 'moderation_applications' %}">Заявки</a><a
+        href="{% url 'moderation_applications' %}">{% translate "Заявки" %}</a><a
         class="tab {% if request.resolver_match.url_name == 'moderation_tracks' %}is-active{% endif %}"
-        href="{% url 'moderation_tracks' %}">Треки</a><a
+        href="{% url 'moderation_tracks' %}">{% translate "Треки" %}</a><a
         class="tab {% if request.resolver_match.url_name == 'moderation_albums' %}is-active{% endif %}"
-        href="{% url 'moderation_albums' %}">Релизы</a><a
+        href="{% url 'moderation_albums' %}">{% translate "Релизы" %}</a><a
         class="tab {% if request.resolver_match.url_name == 'moderation_comments' or request.resolver_match.url_name == 'moderation_track_comments' %}is-active{% endif %}"
-        href="{% url 'moderation_comments' %}">Комментарии</a>
+        href="{% url 'moderation_comments' %}">{% translate "Комментарии" %}</a>
     {% if can_manage_users %}
     <a class="tab {% if request.resolver_match.url_name == 'moderation_users' %}is-active{% endif %}"
-        href="{% url 'moderation_users' %}">Пользователи</a>
+        href="{% url 'moderation_users' %}">{% translate "Пользователи" %}</a>
     <a class="tab {% if request.resolver_match.url_name == 'moderation_catalog' %}is-active{% endif %}"
-        href="{% url 'moderation_catalog' %}">Импорт</a>
+        href="{% url 'moderation_catalog' %}">{% translate "Импорт" %}</a>
     {% endif %}
 </nav>

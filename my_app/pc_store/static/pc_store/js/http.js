@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 export class ApiError extends Error {
     constructor(message, status) {
         super(message);
@@ -29,9 +30,9 @@ export async function api(url, data, { method = 'POST', signal } = {}) {
     try {
         payload = await response.json();
     } catch {
-        throw new ApiError('Не удалось выполнить запрос. Обновите страницу и повторите.', response.status);
+        throw new ApiError(tr('Не удалось выполнить запрос. Обновите страницу и повторите.'), response.status);
     }
-    if (!response.ok) throw new ApiError(payload.message || 'Не удалось выполнить действие.', response.status);
+    if (!response.ok) throw new ApiError(payload.message || tr('Не удалось выполнить действие.'), response.status);
     return payload;
 }
 

@@ -1,21 +1,26 @@
 {% extends 'base.html' %}
 
-{% load music %}
+{% load music i18n %}
 
 {% block surface_class %}{% endblock %}
 
 {% block title %}
-Настройки профиля
+{% translate 'Настройки профиля' %}
 {% endblock %}
 
 {% block content %}
 <section class="surface-section service-panel form-page" data-page-dialog="{% url 'profile' %}">
     <div class="page-head">
         <div>
-            <h1>Настройки профиля</h1>
-            <p>Измени имя, описание или фотографию профиля.</p>
+            <h1>{% translate 'Настройки профиля' %}</h1>
         </div>
     </div>
+    <nav class="settings-links" aria-label="{% translate 'Настройки профиля' %}">
+        <a href="{% url 'appearance' %}">{% translate 'Язык и оформление' %}</a>
+        <a href="{% url 'audio_settings' %}">{% translate 'Эквалайзер' %}</a>
+        <a href="{% url 'account_change' 'email' %}">{% translate 'Сменить почту' %}<small>{{ user.email }}</small></a>
+        <a href="{% url 'account_change' 'password' %}">{% translate 'Сменить пароль' %}</a>
+    </nav>
     <div class="panel">
         <form method="post" enctype="multipart/form-data">
 
@@ -33,7 +38,7 @@
                 {% with avatar=user.profile.avatar|image_url %}
 
                 {% if avatar %}
-                <img src="{{ avatar }}" alt="Текущий аватар">
+                <img src="{{ avatar }}" alt="{% translate 'Текущий аватар' %}">
                 {% else %}
                 <span class="art-placeholder">
                     {% include 'includes/icon.html' with name='users' %}
@@ -43,14 +48,14 @@
                 {% endwith %}
 
             </div>
-            <div class="button-row"><button class="btn">Сохранить</button><a class="btn btn-ghost" data-dismiss-page-dialog
-                    href="{% url 'profile' %}">Отмена</a></div>
+            <div class="button-row"><button class="btn">{% translate "Сохранить" %}</button><a class="btn btn-ghost" data-dismiss-page-dialog
+                    href="{% url 'profile' %}">{% translate "Отмена" %}</a></div>
         </form>
     </div>
     <div class="panel profile-sign-out">
         <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
-            <button class="btn btn-ghost" type="submit">Выйти из аккаунта</button>
+            <button class="btn btn-ghost" type="submit">{% translate "Выйти из аккаунта" %}</button>
         </form>
     </div>
 </section>

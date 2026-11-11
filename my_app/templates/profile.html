@@ -1,11 +1,12 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
 {% load music %}
 
 {% block surface_class %}{% endblock %}
 
 {% block title %}
-Медиатека
+{% translate "Медиатека" %}
 {% endblock %}
 
 {% block content %}
@@ -27,21 +28,19 @@
         <h1 id="profile-title">{{ user.username }}</h1>
         <p class="profile-meta">{{ profile.get_role_display }}
             {% if can_manage_users %}
-            ·
-            Администратор
+            {% translate "· Администратор" %}
             {% endif %}
         </p>
         <div class="page-actions"><a class="btn btn-ghost" href="{% url 'profile_edit' %}">
                 {% include 'includes/icon.html' with name='edit' small=True %}
-                Настроить
-                профиль</a>
+                {% translate "Настроить профиль" %}</a>
             {% if current_artist.moderation_status == 'approved' %}
-            <a class="btn btn-secondary" href="{% url 'artist_dashboard' %}">Кабинет артиста</a>
+            <a class="btn btn-secondary" href="{% url 'artist_dashboard' %}">{% translate "Кабинет артиста" %}</a>
             {% endif %}
         </div>
     </div><a class="library-balance" href="{% url 'wallet_top_up' %}"><span
-            class="eyebrow">Баланс</span><strong>{{ wallet.balance_usd|floatformat:2 }} USD</strong><span
-            class="muted">Пополнить →</span></a>
+            class="eyebrow">{% translate "Баланс" %}</span><strong>{{ wallet.balance_usd|floatformat:2 }} USD</strong><span
+            class="muted">{% translate "Пополнить →" %}</span></a>
 </div>
 
 {% if profile.bio %}
@@ -51,17 +50,17 @@
 
 <section class="surface-section library-panel" aria-labelledby="library-title">
 <div class="section-head">
-    <h2 id="library-title">Медиатека</h2><a class="btn btn-secondary" href="{% url 'create_album' %}">
+    <h2 id="library-title">{% translate "Медиатека" %}</h2><a class="btn btn-secondary" href="{% url 'create_album' %}">
         {% include 'includes/icon.html' with name='plus' small=True %}
-        Плейлист</a>
+        {% translate "Плейлист" %}</a>
 </div>
-<div class="tabs" role="tablist" aria-label="Медиатека"><button class="tab" role="tab" id="tab-favorites"
-        data-tab="favorites" aria-selected="true" aria-controls="panel-favorites">Любимое <span class="tab-count"
+<div class="tabs" role="tablist" aria-label="{% translate 'Медиатека' %}"><button class="tab" role="tab" id="tab-favorites"
+        data-tab="favorites" aria-selected="true" aria-controls="panel-favorites">{% translate "Любимое" %} <span class="tab-count"
             id="favorite-count">{{ favorite_tracks.count }}</span></button><button class="tab" role="tab"
         id="tab-playlists" data-tab="playlists" aria-selected="false"
-        aria-controls="panel-playlists">Плейлисты</button><button class="tab" role="tab" id="tab-saved" data-tab="saved"
-        aria-selected="false" aria-controls="panel-saved">Сохранённые релизы</button><button class="tab" role="tab"
-        id="tab-history" data-tab="history" aria-selected="false" aria-controls="panel-history">История</button></div>
+        aria-controls="panel-playlists">{% translate "Плейлисты" %}</button><button class="tab" role="tab" id="tab-saved" data-tab="saved"
+        aria-selected="false" aria-controls="panel-saved">{% translate "Сохранённые релизы" %}</button><button class="tab" role="tab"
+        id="tab-history" data-tab="history" aria-selected="false" aria-controls="panel-history">{% translate "История" %}</button></div>
 <section id="panel-favorites" role="tabpanel" aria-labelledby="tab-favorites" data-tab-panel="favorites">
 
     {% if favorite_tracks %}
@@ -76,9 +75,9 @@
     {% else %}
     <div class="empty-state">
         {% include 'includes/icon.html' with name='heart' %}
-        <h2>Сохрани то, что нравится</h2>
-        <p>Нажми на сердечко рядом с треком. Он появится здесь.</p><a class="btn btn-secondary"
-            href="{% url 'home' %}">Открыть каталог</a>
+        <h2>{% translate "Сохрани то, что нравится" %}</h2>
+        <p>{% translate "Нажми на сердечко рядом с треком. Он появится здесь." %}</p><a class="btn btn-secondary"
+            href="{% url 'home' %}">{% translate "Открыть каталог" %}</a>
     </div>
     {% endif %}
 </section>
@@ -96,9 +95,9 @@
     {% else %}
     <div class="empty-state">
         {% include 'includes/icon.html' with name='library' %}
-        <h2>Твой первый плейлист</h2>
-        <p>Собери музыку для дороги, работы или вечера.</p><a class="btn btn-secondary"
-            href="{% url 'create_album' %}">Создать плейлист</a>
+        <h2>{% translate "Твой первый плейлист" %}</h2>
+        <p>{% translate "Собери музыку для дороги, работы или вечера." %}</p><a class="btn btn-secondary"
+            href="{% url 'create_album' %}">{% translate "Создать плейлист" %}</a>
     </div>
     {% endif %}
 </section>
@@ -116,9 +115,9 @@
     {% else %}
     <div class="empty-state">
         {% include 'includes/icon.html' with name='disc' %}
-        <h2>Релизы, к которым хочется вернуться
+        <h2>{% translate "Релизы, к которым хочется вернуться" %}
         </h2>
-        <p>Сохраняй альбомы на их страницах — они появятся здесь.</p>
+        <p>{% translate "Сохраняй альбомы на их страницах — они появятся здесь." %}</p>
     </div>
     {% endif %}
 </section>
@@ -130,8 +129,8 @@
     </div>
     {% else %}
     <div class="empty-state">
-        <h2>Здесь появится история</h2>
-        <p>Включи трек и начни слушать.</p>
+        <h2>{% translate "Здесь появится история" %}</h2>
+        <p>{% translate "Включи трек и начни слушать." %}</p>
     </div>
     {% endif %}
 </section>

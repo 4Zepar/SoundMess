@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
 {% load music %}
 
@@ -13,7 +14,7 @@
 <section class="surface-section detail-hero release-hero" aria-labelledby="album-title">
     {% if album.is_public and album.published_at %}
     <div class="release-date">
-        Дата публикации · <time datetime="{{ album.published_at|date:'c' }}">{{ album.published_at|date:'d.m.Y' }}</time>
+        {% translate "Дата публикации ·" %} <time datetime="{{ album.published_at|date:'c' }}">{{ album.published_at|date:'d.m.Y' }}</time>
     </div>
     {% endif %}
     <div class="detail-art">
@@ -34,13 +35,13 @@
         <h1 id="album-title">{{ album.title }}</h1>
         <p>
             {% if album.is_favorite_folder %}
-            Любимые треки
+            {% translate "Любимые треки" %}
             {% elif album.is_public %}
             {{ album.get_release_type_display }}
             {% else %}
-            Личный плейлист
+            {% translate "Личный плейлист" %}
             {% endif %}
-            · {{ album.artist_name }} · {{ tracks.count }} треков
+            · {{ album.artist_name }} · {{ tracks.count }} {% translate "треков" %}
             {% if album.release_year %}
             ·
             {{ album.release_year }}
@@ -50,8 +51,8 @@
         <p>{{ album.description }}</p>
         {% endif %}
         {% if album.source_url %}
-        <p>Здесь собраны треки релиза, доступные в каталоге SoundMess.
-            <a href="{{ album.source_url }}" target="_blank" rel="noopener noreferrer">Полный релиз на {{ album.source_label }}</a>
+        <p>{% translate "Здесь собраны треки релиза, доступные в каталоге SoundMess." %}
+            <a href="{{ album.source_url }}" target="_blank" rel="noopener noreferrer">{% translate "Полный релиз на" %} {{ album.source_label }}</a>
         </p>
         {% endif %}
         {% if album.owner == user and album.moderation_note %}
@@ -70,13 +71,13 @@
             <a class="btn btn-secondary"
                 href="{% if album.is_public %}{% url 'edit_release' album.id %}{% else %}{% url 'edit_album' album.id %}{% endif %}">
                 {% include 'includes/icon.html' with name='edit' small=True %}
-                Изменить</a>
+                {% translate "Изменить" %}</a>
             <form method="post" action="{% url 'delete_album' album.id %}"
                 data-confirm="Удалить «{{ album.title }}»? Треки останутся в каталоге.">
                 {% csrf_token %}
                 <button class="btn btn-ghost">
                     {% include 'includes/icon.html' with name='trash' small=True %}
-                    Удалить</button>
+                    {% translate "Удалить" %}</button>
             </form>
 
             {% endif %}
@@ -89,10 +90,9 @@
                     {% include 'includes/icon.html' with name='library' small=True %}
 
                     {% if is_saved %}
-                    Убрать
-                    из медиатеки
+                    {% translate "Убрать из медиатеки" %}
                     {% else %}
-                    В медиатеку
+                    {% translate "В медиатеку" %}
                     {% endif %}
                 </button>
             </form>
@@ -104,7 +104,7 @@
 
 <section class="surface-section surface-results" aria-labelledby="tracks-title">
     <div class="section-head">
-        <h2 id="tracks-title">Треки</h2>
+        <h2 id="tracks-title">{% translate "Треки" %}</h2>
     </div>
     {% if tracks %}
     <div class="track-list">
@@ -114,8 +114,8 @@
     </div>
     {% else %}
     <div class="empty-state">
-        <h2>Здесь пока тихо</h2>
-        <p>Добавьте треки в редакторе плейлиста или релиза.</p>
+        <h2>{% translate "Здесь пока тихо" %}</h2>
+        <p>{% translate "Добавьте треки в редакторе плейлиста или релиза." %}</p>
     </div>
     {% endif %}
 </section>

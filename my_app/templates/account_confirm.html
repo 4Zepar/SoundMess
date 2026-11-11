@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% translate 'Подтверждение аккаунта' %}{% endblock %}
+{% block content %}
+<section class="surface-section service-panel">
+    <h1>{% translate 'Подтверждение аккаунта' %}</h1>
+    {% if valid %}
+    <form method="post" data-native>
+        {% csrf_token %}
+        <button class="btn" type="submit">{% translate 'Подтвердить действие' %}</button>
+    </form>
+    {% else %}
+    <p>{% translate 'Ссылка истекла или уже использована.' %}</p>
+    <a class="btn" href="{% url 'account_resend' %}">{% translate 'Запросить новую ссылку' %}</a>
+    {% endif %}
+</section>
+{% endblock %}

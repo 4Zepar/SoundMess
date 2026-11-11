@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
 {% load music %}
 {% block surface_class %}{% endblock %}
 
 {% block title %}
-Артисты
+{% translate "Артисты" %}
 {% endblock %}
 
 {% block content %}
@@ -12,19 +13,19 @@
 <section class="surface-section catalog-intro" aria-labelledby="catalog-title">
 <div class="page-head">
     <div>
-        <h1 id="catalog-title">Артисты</h1>
-        <p>Найди свой звук. Подпишись, чтобы первым услышать новое.</p>
+        <h1 id="catalog-title">{% translate "Артисты" %}</h1>
+        <p>{% translate "Найди свой звук. Подпишись, чтобы первым услышать новое." %}</p>
     </div>
 </div>
-<nav class="tabs" aria-label="Каталог"><a class="tab" href="{% url 'home' %}">Треки</a><a class="tab"
-        href="{% url 'release_list' %}">Релизы</a><a class="tab is-active" href="{% url 'artist_list' %}"
-        aria-current="page">Артисты <span class="tab-count">{{ page_obj.paginator.count }}</span></a></nav>
+<nav class="tabs" aria-label="Каталог"><a class="tab" href="{% url 'home' %}">{% translate "Треки" %}</a><a class="tab"
+        href="{% url 'release_list' %}">{% translate "Релизы" %}</a><a class="tab is-active" href="{% url 'artist_list' %}"
+        aria-current="page">{% translate "Артисты" %} <span class="tab-count">{{ page_obj.paginator.count }}</span></a></nav>
 <form method="get" class="search-row">
     <div class="search-box">
         {% include 'includes/icon.html' with name='search' %}
-        <label class="sr-only" for="artist-search">Найти артиста</label><input type="search" id="artist-search" name="q"
-            value="{{ search }}" maxlength="200" placeholder="Найти артиста">
-    </div><button class="btn btn-secondary">Найти</button>
+        <label class="sr-only" for="artist-search">{% translate "Найти артиста" %}</label><input type="search" id="artist-search" name="q"
+            value="{{ search }}" maxlength="200" placeholder="{% translate 'Найти артиста' %}">
+    </div><button class="btn btn-secondary">{% translate "Найти" %}</button>
 </form>
 </section>
 
@@ -43,7 +44,7 @@
 
             {% endwith %}
         </a><a class="music-card-title" href="{{ artist.get_absolute_url }}">{{ artist.name }}</a>
-        <p class="music-card-caption">Артист</p>
+        <p class="music-card-caption">{% translate "Артист" %}</p>
     </article>
     {% endfor %}
 </div>
@@ -51,8 +52,8 @@
 <div class="empty-state">
     {% include 'includes/icon.html' with name='users' %}
 
-    <h2>Артисты не найдены</h2>
-    <p>Попробуйте другое имя.</p>
+    <h2>{% translate "Артисты не найдены" %}</h2>
+    <p>{% translate "Попробуйте другое имя." %}</p>
 </div>
 {% endif %}
 

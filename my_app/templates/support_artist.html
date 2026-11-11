@@ -1,32 +1,33 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
 {% block surface_class %}{% endblock %}
 
 {% block title %}
-Поддержать {{ artist.user.username }}
+{% translate "Поддержать" %} {{ artist.user.username }}
 {% endblock %}
 
 {% block content %}
 <section class="surface-section service-panel wallet-overview" aria-labelledby="support-title">
     <div class="page-head">
         <div>
-            <h1 id="support-title">Поддержать {{ artist.user.username }}</h1>
-            <p>Маленькое спасибо, которое помогает создавать новое.</p>
+            <h1 id="support-title">{% translate "Поддержать" %} {{ artist.user.username }}</h1>
+            <p>{% translate "Маленькое спасибо, которое помогает создавать новое." %}</p>
         </div>
     </div>
     <div class="wallet-summary">
         <div>
-            <p class="eyebrow">Твой баланс</p><strong>{{ wallet.balance_usd|floatformat:2 }} <span
+            <p class="eyebrow">{% translate "Твой баланс" %}</p><strong>{{ wallet.balance_usd|floatformat:2 }} <span
                     class="muted">USD</span></strong>
-        </div><a class="btn btn-secondary" href="{% url 'wallet_top_up' %}">Пополнить</a>
+        </div><a class="btn btn-secondary" href="{% url 'wallet_top_up' %}">{% translate "Пополнить" %}</a>
     </div>
 </section>
 <section class="surface-section service-panel" aria-labelledby="support-form-title">
         <div class="section-head"><h2 id="support-form-title">
             {% if confirmation %}
-            Подтверждение поддержки
+            {% translate "Подтверждение поддержки" %}
             {% else %}
-            Выбери сумму
+            {% translate "Выбери сумму" %}
             {% endif %}
         </h2></div>
         <form method="post">
@@ -34,7 +35,7 @@
             {{ form.non_field_errors }}
             {% if confirmation %}
             <p class="confirmation-amount">{{ confirmation_amount }} <span class="muted">USD</span></p>
-            <p class="muted">Эта сумма будет переведена {{ artist.user.username }} с твоего баланса.
+            <p class="muted">{% translate "Эта сумма будет переведена" %} {{ artist.user.username }} {% translate "с твоего баланса." %}
             </p>{{ form.amount.as_hidden }}<input type="hidden" name="confirm" value="yes">{{ form.token }}
             {% else %}
 
@@ -48,22 +49,21 @@
 
             <div class="button-row"><button class="btn" type="submit">
                     {% if confirmation %}
-                    Подтвердить
-                    поддержку
+                    {% translate "Подтвердить поддержку" %}
                     {% else %}
-                    Продолжить
+                    {% translate "Продолжить" %}
                     {% endif %}
-                </button><a class="btn btn-ghost" href="{{ artist.get_absolute_url }}">Отмена</a></div>
+                </button><a class="btn btn-ghost" href="{{ artist.get_absolute_url }}">{% translate "Отмена" %}</a></div>
         </form>
-        <p class="wallet-notice">Операция с виртуальными средствами. Реальная оплата не производится.</p>
+        <p class="wallet-notice">{% translate "Операция с виртуальными средствами. Реальная оплата не производится." %}</p>
 </section>
     {% if donations %}
 <section class="surface-section service-panel" aria-labelledby="support-history-title">
     <div class="section-head">
-        <h2 id="support-history-title">Твоя поддержка</h2>
+        <h2 id="support-history-title">{% translate "Твоя поддержка" %}</h2>
     </div>
         {% for donation in donations %}
-        <div class="transaction"><span>Поддержка
+        <div class="transaction"><span>{% translate "Поддержка" %}
                 {{ artist.user.username }}<small>{{ donation.created_at|date:'d.m.Y H:i' }}</small></span><strong>{{ donation.amount_usd|floatformat:2 }}
                 USD</strong></div>
         {% endfor %}

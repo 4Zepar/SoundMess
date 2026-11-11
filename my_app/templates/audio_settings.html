@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% translate 'Эквалайзер' %}{% endblock %}
+{% block content %}
+<section class="surface-section service-panel form-page" data-page-dialog="{% url 'profile_edit' %}">
+    <div class="page-head"><h1>{% translate 'Эквалайзер' %}</h1></div>
+    <form class="panel eq-form" data-equalizer-form data-save-url="{% url 'save_equalizer' %}">
+        <label class="eq-switch"><input type="checkbox" name="enabled"{% if enabled %} checked{% endif %}> {% translate 'Включить эквалайзер' %}</label>
+        <label for="eq-preset">{% translate 'Пресет' %}</label>
+        <select id="eq-preset" name="preset">
+            <option value="custom">{% translate 'Свой' %}</option>
+            <option value="flat">{% translate 'Ровный' %}</option>
+            <option value="bass">{% translate 'Бас' %}</option>
+            <option value="voice">{% translate 'Вокал' %}</option>
+            <option value="bright">{% translate 'Высокие частоты' %}</option>
+        </select>
+        <div class="eq-bands">
+            {% for frequency, gain in bands %}
+            <label><span>{{ frequency }} {% translate 'Гц' %}</span>
+                <input type="range" name="band" min="-12" max="12" step="1" value="{{ gain }}">
+                <output>{{ gain }} dB</output>
+            </label>
+            {% endfor %}
+        </div>
+        <p role="status" data-eq-status></p>
+        <button class="btn" type="submit">{% translate 'Сохранить' %}</button>
+    </form>
+</section>
+{% endblock %}

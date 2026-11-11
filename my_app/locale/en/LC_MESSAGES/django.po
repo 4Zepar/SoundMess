@@ -1,0 +1,1874 @@
+msgid ""
+msgstr "Project-Id-Version: SoundMess\nLanguage: en\nContent-Type: text/plain; charset=UTF-8\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid " из "
+msgstr " of "
+
+msgid ", чтобы оставить комментарий."
+msgstr "to leave a comment."
+
+msgid "1. Аудио и обложка"
+msgstr "1. Audio and artwork"
+
+msgid "2. Сведения о треке"
+msgstr "2. Track details"
+
+msgid "30 дней"
+msgstr "30 days"
+
+msgid "3–5 минут"
+msgstr "3–5 minutes"
+
+msgid "7 дней"
+msgstr "7 days"
+
+msgid "Audius пока недоступен. Показаны результаты SoundMess."
+msgstr "Audius is unavailable. Showing results from SoundMess."
+
+msgid "JPG, PNG или WebP, до 5 МБ."
+msgstr "JPG, PNG, or WebP, up to 5 MB."
+
+msgid "MP3, WAV, OGG или M4A, до 50 МБ."
+msgstr "MP3, WAV, OGG, or M4A, up to 50 MB."
+
+msgid "· Администратор"
+msgstr "· Administrator"
+
+msgid "· Баланс:"
+msgstr "· Balance:"
+
+msgid "· Веток:"
+msgstr "· Threads:"
+
+msgid "· Комментариев:"
+msgstr "· Comments:"
+
+msgid "· Недоступен"
+msgstr "· Unavailable"
+
+msgid "· Ответов:"
+msgstr "· Replies:"
+
+msgid "· недоступно"
+msgstr "· unavailable"
+
+msgid "· обновлено"
+msgstr "· updated"
+
+msgid "Аватар"
+msgstr "Avatar"
+
+msgid "Администратор"
+msgstr "Administrator"
+
+msgid "Администратор проверяет заявки, публикации и комментарии, управляет пользователями и балансами. Статус артиста подтверждается отдельно через заявку."
+msgstr "Administrators review applications, releases, and comments and manage users and balances. Artist status requires a separate application."
+
+msgid "Администратор проверяет заявку. Решение появится здесь."
+msgstr "An administrator is reviewing your application. The decision will appear here."
+
+msgid "Адрес уже занят. Отмените запрос и укажите другой адрес."
+msgstr "That address is in use. Cancel the request and enter a different address."
+
+msgid "Аккаунт активирован"
+msgstr "Account activated"
+
+msgid "Аккаунт заблокирован"
+msgstr "Account blocked"
+
+msgid "Аккаунт создан"
+msgstr "Account created"
+
+msgid "Аккаунты, права доступа и балансы."
+msgstr "Accounts, permissions, and balances."
+
+msgid "Активен"
+msgstr "Active"
+
+msgid "Акцентный цвет"
+msgstr "Accent color"
+
+msgid "Альбом"
+msgstr "Album"
+
+msgid "Альбом удалён."
+msgstr "Album deleted."
+
+msgid "Альбомы, EP и микстейпы. У каждого релиза свой ритм."
+msgstr "Albums, EPs, and mixtapes. Explore the latest releases."
+
+msgid "Анимация фона"
+msgstr "Background animation"
+
+msgid "Артист"
+msgstr "Artist"
+
+msgid "Артисты"
+msgstr "Artists"
+
+msgid "Артисты не найдены"
+msgstr "No artists found"
+
+msgid "Аудио недоступно."
+msgstr "Audio unavailable."
+
+msgid "Аудиоплеер"
+msgstr "Audio player"
+
+msgid "Аудиофайл"
+msgstr "Audio file"
+
+msgid "Аудиофайл временно недоступен."
+msgstr "Audio is temporarily unavailable."
+
+msgid "Аудиофайл недоступен"
+msgstr "Audio unavailable"
+
+msgid "Аудиофайл повреждён или его формат не поддерживается."
+msgstr "The audio file is damaged or uses an unsupported format."
+
+msgid "Баланс"
+msgstr "Balance"
+
+msgid "Баланс изменён."
+msgstr "Balance updated."
+
+msgid "Баланс пополнен."
+msgstr "Balance topped up."
+
+msgid "Баланс:"
+msgstr "Balance:"
+
+msgid "Бас"
+msgstr "Bass"
+
+msgid "Без цензуры"
+msgstr "Explicit"
+
+msgid "Безопасность аккаунта"
+msgstr "Account security"
+
+msgid "Бирюзовый"
+msgstr "Teal"
+
+msgid "Более 5 минут"
+msgstr "Over 5 minutes"
+
+msgid "Быстрый"
+msgstr "Fast"
+
+msgid "В любимое"
+msgstr "Like"
+
+msgid "В любимом"
+msgstr "Liked"
+
+msgid "В медиатеку"
+msgstr "Save to library"
+
+msgid "В ответ"
+msgstr "In reply"
+
+msgid "В очередь"
+msgstr "Add to queue"
+
+msgid "Вернуться к музыке"
+msgstr "Back to music"
+
+msgid "Виден"
+msgstr "Visible"
+
+msgid "Видимость комментария изменена."
+msgstr "Comment visibility updated."
+
+msgid "Виртуальный баланс для поддержки артистов."
+msgstr "Virtual funds to support artists."
+
+msgid "Включи трек и начни слушать."
+msgstr "Play a track to get started."
+
+msgid "Включить анимацию"
+msgstr "Turn on animation"
+
+msgid "Включить звук"
+msgstr "Unmute"
+
+msgid "Включить эквалайзер"
+msgstr "Enable equalizer"
+
+msgid "Возвращён"
+msgstr "Refunded"
+
+msgid "Войди, чтобы вернуться к любимому."
+msgstr "Log in to get back to your favorites."
+
+msgid "Войдите"
+msgstr "Log in"
+
+msgid "Войдите в аккаунт."
+msgstr "Log in to continue."
+
+msgid "Войдите, чтобы написать комментарий."
+msgstr "Log in to comment."
+
+msgid "Войти"
+msgstr "Log in"
+
+msgid "Вокал"
+msgstr "Vocals"
+
+msgid "Воспроизвести"
+msgstr "Play"
+
+msgid "Воспроизводятся"
+msgstr "Playable"
+
+msgid "Восстановить"
+msgstr "Restore"
+
+msgid "Восстановить публикацию"
+msgstr "Restore publication"
+
+msgid "Все артисты"
+msgstr "All artists"
+
+msgid "Все жанры"
+msgstr "All genres"
+
+msgid "Все песни"
+msgstr "All tracks"
+
+msgid "Все пользователи"
+msgstr "All users"
+
+msgid "Все релизы"
+msgstr "All releases"
+
+msgid "Все треки"
+msgstr "All tracks"
+
+msgid "Все фильтры"
+msgstr "All filters"
+
+msgid "Вся музыка — в твоей медиатеке"
+msgstr "All your music in one library"
+
+msgid "Всё готово. Можно публиковать свою музыку."
+msgstr "You can now publish your music."
+
+msgid "Вход"
+msgstr "Log in"
+
+msgid "Вы подписаны"
+msgstr "Following"
+
+msgid "Выбери песню, чтобы просмотреть обсуждение и изменить видимость комментариев."
+msgstr "Choose a track to review its discussion and manage comment visibility."
+
+msgid "Выбери сумму"
+msgstr "Choose an amount"
+
+msgid "Выбери трек, чтобы начать"
+msgstr "Choose a track to start"
+
+msgid "Выберите жанр из каталога."
+msgstr "Select a genre from the catalog."
+
+msgid "Выберите жанры из каталога."
+msgstr "Select genres from the catalog."
+
+msgid "Выберите решение и укажите причину отклонения."
+msgstr "Choose a decision and enter a reason for rejection."
+
+msgid "Выберите трек"
+msgstr "Choose a track"
+
+msgid "Вывод"
+msgstr "Withdrawal"
+
+msgid "Выйти из аккаунта"
+msgstr "Log out"
+
+msgid "Выключить анимацию"
+msgstr "Turn off animation"
+
+msgid "Выключить звук"
+msgstr "Mute"
+
+msgid "Высокие частоты"
+msgstr "Treble"
+
+msgid "Главная"
+msgstr "Home"
+
+msgid "Год выпуска"
+msgstr "Release year"
+
+msgid "Год до"
+msgstr "To year"
+
+msgid "Год от"
+msgstr "From year"
+
+msgid "Громкость"
+msgstr "Volume"
+
+msgid "Грустное"
+msgstr "Sad"
+
+msgid "Грустный"
+msgstr "Sad"
+
+msgid "Гц"
+msgstr "Hz"
+
+msgid "Далее"
+msgstr "Next"
+
+msgid "Дата публикации ·"
+msgstr "Published ·"
+
+msgid "Джаз"
+msgstr "Jazz"
+
+msgid "Дипломный проект"
+msgstr "Graduation project"
+
+msgid "Длительность"
+msgstr "Duration"
+
+msgid "Длительность:"
+msgstr "Duration:"
+
+msgid "Длительность: "
+msgstr "Duration: "
+
+msgid "Для артистов"
+msgstr "For artists"
+
+msgid "Для меня"
+msgstr "For me"
+
+msgid "Для этой страницы нужны другие права доступа."
+msgstr "You need different permissions to view this page."
+
+msgid "До 3 минут"
+msgstr "Under 3 minutes"
+
+msgid "Добавить в любимое"
+msgstr "Like"
+
+msgid "Добавить в плейлист"
+msgstr "Add to playlist"
+
+msgid "Добавить треки"
+msgstr "Add tracks"
+
+msgid "Добавлен вручную"
+msgstr "Added manually"
+
+msgid "Добавлено"
+msgstr "Added"
+
+msgid "Добавь свои одобренные треки и отправь релиз на проверку."
+msgstr "Add approved tracks and submit your release for review."
+
+msgid "Добавьте треки в редакторе плейлиста или релиза."
+msgstr "Add tracks in the playlist or release editor."
+
+msgid "Донат (начисление)"
+msgstr "Donation received"
+
+msgid "Донат (списание)"
+msgstr "Donation sent"
+
+msgid "Дополнить заявку"
+msgstr "Update application"
+
+msgid "Дослушивания"
+msgstr "Completed plays"
+
+msgid "Достигнута максимальная глубина ответов."
+msgstr "The reply limit has been reached."
+
+msgid "Доступ ограничен"
+msgstr "Access denied"
+
+msgid "Доступный баланс"
+msgstr "Available balance"
+
+msgid "Другое"
+msgstr "Other"
+
+msgid "Если данные верны и запрос ожидает подтверждения, письмо будет отправлено."
+msgstr "If the credentials match a pending request, we will resend the email."
+
+msgid "Ещё"
+msgstr "More"
+
+msgid "Ещё нет аккаунта?"
+msgstr "New to SoundMess?"
+
+msgid "Жанр"
+msgstr "Genre"
+
+msgid "Жанр «%(genre)s»"
+msgstr "Genre: %(genre)s"
+
+msgid "За"
+msgstr "Past"
+
+msgid "Заблокирован"
+msgstr "Blocked"
+
+msgid "Заблокировать аккаунт"
+msgstr "Block account"
+
+msgid "Загружаем сведения о треке…"
+msgstr "Loading track details…"
+
+msgid "Загружаем файлы…"
+msgstr "Uploading files…"
+
+msgid "Загрузи аудио, добавь обложку и расскажи о своём треке."
+msgstr "Upload audio, add artwork, and describe your track."
+
+msgid "Загрузи первый трек, чтобы начать."
+msgstr "Upload a track to get started."
+
+msgid "Загрузи трек и отправь его на проверку."
+msgstr "Upload a track and submit it for review."
+
+msgid "Загрузить трек"
+msgstr "Upload track"
+
+msgid "Загрузка · "
+msgstr "Upload · "
+
+msgid "Закрыть"
+msgstr "Close"
+
+msgid "Запись удалена из истории модерации."
+msgstr "Entry removed from moderation history."
+
+msgid "Запрос не может быть выполнен."
+msgstr "This request could not be completed."
+
+msgid "Запросить новую ссылку"
+msgstr "Request a new link"
+
+msgid "Зарегистрироваться"
+msgstr "Sign up"
+
+msgid "Заявка артиста"
+msgstr "Artist application"
+
+msgid "Заявка отправлена. Решение появится на этой странице."
+msgstr "Application submitted. The decision will appear here."
+
+msgid "Заявки"
+msgstr "Applications"
+
+msgid "Заявки артистов"
+msgstr "Artist applications"
+
+msgid "Заявок с выбранным статусом нет."
+msgstr "No applications with the selected status."
+
+msgid "Здесь пока тихо"
+msgstr "Nothing to play yet"
+
+msgid "Здесь появится история"
+msgstr "Your listening history will appear here"
+
+msgid "Здесь собраны треки релиза, доступные в каталоге SoundMess."
+msgstr "These are the tracks from this release available on SoundMess."
+
+msgid "Значение"
+msgstr "Value"
+
+msgid "Идентификатор уже используется для другого трека."
+msgstr "This identifier already belongs to another track."
+
+msgid "Из альбома / EP"
+msgstr "From an album or EP"
+
+msgid "Изменение баланса, USD"
+msgstr "Balance change, USD"
+
+msgid "Изменение отменено. Используйте прежние данные для входа."
+msgstr "Change canceled. Log in with your previous credentials."
+
+msgid "Изменения сохранены."
+msgstr "Changes saved."
+
+msgid "Измени фильтры или дождись новых комментариев."
+msgstr "Change the filters or wait for new comments."
+
+msgid "Изменить"
+msgstr "Edit"
+
+msgid "Изменить баланс"
+msgstr "Adjust balance"
+
+msgid "Изменить трек"
+msgstr "Edit track"
+
+msgid "Импорт"
+msgstr "Import"
+
+msgid "Импорт музыки"
+msgstr "Music import"
+
+msgid "Имя пользователя"
+msgstr "Username"
+
+msgid "Инди"
+msgstr "Indie"
+
+msgid "Истории в музыке"
+msgstr "Stories in music"
+
+msgid "История"
+msgstr "History"
+
+msgid "История операций"
+msgstr "Transaction history"
+
+msgid "История появится после первого запуска"
+msgstr "History will appear after the first run of"
+
+msgid "Ищем в каталоге Audius…"
+msgstr "Searching the Audius catalog…"
+
+msgid "Ищем музыку…"
+msgstr "Finding music…"
+
+msgid "К содержанию"
+msgstr "Skip to content"
+
+msgid "К списку песен"
+msgstr "Back to tracks"
+
+msgid "Кабинет артиста"
+msgstr "Artist dashboard"
+
+msgid "Кажется, здесь тишина"
+msgstr "Nothing here"
+
+msgid "Как подбираются треки"
+msgstr "How tracks are ranked"
+
+msgid "Классика"
+msgstr "Classical"
+
+msgid "Комментарии"
+msgstr "Comments"
+
+msgid "Комментарии к песням"
+msgstr "Track comments"
+
+msgid "Комментарии к треку"
+msgstr "Track comments"
+
+msgid "Комментарии:"
+msgstr "Comments:"
+
+msgid "Комментарий"
+msgstr "Comment"
+
+msgid "Комментарий артисту"
+msgstr "Note to artist"
+
+msgid "Комментарий должен содержать от 1 до 1000 символов."
+msgstr "Comments must contain 1 to 1,000 characters."
+
+msgid "Комментарий и ответы удалены."
+msgstr "Comment and replies deleted."
+
+msgid "Комментарий привяжется к текущей секунде этого трека. Если он не включён — к началу."
+msgstr "Your comment is linked to the current playback time, or to the start if the track is off."
+
+msgid "Комментарий удалён."
+msgstr "Comment deleted."
+
+msgid "Кошелёк"
+msgstr "Wallet"
+
+msgid "Лайки, дослушивания и выбранные жанры повышают оценку похожих треков. Ранние пропуски и дизлайки снижают её. Недавние прослушивания влияют сильнее, а часть очереди отводится новым артистам."
+msgstr "Likes, completed plays, and selected genres boost similar tracks. Early skips and dislikes lower their scores. Recent plays count more, and some slots are reserved for new artists."
+
+msgid "Лаймовый"
+msgstr "Lime"
+
+msgid "Лицензия Creative Commons"
+msgstr "Creative Commons license"
+
+msgid "Личный плейлист"
+msgstr "Private playlist"
+
+msgid "Лукерчик Даниил Сергеевич"
+msgstr "Daniil Sergeevich Lukerchik"
+
+msgid "Любая длительность"
+msgstr "Any duration"
+
+msgid "Любимое"
+msgstr "Liked"
+
+msgid "Любимые треки"
+msgstr "Liked tracks"
+
+msgid "Любое настроение"
+msgstr "Any mood"
+
+msgid "Любой релиз"
+msgstr "Any release type"
+
+msgid "Любой темп"
+msgstr "Any tempo"
+
+msgid "Любые изменения трека, включая название, обложку, аудио и текст, требуют одобрения администратора. После сохранения изменённый трек будет на проверке и станет доступен слушателям после одобрения."
+msgstr "Changes to track details, artwork, audio, or lyrics require another review before listeners can hear the updated track."
+
+msgid "Маленькое спасибо, которое помогает создавать новое."
+msgstr "Thank the artist and support their next release."
+
+msgid "Материал не найден."
+msgstr "Content not found."
+
+msgid "Материалов с выбранным статусом нет."
+msgstr "No submissions with the selected status."
+
+msgid "Медиатека"
+msgstr "Library"
+
+msgid "Медленный"
+msgstr "Slow"
+
+msgid "Меланхоличное"
+msgstr "Melancholic"
+
+msgid "Меланхоличный"
+msgstr "Melancholic"
+
+msgid "Метод не поддерживается."
+msgstr "Method not allowed."
+
+msgid "Микстейп"
+msgstr "Mixtape"
+
+msgid "Модерация"
+msgstr "Moderation"
+
+msgid "Модерация комментариев"
+msgstr "Comment moderation"
+
+msgid "Мои жанры"
+msgstr "My genres"
+
+msgid "Мои подписки"
+msgstr "Following"
+
+msgid "Мои релизы"
+msgstr "My releases"
+
+msgid "Мои треки"
+msgstr "My tracks"
+
+msgid "Мой кабинет"
+msgstr "My dashboard"
+
+msgid "Музыка"
+msgstr "Music"
+
+msgid "Музыка начнётся здесь"
+msgstr "Ready to play"
+
+msgid "Музыкальные предпочтения сохранены."
+msgstr "Music preferences saved."
+
+msgid "На баланс будет зачислено"
+msgstr "Your balance will increase by"
+
+msgid "На проверке"
+msgstr "Pending review"
+
+msgid "Нажми «Воспроизвести» в плеере, чтобы включить музыку."
+msgstr "Press Play in the player to start the music."
+
+msgid "Нажми на сердечко рядом с треком. Он появится здесь."
+msgstr "Tap the heart next to a track to save it here."
+
+msgid "Назад"
+msgstr "Back"
+
+msgid "Назад к музыке"
+msgstr "Back to music"
+
+msgid "Название"
+msgstr "Title"
+
+msgid "Название или артист"
+msgstr "Title or artist"
+
+msgid "Найденные артисты"
+msgstr "Matching artists"
+
+msgid "Найденные релизы"
+msgstr "Matching releases"
+
+msgid "Найди свой звук. Подпишись, чтобы первым услышать новое."
+msgstr "Find your sound and follow artists to hear their new releases."
+
+msgid "Найди трек, артиста или релиз в каталоге SoundMess."
+msgstr "Search for tracks, artists, and releases on SoundMess."
+
+msgid "Найти"
+msgstr "Search"
+
+msgid "Найти артиста"
+msgstr "Find an artist"
+
+msgid "Найти артистов"
+msgstr "Find artists"
+
+msgid "Найти пользователя"
+msgstr "Find a user"
+
+msgid "Настроение"
+msgstr "Mood"
+
+msgid "Настроить профиль"
+msgstr "Edit profile"
+
+msgid "Настройки профиля"
+msgstr "Profile settings"
+
+msgid "Начало ветки"
+msgstr "Thread start"
+
+msgid "Начальный год не может быть больше конечного."
+msgstr "The start year must be on or before the end year."
+
+msgid "Не нравится"
+msgstr "Dislike"
+
+msgid "Не удалось выполнить действие."
+msgstr "The action failed."
+
+msgid "Не удалось выполнить действие. Попробуйте ещё раз."
+msgstr "The action failed. Try again."
+
+msgid "Не удалось выполнить запрос. Обновите страницу и повторите."
+msgstr "The request failed. Refresh the page and try again."
+
+msgid "Не удалось загрузить страницу. Попробуйте ещё раз немного позже."
+msgstr "The page could not load. Try again in a moment."
+
+msgid "Не удалось загрузить страницу. Проверьте соединение и повторите."
+msgstr "The page could not load. Check your connection and try again."
+
+msgid "Не удалось обновить радио."
+msgstr "Radio could not be refreshed."
+
+msgid "Не удалось прочитать аудиофайл. Проверьте его формат."
+msgstr "The audio file could not be read. Check its format."
+
+msgid "Недостаточно прав."
+msgstr "Permission denied."
+
+msgid "Недостаточно средств на балансе."
+msgstr "Insufficient balance."
+
+msgid "Недоступен у источника"
+msgstr "Unavailable from provider"
+
+msgid "Независимая музыка и персональное радио"
+msgstr "Independent music and personalized radio"
+
+msgid "Неизвестный режим радио."
+msgstr "Unknown radio mode."
+
+msgid "Нейтральное"
+msgstr "Neutral"
+
+msgid "Нейтральный"
+msgstr "Neutral"
+
+msgid "Некорректное действие."
+msgstr "Invalid action."
+
+msgid "Некорректное подтверждение операции."
+msgstr "Invalid transaction confirmation."
+
+msgid "Некорректное событие прослушивания."
+msgstr "Invalid playback event."
+
+msgid "Некорректные настройки эквалайзера."
+msgstr "Invalid equalizer settings."
+
+msgid "Некорректный JSON."
+msgstr "Invalid JSON."
+
+msgid "Некорректный идентификатор прослушивания."
+msgstr "Invalid playback identifier."
+
+msgid "Некорректный список очереди."
+msgstr "Invalid queue."
+
+msgid "Нельзя поддержать самого себя."
+msgstr "You cannot support yourself."
+
+msgid "Нельзя подписаться на самого себя."
+msgstr "You cannot follow yourself."
+
+msgid "Ненормативная лексика"
+msgstr "Explicit"
+
+msgid "Необязательное поле. До 30 000 символов."
+msgstr "Optional. Up to 30,000 characters."
+
+msgid "Несколько треков недоступны. Проверь соединение и нажми «Следующий»."
+msgstr "Several tracks are unavailable. Check your connection and press Next."
+
+msgid "Новая музыка"
+msgstr "New track"
+
+msgid "Новые заявки, публикации и решения команды."
+msgstr "New applications, publications, and moderation decisions."
+
+msgid "Новые публикации"
+msgstr "New releases"
+
+msgid "Новые релизы"
+msgstr "New releases"
+
+msgid "Новые синглы и релизы артистов, на которых ты подписан, появятся здесь."
+msgstr "New music from artists you follow will appear here."
+
+msgid "Новые синглы и релизы любимых артистов."
+msgstr "New singles and releases from the artists you follow."
+
+msgid "Новые треки"
+msgstr "New tracks"
+
+msgid "Новые треки и знакомые артисты в одном потоке."
+msgstr "Discover new tracks and familiar artists in one stream."
+
+msgid "Новый адрес почты"
+msgstr "New email address"
+
+msgid "Новый для вас артист"
+msgstr "An artist new to you"
+
+msgid "Новый пароль"
+msgstr "New password"
+
+msgid "Новый плейлист"
+msgstr "New playlist"
+
+msgid "Новый сингл"
+msgstr "New single"
+
+msgid "О себе"
+msgstr "About you"
+
+msgid "Об артисте"
+msgstr "About the artist"
+
+msgid "Обзор"
+msgstr "Overview"
+
+msgid "Обложка"
+msgstr "Artwork"
+
+msgid "Обсуждение песни"
+msgstr "Track discussion"
+
+msgid "Одобрен"
+msgstr "Approved"
+
+msgid "Одобренные"
+msgstr "Approved"
+
+msgid "Одобрить"
+msgstr "Approve"
+
+msgid "Ожидается JSON-объект."
+msgstr "Expected a JSON object."
+
+msgid "Операции кошелька"
+msgstr "Wallet transactions"
+
+msgid "Операций пока нет."
+msgstr "No transactions yet."
+
+msgid "Операция с виртуальными средствами. Реальная оплата не производится."
+msgstr "This transaction uses virtual funds."
+
+msgid "Описание"
+msgstr "Description"
+
+msgid "Опубликован"
+msgstr "Published"
+
+msgid "Опубликованные"
+msgstr "Published"
+
+msgid "Оранжевый"
+msgstr "Orange"
+
+msgid "Оригинал на"
+msgstr "Original on"
+
+msgid "Оригинал на "
+msgstr "Original on "
+
+msgid "Основная навигация"
+msgstr "Main navigation"
+
+msgid "Ответ"
+msgstr "Reply"
+
+msgid "Ответ на комментарий"
+msgstr "Reply to comment"
+
+msgid "Ответить"
+msgstr "Reply"
+
+msgid "Ответы находятся под исходным комментарием и идут по порядку. Новые ветки показаны первыми. Скрытие убирает ветку из публичного обсуждения; удаление комментария навсегда удаляет и все ответы на него."
+msgstr "Replies appear under their original comment. New threads appear first. Hiding a thread removes it from public view. Deleting a comment permanently deletes its replies."
+
+msgid "Отдельный трек"
+msgstr "Standalone track"
+
+msgid "Отклонить"
+msgstr "Reject"
+
+msgid "Отклонить материал?"
+msgstr "Reject this submission?"
+
+msgid "Отклонён"
+msgstr "Rejected"
+
+msgid "Отклонённые"
+msgstr "Rejected"
+
+msgid "Отключить повтор трека"
+msgstr "Turn off repeat"
+
+msgid "Откройте ссылку и подтвердите действие. Ссылка действует 24 часа."
+msgstr "Open the link and confirm the action. The link expires in 24 hours."
+
+msgid "Открытие из каталога"
+msgstr "Discover a track"
+
+msgid "Открыть артистов"
+msgstr "Browse artists"
+
+msgid "Открыть кабинет"
+msgstr "Open dashboard"
+
+msgid "Открыть каталог"
+msgstr "Browse music"
+
+msgid "Открыть материал"
+msgstr "Open submission"
+
+msgid "Открыть музыку"
+msgstr "Discover music"
+
+msgid "Открыть очередь"
+msgstr "Open queue"
+
+msgid "Отмена"
+msgstr "Cancel"
+
+msgid "Отменить изменение данных"
+msgstr "Cancel account change"
+
+msgid "Отменить реакцию"
+msgstr "Remove dislike"
+
+msgid "Отправить"
+msgstr "Send"
+
+msgid "Отправить заявку"
+msgstr "Submit application"
+
+msgid "Отправить изменения на проверку"
+msgstr "Submit changes for review"
+
+msgid "Отправить на проверку"
+msgstr "Submit for review"
+
+msgid "Отправить письмо"
+msgstr "Send email"
+
+msgid "Отправить письмо ещё раз"
+msgstr "Resend verification email"
+
+msgid "Оценка = вкус + 3 × сходство + 0,18 × ln(1 + прослушивания) − 1,5 × недавний повтор − 2 × треки артиста в очереди"
+msgstr "Score = taste + 3 × similarity + 0.18 × ln(1 + plays) − 1.5 × recent repeat − 2 × artist tracks in queue"
+
+msgid "Очередь"
+msgstr "Queue"
+
+msgid "Очередь пуста"
+msgstr "Queue is empty"
+
+msgid "Пароли не совпадают."
+msgstr "The passwords do not match."
+
+msgid "Пароль"
+msgstr "Password"
+
+msgid "Пауза"
+msgstr "Pause"
+
+msgid "Первая публикация начинается здесь"
+msgstr "Publish your first track"
+
+msgid "Первые прослушивания появятся после 30 секунд воспроизведения."
+msgstr "A play counts after 30 seconds of playback."
+
+msgid "Первые треки появятся здесь после публикации."
+msgstr "Tracks will appear here after publication."
+
+msgid "Перемешать"
+msgstr "Shuffle"
+
+msgid "Перемешать треки"
+msgstr "Shuffle tracks"
+
+msgid "Песни с комментариями"
+msgstr "Tracks with comments"
+
+msgid "Песни с комментариями не найдены"
+msgstr "No tracks with comments found"
+
+msgid "Письмо пока не отправлено. Попробуйте ещё раз."
+msgstr "Email delivery failed. Try again."
+
+msgid "Плейлист"
+msgstr "Playlist"
+
+msgid "Плейлисты"
+msgstr "Playlists"
+
+msgid "По вашим музыкальным предпочтениям"
+msgstr "Based on your preferences"
+
+msgid "По лайкам"
+msgstr "Most liked"
+
+msgid "По прослушиваниям"
+msgstr "Most played"
+
+msgid "Повторите новый пароль"
+msgstr "Repeat new password"
+
+msgid "Повторять текущий трек"
+msgstr "Repeat current track"
+
+msgid "Повторять трек"
+msgstr "Repeat track"
+
+msgid "Подбираем музыку…"
+msgstr "Finding tracks…"
+
+msgid "Подборка закончилась. Попробуй другой жанр."
+msgstr "No more matches. Try another genre."
+
+msgid "Поддержать"
+msgstr "Support"
+
+msgid "Поддержка"
+msgstr "Support"
+
+msgid "Поддержка отправлена. Спасибо!"
+msgstr "Support sent. Thank you!"
+
+msgid "Подписаться"
+msgstr "Follow"
+
+msgid "Подписки"
+msgstr "Following"
+
+msgid "Подписчики"
+msgstr "Followers"
+
+msgid "Подпишись на артистов, чтобы следить за их новыми релизами."
+msgstr "Follow artists to keep up with their new releases."
+
+msgid "Подтвердите адрес по ссылке из письма, затем войдите в аккаунт."
+msgstr "Verify your email using the link we sent, then log in."
+
+msgid "Подтвердите действие"
+msgstr "Confirm action"
+
+msgid "Подтвердите действие в SoundMess"
+msgstr "Confirm your action in SoundMess"
+
+msgid "Подтвердите изменение по ссылке из письма, затем войдите в аккаунт."
+msgstr "Confirm the change using the link we sent, then log in."
+
+msgid "Подтвердить"
+msgstr "Confirm"
+
+msgid "Подтвердить действие"
+msgstr "Confirm action"
+
+msgid "Подтвердить поддержку"
+msgstr "Confirm support"
+
+msgid "Подтвердить пополнение"
+msgstr "Confirm top-up"
+
+msgid "Подтверждение аккаунта"
+msgstr "Account verification"
+
+msgid "Подтверждение поддержки"
+msgstr "Confirm support"
+
+msgid "Подтверждение принято. Теперь можно войти в SoundMess."
+msgstr "Verification complete. You can now log in to SoundMess."
+
+msgid "Подтверждение устарело. Обновите страницу и повторите операцию."
+msgstr "Confirmation expired. Refresh the page and try again."
+
+msgid "Позиция воспроизведения"
+msgstr "Playback position"
+
+msgid "Познакомьтесь с артистом перед открытием публикаций."
+msgstr "Review the artist before granting publishing access."
+
+msgid "Поиск"
+msgstr "Search"
+
+msgid "Поиск музыки"
+msgstr "Find music"
+
+msgid "Поиск песни"
+msgstr "Search tracks"
+
+msgid "Поиск по имени"
+msgstr "Search by name"
+
+msgid "Поиск по каталогу"
+msgstr "Search the catalog"
+
+msgid "Пока тихо. Начни разговор о музыке."
+msgstr "Be the first to comment."
+
+msgid "Показать"
+msgstr "Show"
+
+msgid "Полный релиз на"
+msgstr "Full release on"
+
+msgid "Пользователи"
+msgstr "Users"
+
+msgid "Пользователи не найдены"
+msgstr "No users found"
+
+msgid "Пользователь"
+msgstr "User"
+
+msgid "Поп"
+msgstr "Pop"
+
+msgid "Пополнение"
+msgstr "Top-up"
+
+msgid "Пополнение кошелька"
+msgstr "Wallet top-up"
+
+msgid "Пополнить"
+msgstr "Top up"
+
+msgid "Пополнить баланс"
+msgstr "Top up balance"
+
+msgid "Пополнить →"
+msgstr "Top up →"
+
+msgid "Попробуйте другое имя."
+msgstr "Try a different name."
+
+msgid "Попробуйте изменить фильтры или вернитесь позже за новыми треками."
+msgstr "Change the filters or check back for new tracks."
+
+msgid "Попробуйте изменить фильтры или загляните позже."
+msgstr "Change the filters or check back later."
+
+msgid "Популярное в каталоге"
+msgstr "Popular in the catalog"
+
+msgid "Популярные"
+msgstr "Popular"
+
+msgid "После одобрения заявки ты сможешь загружать треки и создавать релизы."
+msgstr "Once approved, you can upload tracks and create releases."
+
+msgid "Последние действия"
+msgstr "Recent activity"
+
+msgid "Последние синхронизации"
+msgstr "Recent syncs"
+
+msgid "Посмотреть все"
+msgstr "Show all"
+
+msgid "Похоже на исходный трек"
+msgstr "Similar to the starting track"
+
+msgid "Похожие треки"
+msgstr "Similar tracks"
+
+msgid "Предпросмотр изображения"
+msgstr "Image preview"
+
+msgid "Предыдущий трек"
+msgstr "Previous track"
+
+msgid "Пресет"
+msgstr "Preset"
+
+msgid "Применить"
+msgstr "Apply"
+
+msgid "Применить фильтры"
+msgstr "Apply filters"
+
+msgid "Принадлежность к релизу"
+msgstr "Release membership"
+
+msgid "Причина"
+msgstr "Reason"
+
+msgid "Причина решения"
+msgstr "Reason for decision"
+
+msgid "Проверить →"
+msgstr "Review →"
+
+msgid "Проверка релизов"
+msgstr "Release review"
+
+msgid "Проверка треков"
+msgstr "Track review"
+
+msgid "Проверьте сумму и причину изменения."
+msgstr "Check the amount and reason."
+
+msgid "Проверяем файлы…"
+msgstr "Checking files…"
+
+msgid "Продолжить"
+msgstr "Continue"
+
+msgid "Прослушайте материал и проверьте описание перед публикацией."
+msgstr "Listen to the submission and check its description before publishing."
+
+msgid "Прослушивания"
+msgstr "Plays"
+
+msgid "Профиль на"
+msgstr "Profile on"
+
+msgid "Профиль обновлён."
+msgstr "Profile updated."
+
+msgid "Публикаций пока нет"
+msgstr "No releases yet"
+
+msgid "Публичный релиз"
+msgstr "Public release"
+
+msgid "Публичных релизов пока нет."
+msgstr "No public releases yet."
+
+msgid "Радио"
+msgstr "Radio"
+
+msgid "Радио SoundMess"
+msgstr "SoundMess Radio"
+
+msgid "Радио включено"
+msgstr "Radio is playing"
+
+msgid "Радио по жанру"
+msgstr "Genre radio"
+
+msgid "Радио по треку"
+msgstr "Track radio"
+
+msgid "Радостное"
+msgstr "Happy"
+
+msgid "Радостный"
+msgstr "Happy"
+
+msgid "Разблокировать аккаунт"
+msgstr "Unblock account"
+
+msgid "Разделы"
+msgstr "Sections"
+
+msgid "Размер аудиофайла не должен превышать 50 МБ."
+msgstr "Audio files must be at most 50 MB."
+
+msgid "Размер изображения не должен превышать 5 МБ."
+msgstr "Images must be at most 5 MB."
+
+msgid "Разрешены только JPG, PNG и WebP."
+msgstr "Allowed formats: JPG, PNG, and WebP."
+
+msgid "Разрешены только MP3, WAV, OGG и M4A."
+msgstr "Allowed formats: MP3, WAV, OGG, and M4A."
+
+msgid "Расскажите о своей музыке"
+msgstr "Tell us about your music"
+
+msgid "Рассмотреть →"
+msgstr "Review →"
+
+msgid "Реакция отменена."
+msgstr "Reaction removed."
+
+msgid "Регистрация"
+msgstr "Sign up"
+
+msgid "Редактировать"
+msgstr "Edit"
+
+msgid "Редактор плейлиста"
+msgstr "Playlist editor"
+
+msgid "Редактор релиза"
+msgstr "Release editor"
+
+msgid "Редактор трека"
+msgstr "Track editor"
+
+msgid "Релакс"
+msgstr "Relaxed"
+
+msgid "Релиз"
+msgstr "Release"
+
+msgid "Релиз отправлен на проверку."
+msgstr "Release submitted for review."
+
+msgid "Релиз сохранён в медиатеку."
+msgstr "Release saved to your library."
+
+msgid "Релиз убран из медиатеки."
+msgstr "Release removed from your library."
+
+msgid "Релиз уже опубликован. Изменений нет — повторная проверка не нужна."
+msgstr "The release is already published and has no changes to review."
+
+msgid "Релиз уже опубликован. Повторная проверка потребуется только после изменения его данных или состава."
+msgstr "This release is live. Changes to its details or tracklist require another review."
+
+msgid "Релизов пока нет"
+msgstr "No releases yet"
+
+msgid "Релизов пока нет."
+msgstr "No releases yet."
+
+msgid "Релизы"
+msgstr "Releases"
+
+msgid "Релизы, к которым хочется вернуться"
+msgstr "Releases worth coming back to"
+
+msgid "Решение по заявке сохранено."
+msgstr "Application decision saved."
+
+msgid "Решение сохранено."
+msgstr "Decision saved."
+
+msgid "Ровный"
+msgstr "Flat"
+
+msgid "Розовый"
+msgstr "Pink"
+
+msgid "Рок"
+msgstr "Rock"
+
+msgid "Сбросить"
+msgstr "Reset"
+
+msgid "Сбросить фильтры"
+msgstr "Reset filters"
+
+msgid "Сведения о треке пока недоступны."
+msgstr "Track details are unavailable."
+
+msgid "Свежая музыка будет здесь"
+msgstr "New music will appear here"
+
+msgid "Свернуть"
+msgstr "Collapse"
+
+msgid "Свернуть плеер"
+msgstr "Collapse player"
+
+msgid "Свой"
+msgstr "Custom"
+
+msgid "Сейчас играет"
+msgstr "Now playing"
+
+msgid "Сингл"
+msgstr "Single"
+
+msgid "Сингл должен содержать один трек."
+msgstr "A single must contain exactly one track."
+
+msgid "Синглы / отдельные треки"
+msgstr "Singles or standalone tracks"
+
+msgid "Синий"
+msgstr "Blue"
+
+msgid "Синхронизация выполняется."
+msgstr "Sync is running."
+
+msgid "Скрыт"
+msgstr "Hidden"
+
+msgid "Скрыт вместе с веткой"
+msgstr "Hidden with thread"
+
+msgid "Скрытые"
+msgstr "Hidden"
+
+msgid "Скрыть"
+msgstr "Hide"
+
+msgid "Скрыть публикацию"
+msgstr "Hide publication"
+
+msgid "Скрыть публикацию из каталога?"
+msgstr "Hide this release from the catalog?"
+
+msgid "Следующий"
+msgstr "Next"
+
+msgid "Следующий трек"
+msgstr "Next track"
+
+msgid "Слушатель"
+msgstr "Listener"
+
+msgid "Слушать"
+msgstr "Play"
+
+msgid "Сменить пароль"
+msgstr "Change password"
+
+msgid "Сменить почту"
+msgstr "Change email"
+
+msgid "Сначала добавьте и подтвердите адрес электронной почты."
+msgstr "Add and verify your email address first."
+
+msgid "Сначала новые"
+msgstr "Newest first"
+
+msgid "Собери музыку для дороги, работы или вечера."
+msgstr "Pick music for a trip, work, or an evening at home."
+
+msgid "Собери музыку под своё настроение. Этот плейлист доступен только тебе."
+msgstr "Make a playlist for your mood. It is private."
+
+msgid "Собери свои треки в первый релиз."
+msgstr "Collect your tracks in your first release."
+
+msgid "Собственные права и доступ суперпользователя здесь менять нельзя."
+msgstr "Your own permissions and superuser access are managed separately."
+
+msgid "Событие уже связано с другим треком."
+msgstr "This event already belongs to another track."
+
+msgid "Содержит ненормативную лексику"
+msgstr "Contains explicit language"
+
+msgid "Создай аккаунт для лайков, плейлистов и персонального радио."
+msgstr "Create an account for likes, playlists, and personalized radio."
+
+msgid "Создай плейлист, чтобы добавить в него трек."
+msgstr "Create a playlist to add this track."
+
+msgid "Создать"
+msgstr "Create"
+
+msgid "Создать аккаунт"
+msgstr "Create an account"
+
+msgid "Создать плейлист"
+msgstr "Create playlist"
+
+msgid "Создать релиз"
+msgstr "Create release"
+
+msgid "Сортировка"
+msgstr "Sort by"
+
+msgid "Состояние должно быть true или false."
+msgstr "State must be true or false."
+
+msgid "Сохрани то, что нравится"
+msgstr "Save what you like"
+
+msgid "Сохранить"
+msgstr "Save"
+
+msgid "Сохранить изменения"
+msgstr "Save changes"
+
+msgid "Сохранить имя"
+msgstr "Save username"
+
+msgid "Сохранить плейлист"
+msgstr "Save playlist"
+
+msgid "Сохранить права"
+msgstr "Save permissions"
+
+msgid "Сохранить черновик"
+msgstr "Save draft"
+
+msgid "Сохраняй альбомы на их страницах — они появятся здесь."
+msgstr "Save albums from their release pages to see them here."
+
+msgid "Сохраняй треки, следи за артистами или делись своей музыкой."
+msgstr "Save tracks, follow artists, or share your own music."
+
+msgid "Сохранённые релизы"
+msgstr "Saved releases"
+
+msgid "Спокойное"
+msgstr "Relaxed"
+
+msgid "Средства виртуальные. Реальные деньги не списываются и не зачисляются."
+msgstr "Your wallet uses virtual funds only."
+
+msgid "Ссылка истекла или уже использована."
+msgstr "This link has expired or has already been used."
+
+msgid "Ссылки внизу страницы"
+msgstr "Footer links"
+
+msgid "Статус"
+msgstr "Status"
+
+msgid "Стать артистом"
+msgstr "Become an artist"
+
+msgid "Страница не найдена или материал пока не опубликован."
+msgstr "This page could not be found. The material may still be unpublished."
+
+msgid "Сумма отличается от подтверждённой."
+msgstr "The amount differs from the confirmed amount."
+
+msgid "Сумма, USD"
+msgstr "Amount, USD"
+
+msgid "Таймкод"
+msgstr "Timestamp"
+
+msgid "Таймкод находится за пределами трека."
+msgstr "The timestamp is outside the track."
+
+msgid "Твои подписки"
+msgstr "Following"
+
+msgid "Твой баланс"
+msgstr "Your balance"
+
+msgid "Твой комментарий"
+msgstr "Your comment"
+
+msgid "Твой ответ"
+msgstr "Your reply"
+
+msgid "Твой первый плейлист"
+msgstr "Your first playlist"
+
+msgid "Твоя заявка"
+msgstr "Your application"
+
+msgid "Твоя музыка"
+msgstr "Your music"
+
+msgid "Твоя музыка в цифрах"
+msgstr "Your music in numbers"
+
+msgid "Твоя музыка ждёт"
+msgstr "Your music is waiting"
+
+msgid "Твоя поддержка"
+msgstr "Your contributions"
+
+msgid "Текст песни"
+msgstr "Lyrics"
+
+msgid "Текущий аватар"
+msgstr "Current avatar"
+
+msgid "Текущий пароль"
+msgstr "Current password"
+
+msgid "Текущий пароль указан неверно."
+msgstr "The current password is incorrect."
+
+msgid "Темп"
+msgstr "Tempo"
+
+msgid "Тип аккаунта"
+msgstr "Account type"
+
+msgid "Тип релиза"
+msgstr "Release type"
+
+msgid "Только с текстом"
+msgstr "With lyrics"
+
+msgid "Топ-5 треков"
+msgstr "Top five tracks"
+
+msgid "Трек"
+msgstr "Track"
+
+msgid "Трек добавлен в очередь."
+msgstr "Track added to queue."
+
+msgid "Трек добавлен в плейлист."
+msgstr "Track added to the playlist."
+
+msgid "Трек ещё не одобрен."
+msgstr "This track is still under review."
+
+msgid "Трек отправлен на проверку."
+msgstr "Track submitted for review."
+
+msgid "Трек уже в этом плейлисте."
+msgstr "This track is already in the playlist."
+
+msgid "Трек уже выбран."
+msgstr "Track is already selected."
+
+msgid "Трек уже опубликован. Изменений нет — повторная проверка не нужна."
+msgstr "The track is already published and has no changes to review."
+
+msgid "Трек, артист или релиз"
+msgstr "Track, artist, or release"
+
+msgid "Трек, с которого началось радио"
+msgstr "The track that started this radio"
+
+msgid "Треки"
+msgstr "Tracks"
+
+msgid "Треки из альбомов / EP"
+msgstr "Tracks from albums or EPs"
+
+msgid "Треки не найдены"
+msgstr "No tracks found"
+
+msgid "Треки пользователя"
+msgstr "User tracks"
+
+msgid "Треки релиза"
+msgstr "Release tracks"
+
+msgid "Треков пока нет."
+msgstr "No tracks yet."
+
+msgid "У этой песни пока нет комментариев"
+msgstr "This track has no comments yet"
+
+msgid "Убрать из любимого"
+msgstr "Unlike"
+
+msgid "Убрать из медиатеки"
+msgstr "Remove from library"
+
+msgid "Убрать трек из этого плейлиста или релиза?"
+msgstr "Remove this track from the playlist or release?"
+
+msgid "Удалить"
+msgstr "Delete"
+
+msgid "Удалить аккаунт"
+msgstr "Delete account"
+
+msgid "Удалить из плейлиста"
+msgstr "Remove from playlist"
+
+msgid "Уже с нами?"
+msgstr "Already have an account?"
+
+msgid "Укажите другой адрес."
+msgstr "Enter a different email address."
+
+msgid "Укажите корректное решение и причину."
+msgstr "Enter a valid decision and reason."
+
+msgid "Укажите причину решения."
+msgstr "Enter a reason for your decision."
+
+msgid "Укажите реакцию."
+msgstr "Choose a reaction."
+
+msgid "Умеренный"
+msgstr "Medium"
+
+msgid "Управление"
+msgstr "Administration"
+
+msgid "Управление аккаунтом"
+msgstr "Account management"
+
+msgid "Уровень доступа"
+msgstr "Access level"
+
+msgid "Усиление"
+msgstr "Gain"
+
+msgid "Успешно"
+msgstr "Successful"
+
+msgid "Фиолетовый"
+msgstr "Purple"
+
+msgid "Фонк"
+msgstr "Phonk"
+
+msgid "Форма"
+msgstr "Form"
+
+msgid "Хип-хоп"
+msgstr "Hip-hop"
+
+msgid "Черновик"
+msgstr "Draft"
+
+msgid "Черновик сохранён."
+msgstr "Draft saved."
+
+msgid "Черновики"
+msgstr "Drafts"
+
+msgid "Что тебе хочется слушать чаще?"
+msgstr "What would you like to hear more often?"
+
+msgid "Что-то пошло не так"
+msgstr "Something went wrong"
+
+msgid "Чтобы вернуть этот ответ в публичное обсуждение, восстановите родительский комментарий."
+msgstr "Restore the parent comment to make this reply public."
+
+msgid "Эквалайзер"
+msgstr "Equalizer"
+
+msgid "Эквалайзер сохранён."
+msgstr "Equalizer saved."
+
+msgid "Электроника"
+msgstr "Electronic"
+
+msgid "Электронная почта"
+msgstr "Email"
+
+msgid "Энергичное"
+msgstr "Energetic"
+
+msgid "Энергичный"
+msgstr "Energetic"
+
+msgid "Эта ветка комментариев скрыта."
+msgstr "This comment thread is hidden."
+
+msgid "Эта заявка уже рассмотрена."
+msgstr "This application has already been reviewed."
+
+msgid "Эта сумма будет переведена"
+msgstr "This amount will go to"
+
+msgid "Это имя используется для входа в аккаунт."
+msgstr "Use this username to log in."
+
+msgid "Это имя уже занято."
+msgstr "That username is already taken."
+
+msgid "Этот адрес уже используется."
+msgstr "This email address is already in use."
+
+msgid "Этот трек больше не появится в радио."
+msgstr "Radio will skip this track."
+
+msgid "Язык и оформление"
+msgstr "Language and appearance"
+
+msgid "Язык интерфейса"
+msgstr "Interface language"
+
+msgid "в твоём кабинете"
+msgstr "in your dashboard"
+
+msgid "дней"
+msgstr "days"
+
+msgid "записей внешнего каталога."
+msgstr "external catalog tracks."
+
+msgid "из"
+msgstr "of"
+
+msgid "комм."
+msgstr "comments"
+
+msgid "на проверке"
+msgstr "under review"
+
+msgid "найдено"
+msgstr "found"
+
+msgid "плейлист"
+msgstr "playlist"
+
+msgid "подписчиков"
+msgstr "followers"
+
+msgid "прослушиваний"
+msgstr "plays"
+
+msgid "релиз"
+msgstr "release"
+
+msgid "с твоего баланса."
+msgstr "from your balance."
+
+msgid "скрыто"
+msgstr "hidden"
+
+msgid "следят за музыкой"
+msgstr "follow your music"
+
+msgid "треков"
+msgstr "tracks"
+
+msgid "— аккаунт"
+msgstr "— account"
+
+msgid "— создавай, публикуй, наблюдай."
+msgstr "— create, publish, and track your releases."

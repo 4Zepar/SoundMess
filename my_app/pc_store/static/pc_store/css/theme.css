@@ -30,9 +30,14 @@
     --panel-radius: 10px;
     --panel-solid: #131313;
     --panel-glass: rgb(21 21 21 / 36%);
-    --player-bottom: var(--panel-gap);
+    --guest-strip: 0px;
+    --player-bottom: calc(var(--panel-gap) + var(--guest-strip));
     --workspace-start: calc(var(--sidebar-width) + var(--panel-gap) * 2);
     --workspace-bottom: calc(var(--player-height) + var(--player-bottom) + var(--panel-gap));
+}
+
+:root:has(.guest-banner) {
+    --guest-strip: calc(58px + env(safe-area-inset-bottom, 0px));
 }
 
 body {
@@ -95,7 +100,7 @@ h1,
 
 .sidebar {
     top: var(--panel-gap);
-    height: calc(100dvh - 2 * var(--panel-gap));
+    height: calc(100dvh - 2 * var(--panel-gap) - var(--guest-strip));
     min-width: 0;
     padding: 22px 12px 16px;
     background-color: rgb(21 21 21 / 26%);
@@ -112,7 +117,7 @@ h1,
 }
 
 .brand-accent {
-    color: #ffad75;
+    color: var(--accent-hover);
 }
 
 .brand-mark {
@@ -131,7 +136,7 @@ h1,
 }
 
 .nav-link.is-active {
-    background: rgb(255 98 15 / 10%);
+    background: rgb(var(--accent-rgb) / 10%);
 }
 
 .sidebar-bottom {
@@ -183,7 +188,7 @@ h1,
 }
 
 .ambient-toggle[aria-pressed="true"] .ambient-switch {
-    background: rgb(255 98 15 / 18%);
+    background: rgb(var(--accent-rgb) / 18%);
 }
 
 .ambient-toggle[aria-pressed="true"] .ambient-switch::after {
@@ -734,7 +739,7 @@ body:has(#catalog-search) .ambient-tree {
 
 .player .player-shuffle.is-active {
     color: var(--accent);
-    background: rgb(255 98 15 / 12%);
+    background: rgb(var(--accent-rgb) / 12%);
 }
 
 @media (max-width: 1150px) {
@@ -780,9 +785,14 @@ body:has(#catalog-search) .ambient-tree {
     :root {
         --panel-gap: 8px;
         --mobile-tabs-height: 56px;
-        --mobile-tabs-bottom: max(var(--panel-gap), env(safe-area-inset-bottom, 0px));
+        --mobile-tabs-bottom: calc(var(--guest-strip) + max(var(--panel-gap), env(safe-area-inset-bottom, 0px)));
         --player-bottom: calc(var(--mobile-tabs-bottom) + var(--mobile-tabs-height) + var(--panel-gap));
         --workspace-start: var(--panel-gap);
+    }
+
+    :root:has(.guest-banner) {
+        --guest-strip: calc(65px + env(safe-area-inset-bottom, 0px));
+        --mobile-tabs-bottom: calc(var(--guest-strip) + var(--panel-gap));
     }
 
     .ambient-tree {

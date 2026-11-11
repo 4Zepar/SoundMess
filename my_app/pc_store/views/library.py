@@ -1,3 +1,5 @@
+from django.utils.translation import gettext_lazy as translate_ui
+from django.utils.translation import gettext_lazy as translate_ui
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -57,7 +59,7 @@ def album_editor(request, album_id=None, public=False):
     )
     if request.method == 'POST' and form.is_valid():
         if public and album.pk and album.moderation_status == 'approved' and not form.has_changed():
-            messages.info(request, 'Релиз уже опубликован. Изменений нет — повторная проверка не нужна.')
+            messages.info(request, translate_ui('Релиз уже опубликован. Изменений нет — повторная проверка не нужна.'))
             return redirect('artist_dashboard')
         submit = public and request.POST.get('intent') == 'submit'
         try:
@@ -72,7 +74,7 @@ def album_editor(request, album_id=None, public=False):
                     prepare_submission(album, submit=submit)
                 album.save()
                 form.save_m2m()
-            messages.success(request, 'Релиз отправлен на проверку.' if submit else 'Изменения сохранены.')
+            messages.success(request, translate_ui('Релиз отправлен на проверку.') if submit else translate_ui('Изменения сохранены.'))
             return redirect('artist_dashboard' if public else 'profile')
     return render(request, 'create_album.html', {'form': form, 'album': album, 'public': public})
 
@@ -82,7 +84,7 @@ def album_editor(request, album_id=None, public=False):
 def delete_album(request, album_id):
     album = get_object_or_404(Album, pk=album_id, owner=request.user, is_favorite_folder=False)
     album.delete()
-    messages.success(request, 'Альбом удалён.')
+    messages.success(request, translate_ui('Альбом удалён.'))
     return redirect('profile')
 
 
@@ -91,11 +93,11 @@ def add_track_to_album(request):
     data = json_body(request)
     track = get_object_or_404(
         Track.objects.visible_to(request.user),
-        pk=integer(data.get('track_id'), 'Трек', 1)
+        pk=integer(data.get('track_id'), translate_ui('Трек'), 1)
     )
     album = get_object_or_404(
         Album,
-        pk=integer(data.get('album_id'), 'Альбом', 1),
+        pk=integer(data.get('album_id'), translate_ui('Альбом'), 1),
         owner=request.user,
         is_favorite_folder=False
     )
@@ -104,9 +106,9 @@ def add_track_to_album(request):
         if track.artist.user_id != request.user.pk:
             raise PermissionDenied
         if track.moderation_status != 'approved':
-            raise ValidationError('Трек ещё не одобрен.')
+            raise ValidationError(translate_ui('Трек ещё не одобрен.'))
         if album.release_type == 'single' and album.tracks.exclude(pk=track.pk).exists():
-            raise ValidationError('Сингл должен содержать один трек.')
+            raise ValidationError(translate_ui('Сингл должен содержать один трек.'))
     with transaction.atomic():
         added = add_album_track(album, track)
         if added:
@@ -121,11 +123,11 @@ def remove_track_from_album(request):
     data = json_body(request)
     album = get_object_or_404(
         Album,
-        pk=integer(data.get('album_id'), 'Альбом', 1),
+        pk=integer(data.get('album_id'), translate_ui('Альбом'), 1),
         owner=request.user,
         is_favorite_folder=False
     )
-    track_id = integer(data.get('track_id'), 'Трек', 1)
+    track_id = integer(data.get('track_id'), translate_ui('Трек'), 1)
     with transaction.atomic():
         if album.tracks.filter(pk=track_id).exists():
             album.tracks.remove(track_id)
@@ -141,8 +143,8 @@ def add_album_to_favorites(request, album_id):
     album = get_object_or_404(Album.objects.published(), pk=album_id)
     if request.POST.get('saved') == 'false':
         album.saved_by.remove(request.user)
-        messages.success(request, 'Релиз убран из медиатеки.')
+        messages.success(request, translate_ui('Релиз убран из медиатеки.'))
     else:
         album.saved_by.add(request.user)
-        messages.success(request, 'Релиз сохранён в медиатеку.')
+        messages.success(request, translate_ui('Релиз сохранён в медиатеку.'))
     return redirect(album)

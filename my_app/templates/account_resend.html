@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% translate 'Подтверждение аккаунта' %}{% endblock %}
+{% block content %}
+<section class="surface-section service-panel form-page" data-page-dialog="{% url 'home' %}">
+    <div class="page-head"><h1>{% translate 'Подтверждение аккаунта' %}</h1></div>
+    <form class="panel" method="post" action="{% url 'account_resend' %}">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form %}{% include 'includes/field.html' %}{% endfor %}
+        <div class="button-row">
+            <button class="btn" type="submit" name="intent" value="resend">{% translate 'Отправить письмо ещё раз' %}</button>
+            <button class="btn btn-secondary" type="submit" name="intent" value="cancel">{% translate 'Отменить изменение данных' %}</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

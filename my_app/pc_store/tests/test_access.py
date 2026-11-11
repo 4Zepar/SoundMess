@@ -1,4 +1,7 @@
+from urllib.parse import urlsplit
+
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.test import Client
 from django.urls import reverse
 
@@ -126,12 +129,43 @@ class AccessTests(AppTestCase):
 
     def test_artist_registration_requires_a_separate_complete_application(self):
         response = self.client.post(reverse('register'), {
-            'username': 'new-artist', 'role': 'artist',
+            'username': 'new-artist', 'role': 'artist', 'email': 'new-artist@example.com',
             'password1': 'Valid-demo-pass-4826', 'password2': 'Valid-demo-pass-4826',
         })
-        self.assertRedirects(response, reverse('artist_application'))
+        self.assertRedirects(response, reverse('login'))
+        password = 'Valid-demo-pass-4826'
+        self.assertFalse(self.client.login(username='new-artist', password=password))
+        confirm = urlsplit(mail.outbox[0].body.split()[-1]).path
+        self.assertEqual(self.client.get(confirm).status_code, 200)
+        self.assertFalse(self.client.login(username='new-artist', password=password))
+        self.assertRedirects(self.client.post(confirm), reverse('login'))
+        self.assertTrue(self.client.login(username='new-artist', password=password))
         user = get_user_model().objects.get(username='new-artist')
         self.assertFalse(Artist.objects.filter(user=user).exists())
+
+    def test_email_and_password_changes_require_confirmed_links(self):
+        self.listener.set_password('Current-password-2835')
+        self.listener.email = 'old@example.com'
+        self.listener.save()
+        self.login()
+        self.assertRedirects(self.client.post(reverse('account_change', args=['email']), {
+            'current_password': 'Current-password-2835', 'email': 'new@example.com',
+        }), reverse('login'))
+        self.assertEqual(mail.outbox[-1].to, ['new@example.com'])
+        self.assertFalse(self.client.login(username=self.listener.username, password='Current-password-2835'))
+        confirm = urlsplit(mail.outbox[-1].body.split()[-1]).path
+        self.assertRedirects(self.client.post(confirm), reverse('login'))
+        self.assertEqual(self.client.post(confirm).status_code, 400)
+        self.assertTrue(self.client.login(username=self.listener.username, password='Current-password-2835'))
+        self.assertRedirects(self.client.post(reverse('account_change', args=['password']), {
+            'current_password': 'Current-password-2835', 'new_password': 'Changed-password-4589',
+            'repeat_password': 'Changed-password-4589',
+        }), reverse('login'))
+        self.assertEqual(mail.outbox[-1].to, ['new@example.com'])
+        self.assertFalse(self.client.login(username=self.listener.username, password='Changed-password-4589'))
+        self.assertRedirects(self.client.post(urlsplit(mail.outbox[-1].body.split()[-1]).path), reverse('login'))
+        self.assertFalse(self.client.login(username=self.listener.username, password='Current-password-2835'))
+        self.assertTrue(self.client.login(username=self.listener.username, password='Changed-password-4589'))
 
     def test_listener_cannot_publish_release(self):
         self.login()

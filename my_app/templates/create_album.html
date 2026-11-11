@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
 {% load music %}
 
@@ -7,10 +8,9 @@
 {% block title %}
 
 {% if public %}
-Редактор релиза
+{% translate "Редактор релиза" %}
 {% else %}
-Редактор
-плейлиста
+{% translate "Редактор плейлиста" %}
 {% endif %}
 
 {% endblock %}
@@ -22,24 +22,23 @@
         <div>
             <h1>
                 {% if album.pk %}
-                Изменить
+                {% translate "Изменить" %}
                 {% else %}
-                Создать
+                {% translate "Создать" %}
                 {% endif %}
 
                 {% if public %}
-                релиз
+                {% translate "релиз" %}
                 {% else %}
-                плейлист
+                {% translate "плейлист" %}
                 {% endif %}
 
             </h1>
             <p>
                 {% if public %}
-                Добавь свои одобренные треки и отправь релиз на проверку.
+                {% translate "Добавь свои одобренные треки и отправь релиз на проверку." %}
                 {% else %}
-                Собери музыку под своё
-                настроение. Этот плейлист доступен только тебе.
+                {% translate "Собери музыку под своё настроение. Этот плейлист доступен только тебе." %}
                 {% endif %}
             </p>
         </div>
@@ -80,7 +79,7 @@
                 {% with cover=album.cover_url %}
 
                 {% if cover %}
-                <img src="{{ cover }}" alt="Обложка">
+                <img src="{{ cover }}" alt="{% translate 'Обложка' %}">
                 {% else %}
                 <span class="art-placeholder">
                     {% include 'includes/icon.html' with name='disc' %}
@@ -91,21 +90,21 @@
 
             </div>
             {% if public and album.moderation_status == 'approved' %}
-            <p class="helptext">Релиз уже опубликован. Повторная проверка потребуется только после изменения его данных или состава.</p>
+            <p class="helptext">{% translate "Релиз уже опубликован. Повторная проверка потребуется только после изменения его данных или состава." %}</p>
             {% endif %}
             <div class="button-row">
                 {% if public %}
                 {% if album.moderation_status == 'approved' %}
-                <button class="btn" type="submit" name="intent" value="submit">Сохранить изменения</button>
+                <button class="btn" type="submit" name="intent" value="submit">{% translate "Сохранить изменения" %}</button>
                 {% else %}
-                <button class="btn" type="submit" name="intent" value="submit">Отправить на проверку</button><button
-                    class="btn btn-secondary" type="submit" name="intent" value="draft">Сохранить черновик</button>
+                <button class="btn" type="submit" name="intent" value="submit">{% translate "Отправить на проверку" %}</button><button
+                    class="btn btn-secondary" type="submit" name="intent" value="draft">{% translate "Сохранить черновик" %}</button>
                 {% endif %}
                 {% else %}
-                <button class="btn" type="submit">Сохранить плейлист</button>
+                <button class="btn" type="submit">{% translate "Сохранить плейлист" %}</button>
                 {% endif %}
                 <a class="btn btn-ghost" data-dismiss-page-dialog
-                    href="{% if public %}{% url 'artist_dashboard' %}{% else %}{% url 'profile' %}{% endif %}">Отмена</a>
+                    href="{% if public %}{% url 'artist_dashboard' %}{% else %}{% url 'profile' %}{% endif %}">{% translate "Отмена" %}</a>
             </div>
         </form>
     </div>

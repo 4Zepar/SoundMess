@@ -1,5 +1,6 @@
+{% load i18n %}
 {% for entry in transactions %}
 {% include 'includes/transaction_row.html' %}
 {% empty %}
-<p class="muted">Операций пока нет.</p>
+<p class="muted">{% translate "Операций пока нет." %}</p>
 {% endfor %}

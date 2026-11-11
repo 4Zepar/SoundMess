@@ -1,11 +1,12 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
 {% load music %}
 
 {% block surface_class %}{% endblock %}
 
 {% block title %}
-Редактор трека
+{% translate "Редактор трека" %}
 {% endblock %}
 
 {% block content %}
@@ -14,12 +15,12 @@
         <div>
             <h1 id="track-editor-title">
                 {% if track.pk %}
-                Изменить трек
+                {% translate "Изменить трек" %}
                 {% else %}
-                Новая музыка
+                {% translate "Новая музыка" %}
                 {% endif %}
             </h1>
-            <p>Загрузи аудио, добавь обложку и расскажи о своём треке.</p>
+            <p>{% translate "Загрузи аудио, добавь обложку и расскажи о своём треке." %}</p>
         </div>
     </div>
 
@@ -36,7 +37,7 @@
             {% csrf_token %}
             {{ form.non_field_errors }}
             <fieldset class="upload-step">
-            <legend>1. Аудио и обложка</legend>
+            <legend>{% translate "1. Аудио и обложка" %}</legend>
             {% for field in form %}
             {% if field.name == 'audio_file' or field.name == 'cover' %}
             {% include 'includes/field.html' %}
@@ -48,7 +49,7 @@
                 {% with cover=track.cover_url %}
 
                 {% if cover %}
-                <img src="{{ cover }}" alt="Обложка">
+                <img src="{{ cover }}" alt="{% translate 'Обложка' %}">
                 {% else %}
                 <span class="art-placeholder">
                     {% include 'includes/icon.html' with name='music' %}
@@ -65,7 +66,7 @@
                 {% if track.audio_file %}src="{{ track.audio_url }}" {% endif %}></audio>
             <p class="helptext" data-audio-duration>
                 {% if track.duration_seconds %}
-                Длительность:
+                {% translate "Длительность:" %}
                 {{ track.duration_seconds|duration }}
                 {% endif %}
             </p>
@@ -75,7 +76,7 @@
             {% endfor %}
             </fieldset>
             <fieldset class="upload-step">
-                <legend>2. Сведения о треке</legend>
+                <legend>{% translate "2. Сведения о треке" %}</legend>
                 {% for field in form %}
                 {% if field.name != 'audio_file' and field.name != 'cover' %}
                 {% include 'includes/field.html' %}
@@ -85,18 +86,17 @@
             {% include 'includes/upload_progress.html' %}
 
             {% if track.pk and track.moderation_status != 'draft' %}
-            <p class="helptext">Любые изменения трека, включая название, обложку, аудио и текст, требуют одобрения администратора. После сохранения изменённый трек будет на проверке и станет доступен слушателям после одобрения.</p>
+            <p class="helptext">{% translate "Любые изменения трека, включая название, обложку, аудио и текст, требуют одобрения администратора. После сохранения изменённый трек будет на проверке и станет доступен слушателям после одобрения." %}</p>
             {% endif %}
             <div class="button-row">
                 {% if track.pk and track.moderation_status != 'draft' %}
-                <button class="btn" type="submit" name="intent" value="submit">Отправить изменения на проверку</button>
+                <button class="btn" type="submit" name="intent" value="submit">{% translate "Отправить изменения на проверку" %}</button>
                 {% else %}
-                <button class="btn" type="submit" name="intent" value="submit">Отправить на
-                    проверку</button><button class="btn btn-secondary" type="submit" name="intent"
-                    value="draft">Сохранить черновик</button>
+                <button class="btn" type="submit" name="intent" value="submit">{% translate "Отправить на проверку" %}</button><button class="btn btn-secondary" type="submit" name="intent"
+                    value="draft">{% translate "Сохранить черновик" %}</button>
                 {% endif %}
                 <a class="btn btn-ghost" data-dismiss-page-dialog
-                    href="{% url 'artist_dashboard' %}">Отмена</a></div>
+                    href="{% url 'artist_dashboard' %}">{% translate "Отмена" %}</a></div>
         </form>
     </div>
 </section>

@@ -1,3 +1,4 @@
+{% load i18n %}
 {% for entry in entries|slice:":5" %}
     {% include row_template %}
 {% empty %}
@@ -8,8 +9,8 @@
 {% if remaining %}
 <details class="history-more">
     <summary class="btn btn-secondary">
-        <span class="history-expand">Посмотреть все</span>
-        <span class="history-collapse">Свернуть</span>
+        <span class="history-expand">{% translate "Посмотреть все" %}</span>
+        <span class="history-collapse">{% translate "Свернуть" %}</span>
     </summary>
     {% for entry in remaining %}
         {% include row_template %}

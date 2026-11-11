@@ -1,6 +1,7 @@
 import mimetypes
 import re
 
+from django.utils.translation import gettext_lazy as translate_ui
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Case, F, Q, Value, When
@@ -39,7 +40,7 @@ def record_play(request, track_id):
     data = json_body(request)
     token = data.get('playback_token')
     if not isinstance(token, str) or not token.strip() or len(token) > 64:
-        raise ValidationError('Некорректный идентификатор прослушивания.')
+        raise ValidationError(translate_ui('Некорректный идентификатор прослушивания.'))
     track = get_object_or_404(Track.objects.playable(), pk=track_id)
     with transaction.atomic():
         event, created = PlayEvent.objects.get_or_create(
@@ -50,7 +51,7 @@ def record_play(request, track_id):
             }
         )
         if event.track_id != track.pk:
-            raise ValidationError('Идентификатор уже используется для другого трека.')
+            raise ValidationError(translate_ui('Идентификатор уже используется для другого трека.'))
         if created:
             Track.objects.filter(pk=track.pk).update(plays_count=F('plays_count') + 1)
     return JsonResponse({'status': 'counted' if created else 'already_counted'})

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% translate 'Язык и оформление' %}{% endblock %}
+{% block content %}
+<section class="surface-section service-panel form-page" data-page-dialog="{% url 'profile_edit' %}">
+    <div class="page-head"><h1>{% translate 'Язык и оформление' %}</h1></div>
+    <form class="panel" method="post" action="{% url 'appearance' %}" data-native>
+        {% csrf_token %}
+        {% for field in form %}{% include 'includes/field.html' %}{% endfor %}
+        <button class="btn" type="submit">{% translate 'Сохранить' %}</button>
+    </form>
+</section>
+{% endblock %}

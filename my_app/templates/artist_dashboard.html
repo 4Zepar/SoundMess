@@ -1,46 +1,45 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
 {% block surface_class %}{% endblock %}
 
 {% block title %}
-Кабинет артиста
+{% translate "Кабинет артиста" %}
 {% endblock %}
 
 {% block content %}
 <section class="surface-section service-panel" aria-labelledby="artist-dashboard-title">
 <div class="page-head">
     <div>
-        <h1 id="artist-dashboard-title">Твоя музыка в цифрах</h1>
-        <p>{{ artist.user.username }} — создавай, публикуй, наблюдай.</p>
+        <h1 id="artist-dashboard-title">{% translate "Твоя музыка в цифрах" %}</h1>
+        <p>{{ artist.user.username }} {% translate "— создавай, публикуй, наблюдай." %}</p>
     </div>
     <div class="page-actions"><a class="btn btn-secondary" href="{% url 'create_release' %}">
             {% include 'includes/icon.html' with name='disc' small=True %}
-            Создать
-            релиз</a><a class="btn" href="{% url 'upload_track' %}">
+            {% translate "Создать релиз" %}</a><a class="btn" href="{% url 'upload_track' %}">
             {% include 'includes/icon.html' with name='upload' small=True %}
-            Загрузить
-            трек</a></div>
+            {% translate "Загрузить трек" %}</a></div>
 </div>
 </section>
 
 <div class="stats-grid service-grid">
     <article class="stat-card service-panel">
-        <p class="eyebrow">За {{ period }} дней</p><strong>{{ chart_total }}</strong><small>прослушиваний</small>
+        <p class="eyebrow">{% translate "За" %} {{ period }} {% translate "дней" %}</p><strong>{{ chart_total }}</strong><small>{% translate "прослушиваний" %}</small>
     </article>
     <article class="stat-card service-panel">
-        <p class="eyebrow">Подписчики</p><strong>{{ followers_count }}</strong><small>следят за музыкой</small>
+        <p class="eyebrow">{% translate "Подписчики" %}</p><strong>{{ followers_count }}</strong><small>{% translate "следят за музыкой" %}</small>
     </article>
     <article class="stat-card service-panel">
-        <p class="eyebrow">Треки</p><strong>{{ tracks.count }}</strong><small>в твоём кабинете</small>
+        <p class="eyebrow">{% translate "Треки" %}</p><strong>{{ tracks.count }}</strong><small>{% translate "в твоём кабинете" %}</small>
     </article>
 </div>
 <div class="dashboard-columns service-grid">
     <section class="surface-section service-panel" aria-labelledby="plays-title">
         <div class="section-head">
-            <h2 id="plays-title">Прослушивания</h2>
+            <h2 id="plays-title">{% translate "Прослушивания" %}</h2>
             <nav class="period-switch" aria-label="Период аналитики"><a href="?period=7"
-                    class="{% if period == 7 %}is-active{% endif %}">7 дней</a><a href="?period=30"
-                    class="{% if period == 30 %}is-active{% endif %}">30 дней</a></nav>
+                    class="{% if period == 7 %}is-active{% endif %}">{% translate "7 дней" %}</a><a href="?period=30"
+                    class="{% if period == 30 %}is-active{% endif %}">{% translate "30 дней" %}</a></nav>
         </div><svg class="chart" viewBox="0 0 600 170" role="img"
             aria-label="Динамика прослушиваний за {{ period }} дней. Всего {{ chart_total }}. Максимум за день {{ chart_max }}.">
             <path class="chart-grid" d="M0 20H600M0 85H600M0 150H600"></path>
@@ -51,45 +50,45 @@
         </div>
 
         {% if not chart_total %}
-        <p class="helptext">Первые прослушивания появятся после 30 секунд воспроизведения.</p>
+        <p class="helptext">{% translate "Первые прослушивания появятся после 30 секунд воспроизведения." %}</p>
 
         {% endif %}
 
     </section>
     <section class="surface-section service-panel" aria-labelledby="top-tracks-title">
-        <div class="section-head"><h2 id="top-tracks-title">Топ-5 треков</h2></div>
+        <div class="section-head"><h2 id="top-tracks-title">{% translate "Топ-5 треков" %}</h2></div>
         {% for track in top_tracks %}
         <a class="ranking-row"
             href="{{ track.get_absolute_url }}"><span>{{ forloop.counter }}</span><strong>{{ track.title }}</strong><small>{{ track.plays_count }}
-                прослушиваний</small></a>
+                {% translate "прослушиваний" %}</small></a>
         {% empty %}
-        <p class="muted">Загрузи первый трек, чтобы начать.</p>
+        <p class="muted">{% translate "Загрузи первый трек, чтобы начать." %}</p>
         {% endfor %}
 
     </section>
 </div>
 <section class="surface-section service-panel" aria-labelledby="own-tracks-title">
 <div class="section-head">
-    <h2 id="own-tracks-title">Мои треки</h2>
+    <h2 id="own-tracks-title">{% translate "Мои треки" %}</h2>
 </div>
 {% for track in tracks %}
 <div class="management-row">
     <div><a href="{{ track.get_absolute_url }}"><strong>{{ track.title }}</strong></a><small>{{ track.get_genre_display }}
-            · {{ track.plays_count }} прослушиваний</small></div>
+            · {{ track.plays_count }} {% translate "прослушиваний" %}</small></div>
     {% include 'includes/status.html' with item=track %}
-    <a class="btn btn-ghost" href="{% url 'edit_track' track.id %}">Изменить</a>
+    <a class="btn btn-ghost" href="{% url 'edit_track' track.id %}">{% translate "Изменить" %}</a>
 </div>
 {% empty %}
 <div class="empty-state">
-    <h2>Первая публикация начинается здесь</h2>
-    <p>Загрузи трек и отправь его на проверку.</p>
+    <h2>{% translate "Первая публикация начинается здесь" %}</h2>
+    <p>{% translate "Загрузи трек и отправь его на проверку." %}</p>
 </div>
 {% endfor %}
 </section>
 
 <section class="surface-section surface-results" aria-labelledby="own-releases-title">
 <div class="section-head">
-    <h2 id="own-releases-title">Мои релизы</h2>
+    <h2 id="own-releases-title">{% translate "Мои релизы" %}</h2>
 </div>
 {% if albums %}
 <div class="card-grid">
@@ -98,7 +97,7 @@
     {% endfor %}
 </div>
 {% else %}
-<p class="muted">Собери свои треки в первый релиз.</p>
+<p class="muted">{% translate "Собери свои треки в первый релиз." %}</p>
 {% endif %}
 </section>
 

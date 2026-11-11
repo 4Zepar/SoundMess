@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% translate 'Радио SoundMess' %}{% endblock %}
+{% block surface_class %}{% endblock %}
+{% block content %}
+{% include 'includes/radio_hero.html' %}
+<section class="surface-section radio-feedback">
+    {% if user.is_authenticated %}
+    <div class="radio-stats">
+        <div><strong>{{ radio_likes }}</strong><span>{% translate 'В любимом' %}</span></div>
+        <div><strong>{{ radio_completed }}</strong><span>{% translate 'Дослушивания' %}</span></div>
+        <div><strong>{{ radio_dislikes }}</strong><span>{% translate 'Не нравится' %}</span></div>
+    </div>
+    {% endif %}
+    <details>
+        <summary>{% translate 'Как подбираются треки' %}</summary>
+        <p>{% translate 'Лайки, дослушивания и выбранные жанры повышают оценку похожих треков. Ранние пропуски и дизлайки снижают её. Недавние прослушивания влияют сильнее, а часть очереди отводится новым артистам.' %}</p>
+        <p><code>{% translate 'Оценка = вкус + 3 × сходство + 0,18 × ln(1 + прослушивания) − 1,5 × недавний повтор − 2 × треки артиста в очереди' %}</code></p>
+    </details>
+</section>
+{% endblock %}

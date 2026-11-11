@@ -1,16 +1,17 @@
 {% extends 'moderation/base.html' %}
+{% load i18n %}
 
 {% load music %}
 
 {% block title %}
-Пользователи
+{% translate "Пользователи" %}
 {% endblock %}
 
 {% block moderation_heading %}
 <div class="page-head">
     <div>
-        <h1>Пользователи</h1>
-        <p>Аккаунты, права доступа и балансы.</p>
+        <h1>{% translate "Пользователи" %}</h1>
+        <p>{% translate "Аккаунты, права доступа и балансы." %}</p>
     </div>
 </div>
 {% endblock %}
@@ -18,9 +19,9 @@
 <form method="get" class="search-row">
     <div class="search-box">
         {% include 'includes/icon.html' with name='search' %}
-        <label class="sr-only" for="user-search">Найти пользователя</label><input type="search" id="user-search"
+        <label class="sr-only" for="user-search">{% translate "Найти пользователя" %}</label><input type="search" id="user-search"
             name="q" value="{{ search }}" maxlength="200" placeholder="Имя или email">
-    </div><button class="btn btn-secondary">Найти</button>
+    </div><button class="btn btn-secondary">{% translate "Найти" %}</button>
 </form>
 
 {% endblock %}
@@ -42,12 +43,12 @@
             ·
             {{ account.email|default:'Email не указан' }}</small></span>
     {% if not account.is_active %}
-    <span class="badge badge-hidden">Заблокирован</span>
+    <span class="badge badge-hidden">{% translate "Заблокирован" %}</span>
     {% endif %}
     <span class="user-balance">{{ account.wallet.balance_usd|floatformat:2 }} USD</span></a>
 {% empty %}
 <div class="empty-state">
-    <h2>Пользователи не найдены</h2>
+    <h2>{% translate "Пользователи не найдены" %}</h2>
 </div>
 {% endfor %}
 

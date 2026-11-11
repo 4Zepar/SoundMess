@@ -2,24 +2,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from pc_store.models import CatalogSync, Track
-from pc_store.services.external_catalog import PROVIDERS, CatalogError, save_track
-
-
-def select_batch(items, limit, established):
-    by_artist = {}
-    for item in items:
-        if item.usable and item.artist_listed:
-            by_artist.setdefault(item.artist_id, {}).setdefault(item.id, item)
-    selected = []
-    extras = []
-    for artist_id, candidates in by_artist.items():
-        minimum = 1 if artist_id in established else 2
-        if len(candidates) < minimum or len(selected) + minimum > limit:
-            continue
-        tracks = list(candidates.values())
-        selected.extend(tracks[:minimum])
-        extras.extend(tracks[minimum:])
-    return (selected + extras)[:limit]
+from pc_store.constants import EXTERNAL_CATALOG_LIMIT
+from pc_store.services.external_catalog import PROVIDERS, CatalogError, import_batch, save_track, select_batch
 
 
 class Command(BaseCommand):
@@ -33,17 +17,19 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         provider = options['provider']
         limit = options['limit']
-        if not 1 <= limit <= 300:
-            raise CommandError('Лимит должен быть от 1 до 300.')
+        if not 1 <= limit <= EXTERNAL_CATALOG_LIMIT:
+            raise CommandError(f'Лимит должен быть от 1 до {EXTERNAL_CATALOG_LIMIT}.')
         run = CatalogSync.objects.create(provider=provider)
         seen = set()
         try:
             api = PROVIDERS[provider]()
             if not options['refresh_only']:
-                established = set(Track.objects.playable().filter(source_provider=provider).values_list('artist__source_id', flat=True))
-                for item in select_batch(api.tracks(limit), limit, established):
-                    self.save(run, provider, item)
-                    seen.add(item.id)
+                established = set(Track.objects.playable().listed().filter(source_provider=provider).values_list('artist__source_id', flat=True))
+                batch = select_batch(api.tracks(limit), limit, established)
+                if batch:
+                    run.imported = import_batch(provider, batch)
+                    run.updated = len(batch) - run.imported
+                    seen.update(item.id for item in batch)
                 if not seen:
                     raise CatalogError('Провайдер не вернул достаточно треков подходящих артистов для выбранного лимита.')
             known = list(Track.objects.filter(source_provider=provider).exclude(

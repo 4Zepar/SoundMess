@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
 {% load music %}
 
@@ -24,9 +25,9 @@
     </div>
     <div class="detail-info">
         <h1 id="artist-title">{{ artist.name }}</h1>
-        {% if artist.source_url %}<p><a href="{{ artist.source_url }}" target="_blank" rel="noopener noreferrer">Профиль на {{ artist.source_label }}</a></p>{% endif %}
+        {% if artist.source_url %}<p><a href="{{ artist.source_url }}" target="_blank" rel="noopener noreferrer">{% translate "Профиль на" %} {{ artist.source_label }}</a></p>{% endif %}
         <p>{{ artist.bio|default:'Музыка говорит сама за себя.' }}</p>
-        <p><span data-followers-count="{{ artist.id }}">{{ artist.followers.count }}</span> подписчиков</p>
+        <p><span data-followers-count="{{ artist.id }}">{{ artist.followers.count }}</span> {% translate "подписчиков" %}</p>
         {% if user != artist.user %}
         <div class="button-row">
             <button class="btn {% if is_following %}btn-secondary{% endif %}" data-follow-id="{{ artist.id }}"
@@ -34,14 +35,13 @@
                 data-follow-url="{% url 'toggle_follow' artist.id %}"
                 aria-pressed="{{ is_following|yesno:'true,false' }}">
                 {% if is_following %}
-                Вы
-                подписаны
+                {% translate "Вы подписаны" %}
                 {% else %}
-                Подписаться
+                {% translate "Подписаться" %}
                 {% endif %}
             </button>{% if artist.user_id %}<a class="btn btn-ghost" href="{% url 'support_artist' artist.id %}">
                 {% include 'includes/icon.html' with name='heart' small=True %}
-                Поддержать</a>{% endif %}
+                {% translate "Поддержать" %}</a>{% endif %}
         </div>
         {% endif %}
     </div>
@@ -49,7 +49,7 @@
 
 <section class="surface-section service-panel" aria-labelledby="artist-tracks-title">
 <div class="section-head">
-    <h2 id="artist-tracks-title">Треки</h2><small>{{ tracks.count }} треков</small>
+    <h2 id="artist-tracks-title">{% translate "Треки" %}</h2><small>{{ tracks.count }} {% translate "треков" %}</small>
 </div>
 
 {% if tracks %}
@@ -63,7 +63,7 @@
 </div>
 {% else %}
 <div class="empty-state">
-    <p>Первые треки появятся здесь после публикации.</p>
+    <p>{% translate "Первые треки появятся здесь после публикации." %}</p>
 </div>
 {% endif %}
 
@@ -71,7 +71,7 @@
 
 <section class="surface-section surface-results" aria-labelledby="artist-releases-title">
 <div class="section-head">
-    <h2 id="artist-releases-title">Релизы</h2>
+    <h2 id="artist-releases-title">{% translate "Релизы" %}</h2>
 </div>
 {% if albums %}
 <div class="card-grid">
@@ -84,7 +84,7 @@
 </div>
 {% else %}
 <p class="muted">
-    Публичных релизов пока нет.</p>
+    {% translate "Публичных релизов пока нет." %}</p>
 {% endif %}
 
 </section>

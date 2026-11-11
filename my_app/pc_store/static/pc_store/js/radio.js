@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 import { api, toast } from './http.js';
 
 export class Radio {
@@ -22,7 +23,7 @@ export class Radio {
         this.stop();
         this.mode = options;
         if (seed?.url) {
-            this.player.select({ ...seed, reason: 'Трек, с которого началось радио' });
+            this.player.select({ ...seed, reason: tr('Трек, с которого началось радио') });
             this.refresh();
         } else {
             await this.advance();
@@ -51,7 +52,7 @@ export class Radio {
         if (this.request) return this.request;
         const generation = this.generation;
         const excluded = [...this.recent, ...this.failed, ...this.player.manual.map(track => track.id), this.player.current?.id].filter(Boolean);
-        this.message = 'Подбираем музыку…';
+        this.message = tr('Подбираем музыку…');
         this.player.sync();
         this.request = api('/radio/batch/', {
             ...this.mode, exclude: [...new Set(excluded)].slice(-60),
@@ -61,9 +62,9 @@ export class Radio {
             this.upcoming = tracks.filter(track =>
                 !this.failed.has(track.id) && track.id !== this.player.current?.id && !manual.has(track.id)
             );
-            this.message = this.upcoming.length ? '' : 'Подборка закончилась. Попробуй другой жанр.';
+            this.message = this.upcoming.length ? '' : tr('Подборка закончилась. Попробуй другой жанр.');
         }).catch(error => {
-            if (generation === this.generation) this.message = error.message || 'Не удалось обновить радио.';
+            if (generation === this.generation) this.message = error.message || tr('Не удалось обновить радио.');
         }).finally(() => {
             if (generation === this.generation) {
                 this.request = null;
@@ -107,7 +108,7 @@ export class Radio {
         if (++this.failureStreak < 3) {
             this.advance();
         } else {
-            this.message = 'Несколько треков недоступны. Проверь соединение и нажми «Следующий».';
+            this.message = tr('Несколько треков недоступны. Проверь соединение и нажми «Следующий».');
             this.player.sync();
         }
         return true;

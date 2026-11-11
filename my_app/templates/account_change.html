@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% translate 'Безопасность аккаунта' %}{% endblock %}
+{% block content %}
+<section class="surface-section service-panel form-page" data-page-dialog="{% url 'profile_edit' %}">
+    <div class="page-head"><h1>{% if purpose == 'email' %}{% translate 'Сменить почту' %}{% else %}{% translate 'Сменить пароль' %}{% endif %}</h1></div>
+    <form class="panel" method="post" action="{% url 'account_change' purpose %}">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form %}{% include 'includes/field.html' %}{% endfor %}
+        <button class="btn" type="submit">{% translate 'Отправить письмо' %}</button>
+    </form>
+</section>
+{% endblock %}

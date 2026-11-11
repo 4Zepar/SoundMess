@@ -1,8 +1,9 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% block surface_class %}{% endblock %}
 
 {% block title %}
-Релизы
+{% translate "Релизы" %}
 {% endblock %}
 
 {% block content %}
@@ -10,21 +11,21 @@
 <section class="surface-section catalog-intro" aria-labelledby="catalog-title">
 <div class="page-head">
     <div>
-        <h1 id="catalog-title">Истории в музыке</h1>
-        <p>Альбомы, EP и микстейпы. У каждого релиза свой ритм.</p>
+        <h1 id="catalog-title">{% translate "Истории в музыке" %}</h1>
+        <p>{% translate "Альбомы, EP и микстейпы. У каждого релиза свой ритм." %}</p>
     </div>
 </div>
-<nav class="tabs" aria-label="Каталог"><a class="tab" href="{% url 'home' %}">Треки</a><a class="tab is-active"
-        href="{% url 'release_list' %}" aria-current="page">Релизы <span
+<nav class="tabs" aria-label="Каталог"><a class="tab" href="{% url 'home' %}">{% translate "Треки" %}</a><a class="tab is-active"
+        href="{% url 'release_list' %}" aria-current="page">{% translate "Релизы" %} <span
             class="tab-count">{{ page_obj.paginator.count }}</span></a><a class="tab"
-        href="{% url 'artist_list' %}">Артисты</a></nav>
+        href="{% url 'artist_list' %}">{% translate "Артисты" %}</a></nav>
 
 {% include 'includes/filters.html' %}
 </section>
 
 <section class="surface-section surface-results" aria-labelledby="releases-title">
 <div class="section-head">
-    <h2 id="releases-title">Все релизы</h2>
+    <h2 id="releases-title">{% translate "Все релизы" %}</h2>
 </div>
 
 {% if albums %}
@@ -39,8 +40,8 @@
 {% else %}
 <div class="empty-state">
     {% include 'includes/icon.html' with name='disc' %}
-    <h2>Релизов пока нет</h2>
-    <p>Попробуйте изменить фильтры или загляните позже.</p>
+    <h2>{% translate "Релизов пока нет" %}</h2>
+    <p>{% translate "Попробуйте изменить фильтры или загляните позже." %}</p>
 </div>
 {% endif %}
 

@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.utils.translation import gettext_lazy as translate_ui
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
@@ -18,7 +19,7 @@ from pc_store.templatetags.music import image_url
 def desired_state(data, key, current):
     state = data.get(key, not current)
     if not isinstance(state, bool):
-        raise ValidationError('Состояние должно быть true или false.')
+        raise ValidationError(translate_ui('Состояние должно быть true или false.'))
     return state
 
 
@@ -41,7 +42,7 @@ def toggle_follow(request, artist_id):
     data = json_body(request)
     artist = get_object_or_404(Artist.objects.public(), pk=artist_id)
     if artist.user_id == request.user.pk:
-        raise ValidationError('Нельзя подписаться на самого себя.')
+        raise ValidationError(translate_ui('Нельзя подписаться на самого себя.'))
     following = desired_state(
         data,
         'following',
@@ -111,20 +112,20 @@ def comments(request, track_id):
         return JsonResponse(
             {
                 'error': 'authentication_required',
-                'message': 'Войдите, чтобы написать комментарий.'
+                'message': translate_ui('Войдите, чтобы написать комментарий.')
             },
             status=401
         )
     data = json_body(request)
     text = data.get('text', '')
     if not isinstance(text, str) or not text.strip() or len(text.strip()) > 1000:
-        raise ValidationError('Комментарий должен содержать от 1 до 1000 символов.')
-    timestamp = integer(data.get('timestamp_seconds', 0), 'Таймкод', maximum=track.duration_seconds or 86400)
+        raise ValidationError(translate_ui('Комментарий должен содержать от 1 до 1000 символов.'))
+    timestamp = integer(data.get('timestamp_seconds', 0), translate_ui('Таймкод'), maximum=track.duration_seconds or 86400)
     parent = None
     if data.get('parent_id') is not None:
         parent = get_object_or_404(
             Comment,
-            pk=integer(data['parent_id'], 'Комментарий', 1),
+            pk=integer(data['parent_id'], translate_ui('Комментарий'), 1),
             track=track,
             is_hidden=False
         )
@@ -132,13 +133,13 @@ def comments(request, track_id):
         while ancestor.parent_id:
             ancestor = ancestor.parent
             if ancestor.is_hidden:
-                raise ValidationError('Эта ветка комментариев скрыта.')
+                raise ValidationError(translate_ui('Эта ветка комментариев скрыта.'))
             depth += 1
         if depth > 3:
-            raise ValidationError('Достигнута максимальная глубина ответов.')
+            raise ValidationError(translate_ui('Достигнута максимальная глубина ответов.'))
         timestamp = parent.timestamp_seconds
     if track.duration_seconds and timestamp > track.duration_seconds:
-        raise ValidationError('Таймкод находится за пределами трека.')
+        raise ValidationError(translate_ui('Таймкод находится за пределами трека.'))
     comment = Comment.objects.create(
         author=request.user,
         track=track,

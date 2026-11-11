@@ -1,14 +1,61 @@
 from datetime import timedelta
+from hashlib import sha256
+from threading import BoundedSemaphore
 
+from django.core.cache import cache
 from django.core.paginator import Paginator
+from django.db import OperationalError
 from django.db.models import Case, Q, Value, When
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
-from pc_store.constants import GENRES
 from pc_store.forms import TrackFilterForm
-from pc_store.models import Album, Artist, Comment, RadioPreferences, Track
+from pc_store.http import api_endpoint, json_body
+from pc_store.models import Album, Artist, Comment, Track
 from pc_store.selectors import album_cards, filter_albums, filter_tracks, track_cards
+from pc_store.services.external_catalog import Audius, CatalogError, import_batch, select_batch
+
+SEARCH_SLOTS = BoundedSemaphore(2)
+
+
+@api_endpoint(authenticated=False)
+def external_search(request):
+    query = json_body(request).get('query')
+    if not isinstance(query, str):
+        return JsonResponse({'status': 'skipped'})
+    query = ' '.join(query.split())[:80]
+    if len(query) < 3:
+        return JsonResponse({'status': 'skipped'})
+    digest = sha256(query.casefold().encode()).hexdigest()
+    result_key = 'external-search:' + digest
+    if cache.get(result_key) is not None:
+        return JsonResponse({'status': 'ready'})
+    identity = request.user.pk if request.user.is_authenticated else request.META.get('REMOTE_ADDR', '')
+    if not cache.add('external-search-user:' + str(identity), True, timeout=2):
+        return JsonResponse({'status': 'pending'})
+    lock = 'external-search-lock:' + digest
+    if not cache.add(lock, True, timeout=45):
+        return JsonResponse({'status': 'pending'})
+    if not SEARCH_SLOTS.acquire(blocking=False):
+        cache.delete(lock)
+        return JsonResponse({'status': 'pending'})
+    try:
+        provider = Audius()
+        established = set(Track.objects.playable().listed().filter(
+            source_provider='audius'
+        ).values_list('artist__source_id', flat=True))
+        items = select_batch(provider.search(query), 30, established)
+        if items:
+            import_batch('audius', items)
+        cache.set(result_key, True, timeout=600 if items else 120)
+    except (CatalogError, OperationalError):
+        return JsonResponse({'status': 'unavailable', 'message': _('Audius пока недоступен. Показаны результаты SoundMess.')})
+    finally:
+        SEARCH_SLOTS.release()
+        cache.delete(lock)
+    return JsonResponse({'status': 'ready'})
 
 
 def track_list(request):
@@ -30,15 +77,9 @@ def track_list(request):
     else:
         tracks = tracks.none()
     page = Paginator(tracks, 24).get_page(request.GET.get('page'))
-    preferred_genres = []
-    if request.user.is_authenticated:
-        preferred_genres = RadioPreferences.objects.filter(
-            user=request.user
-        ).values_list('genres', flat=True).first() or []
     return render(request, 'index.html', {
         'page_obj': page, 'tracks': page.object_list, 'filter_form': form,
         'search': search, 'matching_artists': matching_artists, 'matching_albums': matching_albums,
-        'radio_genres': GENRES, 'preferred_genres': preferred_genres,
     })
 
 

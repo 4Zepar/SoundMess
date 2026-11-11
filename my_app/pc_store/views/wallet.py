@@ -1,5 +1,6 @@
 from uuid import uuid4
 
+from django.utils.translation import gettext_lazy as translate_ui
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core import signing
@@ -25,9 +26,9 @@ def read_payment_token(token, user, purpose):
     try:
         claims = signing.loads(token, salt=PAYMENT_SALT, max_age=1800)
     except signing.BadSignature as error:
-        raise ValidationError('Подтверждение устарело. Обновите страницу и повторите операцию.') from error
+        raise ValidationError(translate_ui('Подтверждение устарело. Обновите страницу и повторите операцию.')) from error
     if claims.get('user') != user.pk or claims.get('purpose') != purpose:
-        raise ValidationError('Некорректное подтверждение операции.')
+        raise ValidationError(translate_ui('Некорректное подтверждение операции.'))
     return claims
 
 
@@ -41,12 +42,12 @@ def payment_page(request, artist=None):
         try:
             claims = read_payment_token(form.cleaned_data['token'], request.user, purpose)
             if artist and artist.user_id == request.user.pk:
-                raise ValidationError('Нельзя поддержать самого себя.')
+                raise ValidationError(translate_ui('Нельзя поддержать самого себя.'))
             if artist and request.user.wallet.balance_cents < cents and not request.POST.get('confirm'):
-                raise ValidationError('Недостаточно средств на балансе.')
+                raise ValidationError(translate_ui('Недостаточно средств на балансе.'))
             if request.POST.get('confirm') == 'yes':
                 if claims.get('amount') != cents:
-                    raise ValidationError('Сумма отличается от подтверждённой.')
+                    raise ValidationError(translate_ui('Сумма отличается от подтверждённой.'))
                 if artist:
                     donate(
                         donor=request.user,
@@ -59,11 +60,11 @@ def payment_page(request, artist=None):
                         user=request.user,
                         amount_cents=cents,
                         operation_key=claims['nonce'],
-                        description='Пополнение кошелька'
+                        description=translate_ui('Пополнение кошелька')
                     )
                 messages.success(
                     request,
-                    'Поддержка отправлена. Спасибо!' if artist else 'Баланс пополнен.'
+                    translate_ui('Поддержка отправлена. Спасибо!') if artist else translate_ui('Баланс пополнен.')
                 )
                 return redirect(
                     'support_artist',

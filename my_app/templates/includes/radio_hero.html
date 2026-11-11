@@ -1,14 +1,14 @@
-<section class="surface-section radio-hero" aria-labelledby="radio-title">
+{% load i18n %}
+<section class="surface-section radio-hero radio-stage" aria-labelledby="radio-title">
     <div class="radio-copy">
-        <span class="radio-eyebrow"><span aria-hidden="true"></span> Твоя подборка</span>
-        <h1 id="radio-title">Радио SoundMess</h1>
-        <p>Новые треки и знакомые артисты в одном потоке.</p>
+        <h1 id="radio-title">{% translate 'Радио SoundMess' %}</h1>
+        <p>{% translate 'Новые треки и знакомые артисты в одном потоке.' %}</p>
         <div class="radio-start">
             <button class="btn" type="button" data-radio-mode="personal">
-                {% include 'includes/icon.html' with name='play' %} Для меня
+                {% include 'includes/icon.html' with name='play' %} {% translate 'Для меня' %}
             </button>
             <details class="radio-settings">
-                <summary>Радио по жанру</summary>
+                <summary>{% translate 'Радио по жанру' %}</summary>
                 <div class="radio-genres">
                     {% for genre, label in radio_genres %}
                     <button class="btn btn-ghost" type="button" data-radio-mode="genre" data-radio-genre="{{ genre }}">{{ label }}</button>
@@ -18,17 +18,17 @@
         </div>
         {% if user.is_authenticated %}
         <details class="radio-settings radio-preferences">
-            <summary>Мои жанры</summary>
+            <summary>{% translate 'Мои жанры' %}</summary>
             <form data-radio-preferences>
                 <fieldset>
-                    <legend>Что тебе хочется слушать чаще?</legend>
+                    <legend>{% translate 'Что тебе хочется слушать чаще?' %}</legend>
                     <div class="radio-genres">
                         {% for genre, label in radio_genres %}
                         <label><input type="checkbox" name="genre" value="{{ genre }}"{% if genre in preferred_genres %} checked{% endif %}> {{ label }}</label>
                         {% endfor %}
                     </div>
                 </fieldset>
-                <button class="btn btn-secondary" type="submit">Сохранить</button>
+                <button class="btn btn-secondary" type="submit">{% translate 'Сохранить' %}</button>
             </form>
         </details>
         {% endif %}

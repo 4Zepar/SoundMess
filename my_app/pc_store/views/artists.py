@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.utils.translation import gettext_lazy as translate_ui
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -28,7 +29,7 @@ def artist_application(request):
         artist.moderation_note = ''
         artist.reviewed_at = None
         artist.save()
-        messages.success(request, 'Заявка отправлена. Решение появится на этой странице.')
+        messages.success(request, translate_ui('Заявка отправлена. Решение появится на этой странице.'))
         return redirect('artist_application')
     return render(request, 'artist_application.html', {'form': form, 'application': artist})
 
@@ -74,7 +75,7 @@ def track_editor(request, track_id=None):
     form = TrackForm(request.POST or None, request.FILES or None, instance=track)
     if request.method == 'POST' and form.is_valid():
         if track.pk and track.moderation_status == 'approved' and not form.has_changed():
-            messages.info(request, 'Трек уже опубликован. Изменений нет — повторная проверка не нужна.')
+            messages.info(request, translate_ui('Трек уже опубликован. Изменений нет — повторная проверка не нужна.'))
             return redirect('artist_dashboard')
         # Once submitted, artist edits must return to moderation regardless of the button used.
         submit = request.POST.get('intent') == 'submit' or bool(
@@ -84,6 +85,6 @@ def track_editor(request, track_id=None):
             track = form.save(commit=False)
             prepare_submission(track, submit=submit)
             track.save()
-        messages.success(request, 'Трек отправлен на проверку.' if submit else 'Черновик сохранён.')
+        messages.success(request, translate_ui('Трек отправлен на проверку.') if submit else translate_ui('Черновик сохранён.'))
         return redirect('artist_dashboard')
     return render(request, 'upload_track.html', {'form': form, 'track': track})

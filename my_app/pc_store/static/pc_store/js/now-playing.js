@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 import { api } from './http.js';
 
 export class NowPlaying {
@@ -96,7 +97,7 @@ export class NowPlaying {
         this.request = request;
         const status = this.element('now-status');
         status.hidden = false;
-        status.textContent = 'Загружаем сведения о треке…';
+        status.textContent = tr('Загружаем сведения о треке…');
         try {
             const info = await api('/track/' + id + '/info/', {}, { method: 'GET', signal: request.signal });
             if (request.signal.aborted) return;
@@ -118,13 +119,13 @@ export class NowPlaying {
             }
             if (info.source) {
                 const source = this.element('now-source');
-                source.textContent = 'Оригинал на ' + info.source.label;
+                source.textContent = tr('Оригинал на ') + info.source.label;
                 source.href = info.source.url;
                 source.hidden = false;
             }
             this.renderRelated(info.related);
         } catch {
-            if (!request.signal.aborted) status.textContent = 'Сведения о треке пока недоступны.';
+            if (!request.signal.aborted) status.textContent = tr('Сведения о треке пока недоступны.');
         }
     }
 
@@ -160,12 +161,12 @@ export class NowPlaying {
         like.dataset.liked = String(Boolean(track?.liked));
         like.classList.toggle('is-liked', Boolean(track?.liked));
         like.setAttribute('aria-pressed', like.dataset.liked);
-        like.setAttribute('aria-label', track?.liked ? 'Убрать из любимого' : 'Добавить в любимое');
+        like.setAttribute('aria-label', track?.liked ? tr('Убрать из любимого') : tr('Добавить в любимое'));
         const dislike = this.dialog.querySelector('[data-radio-dislike]');
-        dislike.hidden = !this.player.radio.active || !track?.countable;
+        dislike.hidden = !track?.countable;
         dislike.setAttribute('aria-pressed', String(Boolean(track?.disliked)));
-        dislike.textContent = track?.disliked ? 'Отменить реакцию' : 'Не нравится';
-        this.element('now-context').textContent = this.player.radio.active ? 'Радио SoundMess' : 'Сейчас играет';
+        dislike.textContent = track?.disliked ? tr('Отменить реакцию') : tr('Не нравится');
+        this.element('now-context').textContent = this.player.radio.active ? tr('Радио SoundMess') : tr('Сейчас играет');
     }
 
     syncProgress(position, duration, currentTime, totalTime) {
@@ -173,7 +174,7 @@ export class NowPlaying {
         this.position.max = duration;
         this.position.value = position;
         this.position.disabled = !duration;
-        this.position.setAttribute('aria-valuetext', currentTime + ' из ' + totalTime);
+        this.position.setAttribute('aria-valuetext', currentTime + tr(' из ') + totalTime);
         this.element('now-current-time').textContent = currentTime;
         this.element('now-total-time').textContent = totalTime;
     }

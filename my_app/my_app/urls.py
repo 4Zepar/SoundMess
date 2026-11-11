@@ -3,12 +3,14 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path, re_path
 from django.views.static import serve
+from pc_store.forms import ConfirmationLoginForm
 
 from pc_store.views import accounts, artists, catalog, errors, library, moderation, playback, radio, social, wallet
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', catalog.track_list, name='home'),
+    path('catalog/external-search/', catalog.external_search, name='external_search'),
     path('radio/batch/', radio.batch, name='radio_batch'),
     path('radio/preferences/', radio.preferences, name='radio_preferences'),
     path('radio/track/<int:track_id>/dislike/', radio.dislike, name='radio_dislike'),
@@ -16,7 +18,15 @@ urlpatterns = [
     path('moderation/catalog/', moderation.catalog_sync, name='moderation_catalog'),
     path('releases/', catalog.release_list, name='release_list'),
     path('register/', accounts.register_view, name='register'),
-    path('login/', auth_views.LoginView.as_view(template_name='login.html'), name='login'),
+    path('account/confirm/<slug:token>/', accounts.confirm_account, name='account_confirm'),
+    path('account/resend/', accounts.resend_confirmation, name='account_resend'),
+    path('account/change/<str:purpose>/', accounts.change_account, name='account_change'),
+    path('profile/appearance/', accounts.appearance, name='appearance'),
+    path('profile/audio/', accounts.audio_settings, name='audio_settings'),
+    path('profile/audio/save/', accounts.save_equalizer, name='save_equalizer'),
+    path('language/', accounts.set_language, name='set_language'),
+    path('radio/', radio.radio_page, name='radio_page'),
+    path('login/', auth_views.LoginView.as_view(template_name='login.html', authentication_form=ConfirmationLoginForm), name='login'),
     path('logout/', accounts.logout_view, name='logout'),
     path('profile/', library.profile_view, name='profile'),
     path('profile/edit/', accounts.profile_edit, name='profile_edit'),

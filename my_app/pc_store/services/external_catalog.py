@@ -1,21 +1,23 @@
 import json
 import os
 import re
+import socket
+from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
+from http.client import HTTPSConnection
 from itertools import zip_longest
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPSHandler, Request, build_opener
 
 from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 
-from pc_store.constants import PublicationStatus
+from pc_store.constants import EXTERNAL_CATALOG_LIMIT, MIN_ARTIST_TRACKS, PublicationStatus
 from pc_store.models import Album, AlbumTrack, Artist, Track
 
 
-MIN_ARTIST_TRACKS = 3
 MIN_AUDIUS_FOLLOWERS = 25
 
 
@@ -23,13 +25,42 @@ class CatalogError(Exception):
     pass
 
 
-def get_json(url, params):
+class CatalogConnection(HTTPSConnection):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._create_connection = self.connect_socket
+
+    @staticmethod
+    def connect_socket(address, timeout, source_address):
+        # On Windows a stalled IPv6 route can exhaust the whole search budget before IPv4 is tried.
+        host, port = address
+        try:
+            endpoints = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)
+        except socket.gaierror:
+            endpoints = []
+        for _, _, _, _, endpoint in endpoints:
+            try:
+                connection = socket.create_connection(endpoint, min(timeout, 2), source_address)
+            except OSError:
+                continue
+            connection.settimeout(timeout)
+            return connection
+        return socket.create_connection(address, timeout, source_address)
+
+
+class CatalogHTTPSHandler(HTTPSHandler):
+    def https_open(self, request):
+        return self.do_open(CatalogConnection, request, context=self._context)
+
+
+def get_json(url, params, *, timeout=15):
     request = Request(
         f'{url}?{urlencode(params, doseq=True)}',
         headers={'User-Agent': 'SoundMess-Diploma/1.0', 'Accept': 'application/json'},
     )
     try:
-        with urlopen(request, timeout=15) as response:
+        opener = build_opener(CatalogHTTPSHandler()) if os.name == 'nt' else build_opener()
+        with opener.open(request, timeout=timeout) as response:
             data = json.load(response)
     except HTTPError as error:
         raise CatalogError(f'Провайдер ответил HTTP {error.code}.') from error
@@ -119,8 +150,8 @@ class Audius:
     site = 'https://audius.co'
     app = {'app_name': 'SoundMessDiploma'}
 
-    def rows(self, path, **params):
-        rows = get_json(f'{self.base}/{path}', {**self.app, **params}).get('data')
+    def rows(self, path, *, timeout=15, **params):
+        rows = get_json(f'{self.base}/{path}', {**self.app, **params}, timeout=timeout).get('data')
         if not isinstance(rows, list):
             raise CatalogError('Audius не вернул список треков.')
         return rows
@@ -143,6 +174,66 @@ class Audius:
 
     def lookup(self, ids):
         return [self.parse(row) for row in self.rows('tracks', id=ids)]
+
+    def search(self, query):
+        def matches(value):
+            return query.casefold() in str(value or '').casefold()
+
+        results = self.search_rows([
+            ('tracks/search', {'query': query, 'limit': 12}),
+            ('users/search', {'query': query, 'limit': 10}),
+            ('playlists/search', {'query': query, 'limit': 20, 'is_album': 'true'}),
+        ])
+        tracks = [
+            row for row in results[0] if any(matches(value) for value in (
+                row.get('title'), (row.get('user') or {}).get('name'),
+                (row.get('album_backlink') or {}).get('playlist_name'),
+            ))
+        ]
+        artists = [artist for artist in results[1] if matches(artist.get('name')) or matches(artist.get('handle'))]
+        albums = [
+            album for album in results[2] if album.get('is_album') and matches(album.get('playlist_name'))
+        ][:1]
+        users = {}
+        for artist in [*artists, *((row.get('user') or {}) for row in albums + tracks)]:
+            key = str(artist.get('id') or '')
+            if (re.fullmatch('[A-Za-z0-9]+', key) and number(artist.get('track_count')) >= MIN_ARTIST_TRACKS
+                    and number(artist.get('follower_count')) >= MIN_AUDIUS_FOLLOWERS):
+                users.setdefault(key, artist)
+        owners = sorted(users, key=lambda key: (
+            matches(users[key].get('name')), number(users[key].get('follower_count')),
+        ), reverse=True)[:3]
+        followup = [(f'users/{key}/tracks', {'limit': 14}) for key in owners]
+        for album in albums:
+            key = str(album.get('id') or '')
+            if re.fullmatch('[A-Za-z0-9]+', key):
+                followup.append((f'playlists/{key}/tracks', {'limit': 14}))
+        for group in self.search_rows(followup, tolerate_errors=True):
+            tracks.extend(group)
+        return [self.parse(row) for row in tracks]
+
+    def search_rows(self, requests, *, tolerate_errors=False):
+        if not requests:
+            return []
+        executor = ThreadPoolExecutor(max_workers=4)
+        try:
+            futures = [executor.submit(self.rows, path, timeout=5, **params) for path, params in requests]
+            completed, _ = wait(futures, timeout=6)
+            rows = []
+            failures = []
+            for future in futures:
+                try:
+                    if future not in completed:
+                        raise CatalogError('Поиск Audius превысил время ожидания.')
+                    rows.append(future.result())
+                except CatalogError as error:
+                    failures.append(error)
+                    rows.append([])
+        finally:
+            executor.shutdown(wait=False, cancel_futures=True)
+        if not tolerate_errors and len(failures) == len(requests):
+            raise failures[0]
+        return rows
 
     def url(self, path):
         return https(self.site + path) if isinstance(path, str) and path.startswith('/') else ''
@@ -261,7 +352,7 @@ PROVIDERS = {'audius': Audius, 'jamendo': Jamendo}
 
 
 @transaction.atomic
-def save_track(provider, item):
+def save_track(provider, item, *, catalog_at=None):
     now = timezone.now()
     identity = {
         'external_name': item.artist_name, 'bio': item.bio,
@@ -281,6 +372,8 @@ def save_track(provider, item):
         'genre': item.genre, 'mood': item.mood, 'tempo': item.tempo, 'tags': item.tags,
         'release_type': release_type, 'release_year': item.release_year, 'is_explicit': item.explicit,
     }
+    if catalog_at is not None:
+        metadata['source_catalog_at'] = catalog_at
     track, created = Track.objects.update_or_create(
         source_provider=provider, source_id=item.id, defaults=metadata,
         create_defaults={**metadata, 'moderation_status': PublicationStatus.APPROVED, 'published_at': now},
@@ -304,3 +397,32 @@ def save_track(provider, item):
     else:
         existing.delete()
     return created
+
+
+def select_batch(items, limit, established):
+    by_artist = {}
+    for item in items:
+        if item.usable and item.artist_listed:
+            by_artist.setdefault(item.artist_id, {}).setdefault(item.id, item)
+    selected = []
+    extras = []
+    for artist_id, candidates in by_artist.items():
+        minimum = 1 if artist_id in established else MIN_ARTIST_TRACKS
+        if len(candidates) < minimum or len(selected) + minimum > limit:
+            continue
+        tracks = list(candidates.values())
+        selected.extend(tracks[:minimum])
+        extras.extend(tracks[minimum:])
+    return (selected + extras)[:limit]
+
+
+@transaction.atomic
+def import_batch(provider, items):
+    imported = 0
+    now = timezone.now()
+    for item in items:
+        imported += save_track(provider, item, catalog_at=now)
+    active = Track.objects.filter(source_catalog_at__isnull=False).exclude(source_provider='')
+    overflow = list(active.order_by('-source_catalog_at', '-pk').values_list('pk', flat=True)[EXTERNAL_CATALOG_LIMIT:])
+    Track.objects.filter(pk__in=overflow).update(source_catalog_at=None)
+    return imported

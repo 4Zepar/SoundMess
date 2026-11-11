@@ -1,3 +1,4 @@
+from django.utils.translation import gettext_lazy as translate_ui
 from django.core.exceptions import ValidationError
 from django.db import connection, transaction
 from django.db.models import F
@@ -24,7 +25,7 @@ def _change_balance(wallet, amount_cents):
     if amount_cents < 0:
         query = query.filter(balance_cents__gte=-amount_cents)
     if not query.update(balance_cents=F('balance_cents') + amount_cents, updated_at=timezone.now()):
-        raise ValidationError('Недостаточно средств на балансе.')
+        raise ValidationError(translate_ui('Недостаточно средств на балансе.'))
     wallet.refresh_from_db()
 
 
@@ -63,7 +64,7 @@ def adjust_balance(*, user, amount_cents, operation_key, description):
 @transaction.atomic
 def donate(*, donor, artist, amount_cents, operation_key):
     if donor.pk == artist.user_id:
-        raise ValidationError('Нельзя поддержать самого себя.')
+        raise ValidationError(translate_ui('Нельзя поддержать самого себя.'))
     if amount_cents <= 0 or artist.moderation_status != 'approved' or not artist.user_id or not artist.user.is_active:
         raise ValidationError('Операция недоступна.')
     _validate_key(operation_key, 64)

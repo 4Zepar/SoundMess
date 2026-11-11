@@ -1,17 +1,18 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
 {% block surface_class %}{% endblock %}
 
 {% block title %}
-Регистрация
+{% translate "Регистрация" %}
 {% endblock %}
 
 {% block content %}
 <section class="surface-section service-panel auth-page" aria-labelledby="register-title" data-page-dialog="{% url 'home' %}">
     <div class="page-head">
         <div>
-            <h1 id="register-title">Создать аккаунт</h1>
-            <p>Сохраняй треки, следи за артистами или делись своей музыкой.</p>
+            <h1 id="register-title">{% translate "Создать аккаунт" %}</h1>
+            <p>{% translate "Сохраняй треки, следи за артистами или делись своей музыкой." %}</p>
         </div>
     </div>
     <div class="panel">
@@ -25,9 +26,9 @@
 
             {% endfor %}
 
-            <div class="button-row"><button class="btn" type="submit">Зарегистрироваться</button></div>
+            <div class="button-row"><button class="btn" type="submit">{% translate "Зарегистрироваться" %}</button></div>
         </form>
     </div>
-    <p class="form-footer">Уже с нами? <a href="{% url 'login' %}">Войти</a></p>
+    <p class="form-footer">{% translate "Уже с нами?" %} <a href="{% url 'login' %}">{% translate "Войти" %}</a></p>
 </section>
 {% endblock %}

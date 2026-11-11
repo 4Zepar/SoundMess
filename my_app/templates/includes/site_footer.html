@@ -1,16 +1,30 @@
+{% load i18n %}
 <footer class="site-footer">
     <div class="site-footer-brand">
         <a class="brand" href="{% url 'home' %}"><span>Sound<span class="brand-accent">Mess</span></span></a>
-        <span>Независимая музыка и персональное радио</span>
+        <span>{% translate 'Независимая музыка и персональное радио' %}</span>
+        <span>© {% now "Y" %} {% translate 'Лукерчик Даниил Сергеевич' %} · {% translate 'Дипломный проект' %}</span>
     </div>
-    <nav aria-label="Ссылки внизу страницы">
-        <a href="{% url 'home' %}#catalog-search">Треки</a>
-        <a href="{% url 'artist_list' %}">Артисты</a>
-        <a href="{% url 'release_list' %}">Релизы</a>
+    <nav aria-label="{% translate 'Ссылки внизу страницы' %}">
+        <a href="{% url 'home' %}#catalog-search">{% translate "Треки" %}</a>
+        <a href="{% url 'artist_list' %}">{% translate "Артисты" %}</a>
+        <a href="{% url 'release_list' %}">{% translate "Релизы" %}</a>
+        <a href="{% url 'radio_page' %}">{% translate 'Радио' %}</a>
         {% if user.is_authenticated %}
-        <a href="{% url 'profile' %}">Медиатека</a>
+        <a href="{% url 'profile' %}">{% translate "Медиатека" %}</a>
         {% else %}
-        <a href="{% url 'login' %}">Войти</a>
+        <a href="{% url 'login' %}">{% translate "Войти" %}</a>
         {% endif %}
     </nav>
+    <form class="footer-language" method="post" action="{% url 'set_language' %}" data-native>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <label><span class="sr-only">{% translate 'Язык интерфейса' %}</span>
+            <select name="language">
+                <option value="ru"{% if request.LANGUAGE_CODE == 'ru' %} selected{% endif %}>Русский</option>
+                <option value="en"{% if request.LANGUAGE_CODE == 'en' %} selected{% endif %}>English</option>
+            </select>
+        </label>
+        <button class="btn btn-ghost" type="submit">{% translate 'Применить' %}</button>
+    </form>
 </footer>

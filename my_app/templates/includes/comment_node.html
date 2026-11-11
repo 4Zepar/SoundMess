@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load music %}
 <article class="comment-node" data-comment-id="{{ node.comment.id }}" data-depth="{{ depth }}">
     <div class="avatar">
@@ -20,11 +21,11 @@
         </div>
         <p>{{ node.comment.text }}</p>
         {% if user.is_authenticated and depth < 3 %}
-        <button class="reply-button" type="button" data-reply="{{ node.comment.id }}">Ответить</button>
+        <button class="reply-button" type="button" data-reply="{{ node.comment.id }}">{% translate "Ответить" %}</button>
         <form class="reply-form" data-comment-form data-track-id="{{ track.id }}" data-parent-id="{{ node.comment.id }}"
             data-url="{% url 'add_comment' track.id %}" hidden><label class="sr-only"
-                for="reply-{{ node.comment.id }}">Ответ</label><input id="reply-{{ node.comment.id }}" name="text"
-                maxlength="1000" placeholder="Твой ответ" required><button class="btn btn-secondary">Ответить</button>
+                for="reply-{{ node.comment.id }}">{% translate "Ответ" %}</label><input id="reply-{{ node.comment.id }}" name="text"
+                maxlength="1000" placeholder="{% translate 'Твой ответ' %}" required><button class="btn btn-secondary">{% translate "Ответить" %}</button>
         </form>
         {% endif %}
         <div class="comment-replies">

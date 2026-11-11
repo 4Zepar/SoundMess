@@ -1,7 +1,8 @@
+{% load i18n %}
 <a class="history-row" href="{{ entry.track.get_absolute_url }}">
     <span>
         <strong>{{ entry.track.title }}</strong>
-        <small>{{ entry.track.artist.name }}{% if not entry.track.audio_url %} · Недоступен{% endif %}</small>
+        <small>{{ entry.track.artist.name }}{% if not entry.track.audio_url %} {% translate "· Недоступен" %}{% endif %}</small>
     </span>
     <time datetime="{{ entry.timestamp|date:'c' }}">{{ entry.timestamp|date:'d.m.Y H:i' }}</time>
 </a>

@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 import { confirmAction, toast } from './http.js';
 import { PageDialog } from './page-dialog.js';
 
@@ -77,6 +78,10 @@ export class Navigation {
                 location.assign(response.url || url);
                 return;
             }
+            if (document.documentElement.lang !== next.documentElement.lang) {
+                location.assign(response.url || url);
+                return;
+            }
             const formPage = shell.querySelector('[data-page-dialog]');
             if (formPage) {
                 await this.pageDialog.closing;
@@ -106,6 +111,7 @@ export class Navigation {
                 else history.pushState({ scroll }, '', target);
             }
             document.getElementById('app-shell').replaceWith(shell);
+            document.documentElement.dataset.accent = next.documentElement.dataset.accent;
             document.title = next.title;
             const csrf = next.querySelector('meta[name="csrf-token"]');
             if (csrf) document.querySelector('meta[name="csrf-token"]').content = csrf.content;
@@ -128,7 +134,7 @@ export class Navigation {
                 (document.querySelector('[aria-invalid="true"]') || document.getElementById('main-content')).focus({ preventScroll: true });
             }
         } catch (error) {
-            if (error.name !== 'AbortError') toast('Не удалось загрузить страницу. Проверьте соединение и повторите.', true);
+            if (error.name !== 'AbortError') toast(tr('Не удалось загрузить страницу. Проверьте соединение и повторите.'), true);
         } finally {
             if (this.controller === controller) document.documentElement.classList.remove('is-navigating');
         }
@@ -169,14 +175,14 @@ export class Navigation {
 
     async onSubmit(event) {
         const form = event.target;
-        if (!(form instanceof HTMLFormElement) || form.matches('[data-comment-form], [data-native], [data-radio-preferences]')) return;
+        if (!(form instanceof HTMLFormElement) || form.matches('[data-comment-form], [data-native], [data-radio-preferences], [data-equalizer-form]')) return;
         event.preventDefault();
         if (form.dataset.submitting === 'true') return;
         form.dataset.submitting = 'true';
         const decision = event.submitter?.value;
         const review = form.hasAttribute('data-review-form') && ['hidden', 'rejected'].includes(decision);
         const confirmation = form.dataset.confirm || (review && (
-            decision === 'hidden' ? 'Скрыть публикацию из каталога?' : 'Отклонить материал?'
+            decision === 'hidden' ? tr('Скрыть публикацию из каталога?') : tr('Отклонить материал?')
         ));
         if (confirmation && !await confirmAction(confirmation)) {
             delete form.dataset.submitting;
@@ -200,12 +206,12 @@ export class Navigation {
             const label = progress.querySelector('[role="status"]');
             progress.hidden = false;
             bar.removeAttribute('value');
-            label.textContent = 'Загружаем файлы…';
+            label.textContent = tr('Загружаем файлы…');
             upload = event => {
                 if (!event.lengthComputable) return;
                 const percent = Math.round(event.loaded / event.total * 100);
                 bar.value = percent;
-                label.textContent = percent === 100 ? 'Проверяем файлы…' : 'Загрузка · ' + percent + '%';
+                label.textContent = percent === 100 ? tr('Проверяем файлы…') : tr('Загрузка · ') + percent + '%';
             };
         }
         await this.navigate(target.href, {

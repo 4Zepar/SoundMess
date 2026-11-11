@@ -1,3 +1,5 @@
+from django.utils.translation import gettext_lazy as translate_ui
+from django.utils.translation import gettext_lazy as translate_ui
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
@@ -34,7 +36,7 @@ def dashboard(request):
 @require_POST
 def delete_action(request, action_id):
     get_object_or_404(ModerationAction, pk=action_id).delete()
-    messages.success(request, 'Запись удалена из истории модерации.')
+    messages.success(request, translate_ui('Запись удалена из истории модерации.'))
     return redirect('moderation_dashboard')
 
 
@@ -58,14 +60,14 @@ def review_application(request, artist_id):
     artist = get_object_or_404(Artist, pk=artist_id, user__isnull=False)
     form = ReviewForm(request.POST)
     if not form.is_valid() or form.cleaned_data['decision'] not in {'approved', 'rejected'}:
-        messages.error(request, 'Выберите решение и укажите причину отклонения.')
+        messages.error(request, translate_ui('Выберите решение и укажите причину отклонения.'))
         return redirect('moderation_applications')
     if artist.user_id == request.user.pk:
         raise PermissionDenied
     with transaction.atomic():
         artist = Artist.objects.select_for_update().get(pk=artist.pk)
         if artist.moderation_status != 'pending':
-            messages.error(request, 'Эта заявка уже рассмотрена.')
+            messages.error(request, translate_ui('Эта заявка уже рассмотрена.'))
             return redirect('moderation_applications')
         artist.moderation_status = form.cleaned_data['decision']
         artist.moderation_note = form.cleaned_data['note']
@@ -81,7 +83,7 @@ def review_application(request, artist_id):
             action=artist.moderation_status,
             note=artist.moderation_note
         )
-    messages.success(request, 'Решение по заявке сохранено.')
+    messages.success(request, translate_ui('Решение по заявке сохранено.'))
     return redirect('moderation_applications')
 
 
@@ -128,11 +130,11 @@ def review_material(request, kind, object_id):
                 decision=form.cleaned_data['decision'],
                 note=form.cleaned_data['note']
             )
-            messages.success(request, 'Решение сохранено.')
+            messages.success(request, translate_ui('Решение сохранено.'))
         except ValidationError as error:
             messages.error(request, ' '.join(error.messages))
     else:
-        messages.error(request, 'Укажите корректное решение и причину.')
+        messages.error(request, translate_ui('Укажите корректное решение и причину.'))
     if kind == 'track' and request.POST.get('return_to') == 'track':
         return redirect(item)
     return redirect('moderation_tracks' if kind == 'track' else 'moderation_albums')
@@ -226,7 +228,7 @@ def comment_visibility(request, comment_id):
             target_id=comment.pk,
             action='hidden' if hidden else 'restored'
         )
-    messages.success(request, 'Видимость комментария изменена.')
+    messages.success(request, translate_ui('Видимость комментария изменена.'))
     destination = reverse('moderation_track_comments', args=[comment.track_id])
     if request.GET:
         destination += '?' + request.GET.urlencode()
@@ -249,7 +251,7 @@ def delete_comment(request, comment_id):
             actor=request.user, target_type='comment', target_id=comment_id, action='deleted',
             note=f'Автор: {author}. Трек: {track_title}. Удалено комментариев вместе с ответами: {count}.',
         )
-    messages.success(request, 'Комментарий и ответы удалены.' if count > 1 else 'Комментарий удалён.')
+    messages.success(request, translate_ui('Комментарий и ответы удалены.') if count > 1 else translate_ui('Комментарий удалён.'))
     destination = reverse('moderation_track_comments', args=[track_id])
     if request.GET:
         destination += '?' + request.GET.urlencode()
@@ -312,11 +314,11 @@ def adjust_user_balance(request, user_id):
                     action='balance_adjustment',
                     defaults={'note': form.cleaned_data['note']}
                 )
-            messages.success(request, 'Баланс изменён.')
+            messages.success(request, translate_ui('Баланс изменён.'))
         except ValidationError as error:
             messages.error(request, ' '.join(error.messages))
     else:
-        messages.error(request, 'Проверьте сумму и причину изменения.')
+        messages.error(request, translate_ui('Проверьте сумму и причину изменения.'))
     return redirect('moderation_user_detail', user_id=account.pk)
 
 
@@ -332,7 +334,7 @@ def update_user(request, user_id):
         if action == 'active' and request.POST.get('active') in {'true', 'false'}:
             account.is_active = request.POST['active'] == 'true'
             account.save(update_fields=['is_active'])
-            note = 'Аккаунт активирован' if account.is_active else 'Аккаунт заблокирован'
+            note = translate_ui('Аккаунт активирован') if account.is_active else translate_ui('Аккаунт заблокирован')
         elif action == 'role' and request.POST.get('role') in {'member', 'administrator'}:
             role = request.POST['role']
             administrators = Group.objects.get(name='Администраторы')
@@ -342,7 +344,7 @@ def update_user(request, user_id):
                 account.groups.remove(administrators)
             account.is_staff = role == 'administrator'
             account.save(update_fields=['is_staff'])
-            labels = {'member': 'Пользователь', 'administrator': 'Администратор'}
+            labels = {'member': translate_ui('Пользователь'), 'administrator': translate_ui('Администратор')}
             note = f'Уровень доступа сохранён: {labels[role]}.'
         elif action == 'rename':
             previous = account.username
@@ -358,7 +360,7 @@ def update_user(request, user_id):
             account.delete()
             action = 'deleted'
         else:
-            messages.error(request, 'Некорректное действие.')
+            messages.error(request, translate_ui('Некорректное действие.'))
             return redirect('moderation_user_detail', user_id=user_id)
         ModerationAction.objects.create(
             actor=request.user,

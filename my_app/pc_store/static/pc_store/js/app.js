@@ -15,3 +15,13 @@ const navigation = new Navigation({
 });
 actions = new Actions(player, navigation);
 actions.mount();
+
+function stopPinch(event) {
+    if (matchMedia('(pointer: coarse)').matches && (event.type.startsWith('gesture') || event.touches.length > 1)) {
+        event.preventDefault();
+    }
+}
+
+for (const event of ['touchmove', 'gesturestart', 'gesturechange']) {
+    document.addEventListener(event, stopPinch, { passive: false });
+}

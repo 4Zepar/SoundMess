@@ -6,6 +6,7 @@ __pycache__/
 *.sqlite3-*
 my_app/media/
 my_app/staticfiles/
+my_app/mail-outbox/
 .coverage
 htmlcov/
 .pytest_cache/

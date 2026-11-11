@@ -1,23 +1,24 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
 {% block surface_class %}{% endblock %}
 
 {% block title %}
-Заявка артиста
+{% translate "Заявка артиста" %}
 {% endblock %}
 
 {% block content %}
 <section class="surface-section service-panel form-page" data-page-dialog="{% url 'profile' %}">
     <div class="page-head">
         <div>
-            <h1>Стать артистом</h1>
-            <p>После одобрения заявки ты сможешь загружать треки и создавать релизы.</p>
+            <h1>{% translate "Стать артистом" %}</h1>
+            <p>{% translate "После одобрения заявки ты сможешь загружать треки и создавать релизы." %}</p>
         </div>
     </div>
     {% if application %}
     <div class="panel">
         <div class="review-head">
-            <h2>Твоя заявка</h2>
+            <h2>{% translate "Твоя заявка" %}</h2>
             {% include 'includes/status.html' with item=application %}
 
         </div>
@@ -27,13 +28,11 @@
         {% endif %}
 
         {% if application.moderation_status == 'approved' %}
-        <p class="muted">Всё готово. Можно публиковать
-            свою музыку.</p>
-        <div class="button-row"><a class="btn" href="{% url 'artist_dashboard' %}">Открыть кабинет</a></div>
+        <p class="muted">{% translate "Всё готово. Можно публиковать свою музыку." %}</p>
+        <div class="button-row"><a class="btn" href="{% url 'artist_dashboard' %}">{% translate "Открыть кабинет" %}</a></div>
 
         {% elif application.moderation_status == 'pending' %}
-        <p class="muted">Администратор проверяет заявку. Решение
-            появится здесь.</p>
+        <p class="muted">{% translate "Администратор проверяет заявку. Решение появится здесь." %}</p>
         {% endif %}
 
     </div>
@@ -53,10 +52,9 @@
 
             <div class="button-row"><button class="btn">
                     {% if application.moderation_status == 'pending' %}
-                    Дополнить
-                    заявку
+                    {% translate "Дополнить заявку" %}
                     {% else %}
-                    Отправить заявку
+                    {% translate "Отправить заявку" %}
                     {% endif %}
                 </button></div>
         </form>

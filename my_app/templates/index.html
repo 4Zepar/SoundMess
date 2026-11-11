@@ -1,52 +1,54 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% block surface_class %}{% endblock %}
 
 {% block title %}
-Открыть музыку
+{% translate "Открыть музыку" %}
 {% endblock %}
 
 {% block content %}
 
-{% if not search %}
-{% include 'includes/radio_hero.html' %}
-{% endif %}
 <section id="catalog-search" class="surface-section catalog-intro" aria-labelledby="catalog-title">
 <div class="page-head">
     <div>
-        {% if search %}<h1 id="catalog-title">Поиск музыки</h1>{% else %}<h2 id="catalog-title">Поиск музыки</h2>{% endif %}
-        <p>Найди трек, артиста или релиз в каталоге SoundMess.</p>
+        {% if search %}<h1 id="catalog-title">{% translate "Поиск музыки" %}</h1>{% else %}<h2 id="catalog-title">{% translate "Поиск музыки" %}</h2>{% endif %}
+        <p>{% translate "Найди трек, артиста или релиз в каталоге SoundMess." %}</p>
     </div>
     {% if current_artist.moderation_status == 'approved' %}
     <a class="btn btn-secondary" href="{% url 'upload_track' %}">
         {% include 'includes/icon.html' with name='upload' small=True %}
-        Загрузить
-        трек</a>
+        {% translate "Загрузить трек" %}</a>
     {% endif %}
 
 </div>
-<nav class="tabs" aria-label="Каталог"><a class="tab is-active" href="{% url 'home' %}" aria-current="page">Треки <span
+<nav class="tabs" aria-label="Каталог"><a class="tab is-active" href="{% url 'home' %}" aria-current="page">{% translate "Треки" %} <span
             class="tab-count">{{ page_obj.paginator.count }}</span></a><a class="tab"
-        href="{% url 'release_list' %}">Релизы</a><a class="tab" href="{% url 'artist_list' %}">Артисты</a></nav>
+        href="{% url 'release_list' %}">{% translate "Релизы" %}</a><a class="tab" href="{% url 'artist_list' %}">{% translate "Артисты" %}</a></nav>
 
 {% include 'includes/filters.html' %}
+{% if search and search|length >= 3 %}
+<p class="external-search-status muted" role="status" data-external-search="{{ search }}"
+    data-url="{% url 'external_search' %}" data-loading="{% translate 'Ищем в каталоге Audius…' %}"
+    data-unavailable="{% translate 'Audius пока недоступен. Показаны результаты SoundMess.' %}"></p>
+{% endif %}
 </section>
 
 <section class="surface-section surface-results" aria-labelledby="tracks-title">
 <div class="section-head">
-    <h2 id="tracks-title">Все треки</h2>
+    <h2 id="tracks-title">{% translate "Все треки" %}</h2>
 </div>
 
 {% if matching_artists or matching_albums %}
 <div class="catalog-matches">
     {% if matching_artists %}
-    <section aria-label="Найденные артисты">
-        <h3>Артисты</h3>
+    <section aria-label="{% translate 'Найденные артисты' %}">
+        <h3>{% translate "Артисты" %}</h3>
         <ul>{% for artist in matching_artists %}<li><a href="{{ artist.get_absolute_url }}">{{ artist.name }}</a></li>{% endfor %}</ul>
     </section>
     {% endif %}
     {% if matching_albums %}
-    <section aria-label="Найденные релизы">
-        <h3>Релизы</h3>
+    <section aria-label="{% translate 'Найденные релизы' %}">
+        <h3>{% translate "Релизы" %}</h3>
         <ul>{% for album in matching_albums %}<li><a href="{{ album.get_absolute_url }}">{{ album.title }}</a></li>{% endfor %}</ul>
     </section>
     {% endif %}
@@ -64,9 +66,9 @@
 {% else %}
 <div class="empty-state">
     {% include 'includes/icon.html' with name='search' %}
-    <h2>Треки не найдены</h2>
-    <p>Попробуйте изменить фильтры или вернитесь позже за новыми треками.</p><a class="btn btn-secondary"
-        href="{% url 'home' %}">Сбросить фильтры</a>
+    <h2>{% translate "Треки не найдены" %}</h2>
+    <p>{% translate "Попробуйте изменить фильтры или вернитесь позже за новыми треками." %}</p><a class="btn btn-secondary"
+        href="{% url 'home' %}">{% translate "Сбросить фильтры" %}</a>
 </div>
 {% endif %}
 

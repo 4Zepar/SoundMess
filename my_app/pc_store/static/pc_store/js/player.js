@@ -1,7 +1,9 @@
+import { tr } from './i18n.js';
 import { api, toast } from './http.js';
 import { PlaybackSession } from './session.js';
 import { Radio } from './radio.js';
 import { NowPlaying } from './now-playing.js';
+import { Equalizer } from './equalizer.js';
 
 const STORAGE_KEY = 'soundmess.player.v2';
 
@@ -21,7 +23,11 @@ export function trackData(row) {
 
 export class Player {
     constructor() {
-        this.audio = document.getElementById('main-player');
+        this.directAudio = document.getElementById('main-player');
+        this.processedAudio = document.getElementById('equalized-player');
+        this.audio = this.directAudio;
+        this.equalizer = new Equalizer(this.processedAudio);
+        this.equalizer.configure(JSON.parse(document.getElementById('equalizer-settings').textContent));
         this.current = null;
         this.queue = [];
         this.playOrder = [];
@@ -67,8 +73,21 @@ export class Player {
         document.getElementById('player-mute').addEventListener('click', () => {
             this.audio.muted = !this.audio.muted;
         });
-        this.audio.addEventListener('timeupdate', () => this.updateProgress());
-        this.audio.addEventListener('loadedmetadata', () => {
+        this.bindAudio(this.directAudio, volume);
+        this.bindAudio(this.processedAudio, volume);
+        document.getElementById('player-cover').addEventListener('error', event => {
+            event.target.hidden = true;
+            document.getElementById('player-cover-placeholder').hidden = false;
+        });
+        window.addEventListener('pagehide', () => this.save());
+    }
+
+    bindAudio(audio, volume) {
+        const listen = (event, action) => audio.addEventListener(event, () => {
+            if (this.audio === audio) action();
+        });
+        listen('timeupdate', () => this.updateProgress());
+        listen('loadedmetadata', () => {
             if (this.pendingSeek !== null) {
                 this.audio.currentTime = Math.min(this.pendingSeek, this.audio.duration || 0);
                 this.pendingSeek = null;
@@ -76,7 +95,7 @@ export class Player {
             this.updateProgress();
         });
         for (const event of ['play', 'pause', 'seeking', 'seeked', 'waiting', 'playing']) {
-            this.audio.addEventListener(event, () => {
+            listen(event, () => {
                 this.session?.observe(this.audio.currentTime, {
                     now: performance.now(),
                     playing: !this.audio.paused && event !== 'waiting',
@@ -85,29 +104,64 @@ export class Player {
                 this.sync();
             });
         }
-        this.audio.addEventListener('ended', () => this.onEnded());
-        this.audio.addEventListener('playing', () => { this.radio.failureStreak = 0; });
-        this.audio.addEventListener('volumechange', () => {
+        listen('ended', () => this.onEnded());
+        listen('playing', () => { this.radio.failureStreak = 0; });
+        listen('volumechange', () => {
             const muted = this.audio.muted || !this.audio.volume;
             const button = document.getElementById('player-mute');
             button.querySelector('use').setAttribute('href', muted ? '#icon-muted' : '#icon-volume');
-            button.setAttribute('aria-label', muted ? 'Включить звук' : 'Выключить звук');
+            button.setAttribute('aria-label', muted ? tr('Включить звук') : tr('Выключить звук'));
             volume.value = this.audio.volume;
             this.now.sync();
             this.save();
         });
-        this.audio.addEventListener('error', () => {
+        listen('error', () => {
             if (this.current) {
+                if (audio === this.processedAudio) {
+                    const position = this.pendingSeek ?? audio.currentTime;
+                    this.equalizerBypass = this.current.id;
+                    this.useOutput(this.directAudio, position);
+                    this.play();
+                    return;
+                }
                 this.pause();
-                toast('Аудио недоступно.', true);
+                toast(tr('Аудио недоступно.'), true);
                 this.radio.failedTrack(this.current.id);
             }
         });
-        document.getElementById('player-cover').addEventListener('error', event => {
-            event.target.hidden = true;
-            document.getElementById('player-cover-placeholder').hidden = false;
-        });
-        window.addEventListener('pagehide', () => this.save());
+    }
+
+    audioOutput() {
+        if (this.equalizerBypass !== this.current.id && this.equalizer.prepare()) return this.processedAudio;
+        return this.directAudio;
+    }
+
+    useOutput(output, position) {
+        if (output !== this.audio) {
+            const previous = this.audio;
+            this.audio = output;
+            output.volume = previous.volume;
+            output.muted = previous.muted;
+            previous.pause();
+            previous.removeAttribute('src');
+            previous.removeAttribute('data-track-id');
+            previous.load();
+        }
+        this.pendingSeek = position > 0 ? position : null;
+        output.src = this.current.url;
+        output.dataset.trackId = this.current.id;
+        if (this.session) this.session.anchor = null;
+    }
+
+    setEqualizer(settings) {
+        const changed = this.equalizer.settings.enabled !== Boolean(settings.enabled);
+        this.equalizer.configure(settings);
+        if (changed && this.current) {
+            if (!this.audio.paused) this.play();
+            else if (!settings.enabled && this.audio !== this.directAudio) {
+                this.useOutput(this.directAudio, this.pendingSeek ?? this.audio.currentTime);
+            }
+        }
     }
 
     restore() {
@@ -178,9 +232,8 @@ export class Player {
         this.radio.remember(this.current);
         this.ended = false;
         this.newSession();
-        this.pendingSeek = position;
-        this.audio.src = metadata.url;
-        this.audio.dataset.trackId = metadata.id;
+        this.equalizerBypass = null;
+        this.useOutput(this.audioOutput(), position);
         this.renderMetadata();
         this.updateProgress();
         this.play();
@@ -192,6 +245,8 @@ export class Player {
 
     play() {
         if (!this.current) return;
+        const output = this.audioOutput();
+        if (output !== this.audio) this.useOutput(output, this.pendingSeek ?? this.audio.currentTime);
         document.querySelectorAll('[data-audio-preview]').forEach(audio => audio.pause());
         if (this.ended) {
             this.audio.currentTime = 0;
@@ -200,7 +255,7 @@ export class Player {
         }
         this.audio.play().catch(error => {
             if (error.name === 'NotAllowedError') {
-                const message = 'Нажми «Воспроизвести» в плеере, чтобы включить музыку.';
+                const message = tr('Нажми «Воспроизвести» в плеере, чтобы включить музыку.');
                 if (this.radio.active) this.radio.message = message;
                 toast(message, true);
             }
@@ -255,7 +310,7 @@ export class Player {
 
     syncRepeat() {
         const button = document.getElementById('player-repeat');
-        const label = this.repeat ? 'Отключить повтор трека' : 'Повторять текущий трек';
+        const label = this.repeat ? tr('Отключить повтор трека') : tr('Повторять текущий трек');
         button.classList.toggle('is-active', this.repeat);
         button.setAttribute('aria-pressed', String(this.repeat));
         button.setAttribute('aria-label', label);
@@ -311,22 +366,22 @@ export class Player {
     renderQueue() {
         const track = this.current;
         const label = document.getElementById('queue-now');
-        label.textContent = track ? track.title + ' · ' + track.artist : 'Выбери трек, чтобы начать';
+        label.textContent = track ? track.title + ' · ' + track.artist : tr('Выбери трек, чтобы начать');
         if (track) label.href = track.detail;
         else label.removeAttribute('href');
-        document.getElementById('queue-reason').textContent = this.radio.active ? track?.reason || 'Радио SoundMess' : '';
+        document.getElementById('queue-reason').textContent = this.radio.active ? track?.reason || tr('Радио SoundMess') : '';
         document.getElementById('queue-status').textContent = this.radio.message;
         const like = document.getElementById('queue-like');
         like.disabled = !track?.countable;
         like.dataset.likeId = track?.id || '';
         like.dataset.liked = String(Boolean(track?.liked));
         like.setAttribute('aria-pressed', like.dataset.liked);
-        like.textContent = track?.liked ? 'В любимом' : 'В любимое';
-        like.setAttribute('aria-label', track?.liked ? 'Убрать из любимого' : 'Добавить в любимое');
+        like.textContent = track?.liked ? tr('В любимом') : tr('В любимое');
+        like.setAttribute('aria-label', track?.liked ? tr('Убрать из любимого') : tr('Добавить в любимое'));
         const dislike = document.getElementById('radio-dislike');
-        dislike.hidden = !this.radio.active || !track?.countable;
+        dislike.hidden = !track?.countable;
         dislike.setAttribute('aria-pressed', String(Boolean(track?.disliked)));
-        dislike.textContent = track?.disliked ? 'Отменить реакцию' : 'Не нравится';
+        dislike.textContent = track?.disliked ? tr('Отменить реакцию') : tr('Не нравится');
         const after = this.playOrder.findIndex(item => item.id === track?.id) + 1;
         const automatic = this.radio.active ? this.radio.upcoming : this.playOrder.slice(after);
         const manualIds = new Set(this.manual.map(item => item.id));
@@ -341,7 +396,7 @@ export class Player {
             link.href = item.detail;
             link.textContent = item.title + ' · ' + item.artist;
             row.append(link);
-            const reason = manualIds.has(item.id) ? 'Добавлен вручную' : item.reason;
+            const reason = manualIds.has(item.id) ? tr('Добавлен вручную') : item.reason;
             if (reason) {
                 const caption = document.createElement('small');
                 caption.className = 'muted';
@@ -402,7 +457,7 @@ export class Player {
         button.dataset.liked = String(liked);
         button.classList.toggle('is-liked', liked);
         button.setAttribute('aria-pressed', String(liked));
-        button.setAttribute('aria-label', liked ? 'Убрать из любимого' : 'Добавить в любимое');
+        button.setAttribute('aria-label', liked ? tr('Убрать из любимого') : tr('Добавить в любимое'));
         this.now.sync();
         this.save();
     }
@@ -411,7 +466,7 @@ export class Player {
         const playing = !this.audio.paused && !this.audio.ended;
         const button = document.getElementById('player-toggle');
         button.disabled = !this.current;
-        button.setAttribute('aria-label', playing ? 'Пауза' : 'Воспроизвести');
+        button.setAttribute('aria-label', playing ? tr('Пауза') : tr('Воспроизвести'));
         button.querySelector('use').setAttribute('href', playing ? '#icon-pause' : '#icon-play');
         const index = this.playOrder.findIndex(track => track.id === this.current?.id);
         document.getElementById('player-prev').disabled = !this.current;
@@ -422,7 +477,7 @@ export class Player {
         if (this.queueDialog.open) this.renderQueue();
         const status = document.querySelector('[data-radio-status]');
         if (status) {
-            status.textContent = this.radio.message || (this.radio.active ? 'Радио включено' : '');
+            status.textContent = this.radio.message || (this.radio.active ? tr('Радио включено') : '');
             status.closest('.radio-hero').classList.toggle('is-on', this.radio.active && playing);
         }
         this.syncShuffle();
@@ -433,8 +488,14 @@ export class Player {
             if (icon) icon.setAttribute('href', active && playing ? '#icon-pause' : '#icon-play');
         }
         const visible = this.current && document.querySelector('[data-track-source][data-track-id="' + this.current.id + '"]');
-        if (visible) this.setLiked(this.current.id, visible.dataset.liked === 'true');
-        if (this.current && document.getElementById('app-shell').dataset.authenticated === 'false') this.setLiked(this.current.id, false);
+        if (visible) {
+            this.current.disliked = visible.dataset.disliked === 'true';
+            this.setLiked(this.current.id, visible.dataset.liked === 'true');
+        }
+        if (this.current && document.getElementById('app-shell').dataset.authenticated === 'false') {
+            this.current.disliked = false;
+            this.setLiked(this.current.id, false);
+        }
         this.now.sync();
     }
 

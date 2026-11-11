@@ -1,5 +1,7 @@
+import { tr } from './i18n.js';
 import { api, ApiError, confirmAction, toast } from './http.js';
 import { formatTime, trackData } from './player.js';
+import { PRESETS } from './equalizer.js';
 
 function node(tag, className, text) {
     const result = document.createElement(tag);
@@ -15,6 +17,7 @@ export class Actions {
         this.pending = new Set();
         this.objectURLs = new Set();
         this.filterTimer = null;
+        this.externalResults = new Map();
         document.addEventListener('click', event => this.onClick(event));
         document.addEventListener('submit', event => this.onSubmit(event));
         document.addEventListener('change', event => this.onChange(event));
@@ -26,17 +29,52 @@ export class Actions {
     }
 
     mount() {
+        this.player.setEqualizer(JSON.parse(document.getElementById('equalizer-settings').textContent));
         this.player.sync();
         const tab = location.hash.slice(1);
         if (document.querySelector('[data-tab="' + CSS.escape(tab) + '"]')) this.selectTab(tab, false);
         const filters = document.querySelector('details.filters');
         if (filters && matchMedia('(max-width: 700px)').matches && !location.search) filters.open = false;
+        const lookup = document.querySelector('[data-external-search]');
+        if (lookup) this.externalTimer = setTimeout(() => this.lookupExternal(lookup), 550);
     }
 
     unmount() {
         clearTimeout(this.filterTimer);
+        clearTimeout(this.externalTimer);
+        this.externalController?.abort();
         for (const url of this.objectURLs) URL.revokeObjectURL(url);
         this.objectURLs.clear();
+    }
+
+    async lookupExternal(lookup, retry = true) {
+        if (!lookup.isConnected) return;
+        const query = lookup.dataset.externalSearch.trim();
+        const key = query.toLowerCase();
+        const cached = this.externalResults.get(key);
+        if (cached && cached.expires > Date.now()) {
+            lookup.textContent = cached.message;
+            return;
+        }
+        const controller = new AbortController();
+        this.externalController = controller;
+        lookup.textContent = lookup.dataset.loading;
+        const url = location.href;
+        try {
+            const data = await api(lookup.dataset.url, { query }, { signal: controller.signal });
+            const input = document.querySelector('#catalog-search input[name="search"]');
+            if (!lookup.isConnected || controller.signal.aborted || location.href !== url || input?.value.trim() !== query) return;
+            if (data.status === 'pending' && retry) {
+                this.externalTimer = setTimeout(() => this.lookupExternal(lookup, false), 2500);
+                return;
+            }
+            const message = data.message || '';
+            this.externalResults.set(key, { message, expires: Date.now() + (data.status === 'ready' ? 600000 : 12000) });
+            lookup.textContent = message;
+            if (data.status === 'ready') await this.navigation.navigate(url, { replace: true, preserveScroll: true, preserveFocus: true });
+        } catch {
+            if (!controller.signal.aborted && lookup.isConnected) lookup.textContent = lookup.dataset.unavailable;
+        }
     }
 
     requireLogin() {
@@ -47,7 +85,7 @@ export class Actions {
 
     handleError(error) {
         if (error instanceof ApiError && error.status === 401) this.navigation.login();
-        else toast(error instanceof ApiError ? error.message : 'Не удалось выполнить действие. Попробуйте ещё раз.', true);
+        else toast(error instanceof ApiError ? error.message : tr('Не удалось выполнить действие. Попробуйте ещё раз.'), true);
     }
 
     async onClick(event) {
@@ -59,6 +97,7 @@ export class Actions {
             if (close) { close.closest('dialog').close(); return; }
             const startRadio = target.closest('[data-radio-mode]');
             if (startRadio) {
+                this.player.equalizer.prepare();
                 startRadio.disabled = true;
                 const details = startRadio.closest('details');
                 if (details) details.open = false;
@@ -77,7 +116,7 @@ export class Actions {
             const queueAdd = target.closest('[data-queue-add]');
             if (queueAdd) {
                 const added = this.player.addManual(trackData(queueAdd.closest('[data-track-source]')));
-                toast(added ? 'Трек добавлен в очередь.' : 'Трек уже выбран.');
+                toast(added ? tr('Трек добавлен в очередь.') : tr('Трек уже выбран.'));
                 return;
             }
             const dislike = target.closest('[data-radio-dislike]');
@@ -128,7 +167,7 @@ export class Actions {
                 control.dataset.liked = String(result.liked);
                 control.classList.toggle('is-liked', result.liked);
                 control.setAttribute('aria-pressed', String(result.liked));
-                control.setAttribute('aria-label', result.liked ? 'Убрать из любимого' : 'Добавить в любимое');
+                control.setAttribute('aria-label', result.liked ? tr('Убрать из любимого') : tr('Добавить в любимое'));
             }
             document.querySelectorAll('[data-like-count="' + id + '"]').forEach(count => { count.textContent = result.like_count; });
             document.querySelectorAll('[data-track-source][data-track-id="' + id + '"]').forEach(row => { row.dataset.liked = String(result.liked); });
@@ -136,6 +175,7 @@ export class Actions {
                 if (this.player.current?.id === id) this.player.current.disliked = false;
                 document.querySelectorAll('[data-track-source][data-track-id="' + id + '"]')
                     .forEach(row => { row.dataset.disliked = 'false'; });
+                this.updateDislikeButtons(id, false);
             }
             this.player.setLiked(id, result.liked);
             this.player.radio.refresh();
@@ -150,31 +190,33 @@ export class Actions {
 
     async dislike(button) {
         if (this.requireLogin()) return;
-        const track = this.player.current;
-        if (!track || button.disabled) return;
+        const id = button.dataset.dislikeId || this.player.current?.id;
+        if (!id || button.disabled) return;
         button.disabled = true;
         try {
-            const { disliked, like_count: count } = await api('/radio/track/' + track.id + '/dislike/', {
-                disliked: !track.disliked,
+            const { disliked, like_count: count } = await api('/radio/track/' + id + '/dislike/', {
+                disliked: button.getAttribute('aria-pressed') !== 'true',
             });
-            track.disliked = disliked;
+            if (this.player.current?.id === id) this.player.current.disliked = disliked;
+            this.updateDislikeButtons(id, disliked);
             if (disliked) {
-                this.player.setLiked(track.id, false);
-                document.querySelectorAll('[data-like-id="' + track.id + '"]').forEach(control => {
+                this.player.setLiked(id, false);
+                document.querySelectorAll('[data-like-id="' + id + '"]').forEach(control => {
                     control.dataset.liked = 'false';
                     control.classList.remove('is-liked');
                     control.setAttribute('aria-pressed', 'false');
-                    control.setAttribute('aria-label', 'Добавить в любимое');
+                    control.setAttribute('aria-label', tr('Добавить в любимое'));
                 });
-                document.querySelectorAll('[data-like-count="' + track.id + '"]')
+                document.querySelectorAll('[data-like-count="' + id + '"]')
                     .forEach(label => { label.textContent = count; });
             }
-            document.querySelectorAll('[data-track-source][data-track-id="' + track.id + '"]').forEach(row => {
+            document.querySelectorAll('[data-track-source][data-track-id="' + id + '"]').forEach(row => {
                 row.dataset.disliked = String(disliked);
                 if (disliked) row.dataset.liked = 'false';
             });
+            this.player.sync();
             this.player.radio.refresh();
-            toast(disliked ? 'Этот трек больше не появится в радио.' : 'Реакция отменена.');
+            toast(disliked ? tr('Этот трек больше не появится в радио.') : tr('Реакция отменена.'));
         } finally {
             button.disabled = false;
         }
@@ -186,7 +228,7 @@ export class Actions {
         try {
             const result = await api(button.dataset.followUrl, { following: button.dataset.following !== 'true' });
             button.dataset.following = String(result.following);
-            button.textContent = result.following ? 'Вы подписаны' : 'Подписаться';
+            button.textContent = result.following ? tr('Вы подписаны') : tr('Подписаться');
             button.classList.toggle('btn-secondary', result.following);
             button.setAttribute('aria-pressed', String(result.following));
             document.querySelectorAll('[data-followers-count="' + button.dataset.followId + '"]').forEach(count => { count.textContent = result.followers_count; });
@@ -209,7 +251,7 @@ export class Actions {
                 try {
                     const result = await api('/album/add-track/', { track_id: trackId, album_id: playlist.id });
                     dialog.close();
-                    toast(result.status === 'exists' ? 'Трек уже в этом плейлисте.' : 'Трек добавлен в плейлист.');
+                    toast(result.status === 'exists' ? tr('Трек уже в этом плейлисте.') : tr('Трек добавлен в плейлист.'));
                 } catch (error) {
                     this.handleError(error);
                 } finally {
@@ -218,12 +260,12 @@ export class Actions {
             });
             list.append(button);
         }
-        if (!playlists.length) list.append(node('p', 'muted', 'Создай плейлист, чтобы добавить в него трек.'));
+        if (!playlists.length) list.append(node('p', 'muted', tr('Создай плейлист, чтобы добавить в него трек.')));
         dialog.showModal();
     }
 
     async removeTrack(button) {
-        if (!await confirmAction('Убрать трек из этого плейлиста или релиза?')) return;
+        if (!await confirmAction(tr('Убрать трек из этого плейлиста или релиза?'))) return;
         button.disabled = true;
         try {
             await api('/album/remove-track/', { track_id: button.dataset.removeTrack, album_id: button.dataset.albumId });
@@ -263,7 +305,34 @@ export class Actions {
         tabs[index].focus();
     }
 
+    updateDislikeButtons(id, disliked) {
+        document.querySelectorAll('[data-dislike-id="' + id + '"]').forEach(button => {
+            button.setAttribute('aria-pressed', String(disliked));
+            button.classList.toggle('is-disliked', disliked);
+        });
+    }
+
     async onSubmit(event) {
+        const equalizer = event.target.closest('[data-equalizer-form]');
+        if (equalizer) {
+            event.preventDefault();
+            const submit = equalizer.querySelector('button[type="submit"]');
+            if (submit.disabled) return;
+            submit.disabled = true;
+            const data = new FormData(equalizer);
+            const settings = { enabled: data.has('enabled'), bands: data.getAll('band').map(Number) };
+            try {
+                const saved = await api(equalizer.dataset.saveUrl, settings);
+                this.player.setEqualizer(saved);
+                document.getElementById('equalizer-settings').textContent = JSON.stringify(saved);
+                equalizer.querySelector('[data-eq-status]').textContent = tr('Эквалайзер сохранён.');
+            } catch (error) {
+                this.handleError(error);
+            } finally {
+                submit.disabled = false;
+            }
+            return;
+        }
         const preferences = event.target.closest('[data-radio-preferences]');
         if (preferences) {
             event.preventDefault();
@@ -273,7 +342,7 @@ export class Actions {
             try {
                 await api('/radio/preferences/', { genres: new FormData(preferences).getAll('genre') });
                 this.player.radio.refresh();
-                toast('Музыкальные предпочтения сохранены.');
+                toast(tr('Музыкальные предпочтения сохранены.'));
             } catch (error) {
                 this.handleError(error);
             } finally {
@@ -332,7 +401,7 @@ export class Actions {
         meta.append(node('strong', '', comment.author), timestamp);
         body.append(meta, node('p', '', comment.text));
         if (depth < 3) {
-            const reply = node('button', 'reply-button', 'Ответить');
+            const reply = node('button', 'reply-button', tr('Ответить'));
             reply.type = 'button';
             reply.dataset.reply = comment.id;
             const form = node('form', 'reply-form');
@@ -345,9 +414,9 @@ export class Actions {
             input.name = 'text';
             input.maxLength = 1000;
             input.required = true;
-            input.placeholder = 'Твой ответ';
-            input.setAttribute('aria-label', 'Ответ на комментарий');
-            const submit = node('button', 'btn btn-secondary', 'Ответить');
+            input.placeholder = tr('Твой ответ');
+            input.setAttribute('aria-label', tr('Ответ на комментарий'));
+            const submit = node('button', 'btn btn-secondary', tr('Ответить'));
             submit.type = 'submit';
             form.append(input, submit);
             body.append(reply, form);
@@ -359,12 +428,23 @@ export class Actions {
 
     onChange(event) {
         const input = event.target;
+        if (input.matches('[data-equalizer-form] select[name="preset"]')) {
+            const gains = PRESETS[input.value];
+            if (gains) input.form.querySelectorAll('input[name="band"]').forEach((band, index) => {
+                band.value = gains[index];
+                band.parentElement.querySelector('output').textContent = band.value + ' dB';
+            });
+        }
         if (input.matches('input[type="file"]')) this.previewFile(input);
         const form = input.closest('[data-filter-form]');
         if (form && !input.matches('input[type="search"]')) this.submitFilters(form, 0);
     }
 
     onInput(event) {
+        if (event.target.matches('[data-equalizer-form] input[name="band"]')) {
+            event.target.parentElement.querySelector('output').textContent = event.target.value + ' dB';
+            event.target.form.elements.preset.value = 'custom';
+        }
         const form = event.target.closest('[data-filter-form]');
         if (form && event.target.matches('input[type="search"]')) this.submitFilters(form, 400);
     }
@@ -392,7 +472,7 @@ export class Actions {
         if (preview && file.type.startsWith('image/')) {
             const image = document.createElement('img');
             image.src = url;
-            image.alt = 'Предпросмотр изображения';
+            image.alt = tr('Предпросмотр изображения');
             preview.replaceChildren(image);
         }
         if (input.name === 'audio_file') {
@@ -402,7 +482,7 @@ export class Actions {
             audio.src = url;
             audio.addEventListener('loadedmetadata', () => {
                 const label = input.form?.querySelector('[data-audio-duration]');
-                if (label) label.textContent = 'Длительность: ' + formatTime(audio.duration);
+                if (label) label.textContent = tr('Длительность: ') + formatTime(audio.duration);
             }, { once: true });
         }
     }

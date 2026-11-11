@@ -1,3 +1,4 @@
+from django.utils.translation import gettext_lazy as translate_ui
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -27,7 +28,7 @@ def validate_release(album, tracks):
     if tracks.exclude(moderation_status=PublicationStatus.APPROVED).exists():
         raise ValidationError('Сначала дождитесь одобрения всех треков релиза.')
     if album.release_type == 'single' and tracks.count() != 1:
-        raise ValidationError('Сингл должен содержать один трек.')
+        raise ValidationError(translate_ui('Сингл должен содержать один трек.'))
 
 
 def prepare_submission(instance, *, submit):
@@ -47,7 +48,7 @@ def review_content(instance, *, actor, decision, note=''):
     if decision not in {'approved', 'rejected', 'hidden'}:
         raise ValidationError('Неизвестное решение.')
     if decision in {'rejected', 'hidden'} and not note.strip():
-        raise ValidationError('Укажите причину решения.')
+        raise ValidationError(translate_ui('Укажите причину решения.'))
     if decision == 'hidden' and instance.moderation_status != 'approved':
         raise ValidationError('Скрыть можно только опубликованный материал.')
     if decision in {'approved', 'rejected'} and instance.moderation_status not in {'pending', 'hidden'}:

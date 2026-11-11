@@ -1,14 +1,15 @@
 {% extends 'moderation/base.html' %}
+{% load i18n %}
 
 {% block title %}
-Модерация
+{% translate "Модерация" %}
 {% endblock %}
 
 {% block moderation_heading %}
 <div class="page-head">
     <div>
-        <h1>Модерация</h1>
-        <p>Новые заявки, публикации и решения команды.</p>
+        <h1>{% translate "Модерация" %}</h1>
+        <p>{% translate "Новые заявки, публикации и решения команды." %}</p>
     </div>
 </div>
 {% endblock %}
@@ -16,20 +17,20 @@
 {% block moderation_content %}
 <div class="stats-grid service-grid">
     <article class="stat-card service-panel">
-        <p class="eyebrow">Заявки артистов</p><strong>{{ pending_artists_count }}</strong><a
-            href="{% url 'moderation_applications' %}">Рассмотреть →</a>
+        <p class="eyebrow">{% translate "Заявки артистов" %}</p><strong>{{ pending_artists_count }}</strong><a
+            href="{% url 'moderation_applications' %}">{% translate "Рассмотреть →" %}</a>
     </article>
     <article class="stat-card service-panel">
-        <p class="eyebrow">Новые треки</p><strong>{{ pending_tracks_count }}</strong><a
-            href="{% url 'moderation_tracks' %}">Проверить →</a>
+        <p class="eyebrow">{% translate "Новые треки" %}</p><strong>{{ pending_tracks_count }}</strong><a
+            href="{% url 'moderation_tracks' %}">{% translate "Проверить →" %}</a>
     </article>
     <article class="stat-card service-panel">
-        <p class="eyebrow">Новые релизы</p><strong>{{ pending_albums_count }}</strong><a
-            href="{% url 'moderation_albums' %}">Проверить →</a>
+        <p class="eyebrow">{% translate "Новые релизы" %}</p><strong>{{ pending_albums_count }}</strong><a
+            href="{% url 'moderation_albums' %}">{% translate "Проверить →" %}</a>
     </article>
 </div>
 <section class="surface-section service-panel surface-results" aria-labelledby="audit-title">
-    <div class="section-head"><h2 id="audit-title">Последние действия</h2></div>
+    <div class="section-head"><h2 id="audit-title">{% translate "Последние действия" %}</h2></div>
     {% include 'includes/history.html' with entries=actions row_template='moderation/audit_row.html' empty_message='Здесь появится история решений.' csrf_token=csrf_token only %}
 </section>
 {% endblock %}

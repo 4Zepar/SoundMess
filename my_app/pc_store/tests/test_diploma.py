@@ -6,10 +6,9 @@ from unittest.mock import patch
 from django.core.management import call_command
 from django.urls import reverse
 
-from pc_store.management.commands.sync_catalog import select_batch
 from pc_store.models import Album, Artist, CatalogSync, ListeningHistory, RadioListen, Track
 from pc_store.services.albums import set_album_tracks
-from pc_store.services.external_catalog import Audius, CatalogTrack
+from pc_store.services.external_catalog import Audius, CatalogTrack, select_batch
 
 from .base import AppTestCase
 
@@ -24,9 +23,10 @@ class DiplomaTests(AppTestCase):
         )
 
     def sync(self, *, available=True, refresh_only=False):
-        other = replace(self.item, id='side', title='Side tune', genre='electronic', stream=self.item.stream + '-side')
+        others = [replace(self.item, id=f'side{index}', title='Side tune', genre='electronic') for index in range(4)]
+        tracks = [self.item, *others]
         api = SimpleNamespace(
-            tracks=lambda limit: [self.item, other], lookup=lambda ids: [self.item, other] if available else [other],
+            tracks=lambda limit: tracks, lookup=lambda ids: tracks if available else others,
         )
         with patch('pc_store.management.commands.sync_catalog.PROVIDERS', {'audius': lambda: api}):
             call_command('sync_catalog', provider='audius', limit=10, refresh_only=refresh_only, stdout=StringIO())
@@ -81,12 +81,28 @@ class DiplomaTests(AppTestCase):
         for restriction in ('is_unlisted', 'is_stream_gated', 'allowed_api_keys'):
             self.assertFalse(Audius().parse({**row, restriction: True}).usable)
 
-    def test_import_keeps_two_distinct_tracks_for_new_artists(self):
-        second = replace(self.item, id='second')
+    def test_import_keeps_five_distinct_tracks_for_new_artists(self):
+        tracks = [self.item, *(replace(self.item, id=f'sequel{index}') for index in range(4))]
         solo = replace(self.item, id='solo', artist_id='solo-artist')
-        candidates = [solo, self.item, self.item, second]
-        self.assertEqual(select_batch(candidates, 2, set()), [self.item, second])
-        self.assertEqual(select_batch(candidates, 1, set()), [])
+        candidates = [solo, self.item, *tracks]
+        self.assertEqual(select_batch(candidates, 5, set()), tracks)
+        self.assertEqual(select_batch(candidates, 4, set()), [])
+
+    def test_search_activates_matched_tracks_and_keeps_saved_tracks_at_the_limit(self):
+        self.sync()
+        old = Track.objects.get(source_id=self.item.id)
+        old.likes.add(self.listener)
+        items = [replace(self.item, id=f'cold{index}', artist_id='cold', artist_name='Cold Trio') for index in range(5)]
+        with patch('pc_store.services.external_catalog.EXTERNAL_CATALOG_LIMIT', 5), patch.object(
+            Audius, 'search', return_value=items
+        ):
+            self.assertEqual(self.post('external_search', {'query': 'Cold Trio'}).json()['status'], 'ready')
+        self.assertEqual(Track.objects.filter(source_catalog_at__isnull=False).count(), 5)
+        self.assertContains(self.client.get(reverse('home'), {'search': 'Cold Trio'}), 'Cold Trio')
+        old.refresh_from_db()
+        self.assertIsNone(old.source_catalog_at)
+        self.assertTrue(old.likes.filter(pk=self.listener.pk).exists())
+        self.assertTrue(old.audio_url)
 
     def test_curation_preserves_saved_tracks_while_removing_them_from_discovery(self):
         self.sync()
