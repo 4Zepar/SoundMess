@@ -883,6 +883,9 @@ msgstr "New playlist"
 msgid "Новый сингл"
 msgstr "New single"
 
+msgid "Номер страницы"
+msgstr "Page number"
+
 msgid "О себе"
 msgstr "About you"
 
@@ -1047,6 +1050,9 @@ msgstr "A play counts after 30 seconds of playback."
 
 msgid "Первые треки появятся здесь после публикации."
 msgstr "Tracks will appear here after publication."
+
+msgid "Перейти"
+msgstr "Go"
 
 msgid "Перемешать"
 msgstr "Shuffle"
@@ -1599,6 +1605,9 @@ msgstr "Become an artist"
 
 msgid "Страница не найдена или материал пока не опубликован."
 msgstr "This page could not be found. The material may still be unpublished."
+
+msgid "Страницы результатов"
+msgstr "Result pages"
 
 msgid "Сумма отличается от подтверждённой."
 msgstr "The amount differs from the confirmed amount."

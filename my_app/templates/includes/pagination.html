@@ -1,14 +1,21 @@
-{% load i18n %}
+{% load i18n l10n %}
 {% load music %}
 
 {% if page_obj.has_other_pages %}
-<nav class="pagination" aria-label="Страницы результатов">
+<nav class="pagination" aria-label="{% translate 'Страницы результатов' %}">
 
     {% if page_obj.has_previous %}
     <a class="btn btn-ghost" href="?{% page_query page_obj.previous_page_number %}">{% translate "Назад" %}</a>
     {% endif %}
 
-    <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    <form class="pagination-jump" method="get" action="{{ request.path }}" data-page-jump>
+        {% pagination_filters as filters %}
+        {% for key, value in filters %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        <input type="number" name="page" inputmode="numeric" min="1" max="{{ page_obj.paginator.num_pages|unlocalize }}"
+            step="1" value="{{ page_obj.number|unlocalize }}" required aria-label="{% translate 'Номер страницы' %}">
+        <span>/ {{ page_obj.paginator.num_pages }}</span>
+        <button class="btn btn-secondary" type="submit">{% translate 'Перейти' %}</button>
+    </form>
 
     {% if page_obj.has_next %}
     <a class="btn btn-ghost" href="?{% page_query page_obj.next_page_number %}">{% translate "Далее" %}</a>

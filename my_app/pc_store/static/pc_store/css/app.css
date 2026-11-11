@@ -924,7 +924,8 @@ input[type=file]::file-selector-button {
 
 .pagination {
     display: flex;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
     align-items: center;
     justify-content: center;
     margin-top: 30px;
@@ -935,6 +936,27 @@ input[type=file]::file-selector-button {
 .pagination .btn {
     min-height: 36px;
     padding: 7px 12px;
+}
+
+.pagination-jump {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pagination-jump input[type="number"] {
+    width: 4.5rem;
+    min-height: 36px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.pagination-jump span { white-space: nowrap; }
+
+@media (max-width: 520px) {
+    .pagination-jump { order: -1; flex-basis: 100%; justify-content: center; }
 }
 
 .panel {
@@ -2812,8 +2834,8 @@ html.is-navigating::before {
     gap: .8rem 1.5rem;
     padding: clamp(1rem, 3vw, 1.75rem);
     margin-top: var(--panel-gap, 12px);
-    border: 1px solid var(--panel-edge, var(--border));
-    border-radius: var(--radius);
+    border-radius: var(--panel-radius);
+    box-shadow: inset 0 0 0 1px var(--panel-edge);
     background: var(--panel-glass, var(--surface));
     color: var(--muted);
 }

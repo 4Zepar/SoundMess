@@ -177,7 +177,9 @@ h1,
 }
 
 .workspace {
-    height: var(--workspace-height);
+    /* Keep the final outline inside the scrollport without changing the gap to the player. */
+    height: calc(var(--workspace-height) + 2px);
+    padding-block-end: 2px;
     overflow: hidden auto;
     overscroll-behavior-y: contain;
     border-radius: var(--panel-radius);
@@ -574,6 +576,8 @@ dialog:has(> .dialog-close) > h2 {
     inset: 0;
     border-radius: 0;
 }
+
+.page-dialog-profile-card:has(.profile-menu) { --dialog-blur: 0px; }
 
 .page-dialog-profile-card .page-dialog-panel {
     position: absolute;

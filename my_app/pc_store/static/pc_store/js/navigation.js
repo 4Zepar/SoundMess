@@ -210,7 +210,10 @@ export class Navigation {
         const method = (form.getAttribute('method') || 'GET').toUpperCase();
         const formUrl = this.pageDialog.content.contains(form) ? this.pageDialog.url : location.href;
         const target = new URL(form.getAttribute('action') || formUrl, formUrl);
-        if (method === 'GET') {
+        if (form.hasAttribute('data-page-jump')) {
+            target.search = new URL(formUrl).search;
+            target.searchParams.set('page', Number(data.get('page')));
+        } else if (method === 'GET') {
             target.search = '';
             for (const [key, value] of data) if (typeof value === 'string' && value.trim()) target.searchParams.append(key, value);
         }
