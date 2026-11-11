@@ -579,17 +579,13 @@ dialog:has(> .dialog-close) > h2 {
 
 .page-dialog-profile-card .page-dialog-panel {
     position: absolute;
-    inset: auto auto var(--workspace-bottom) var(--panel-gap);
-    width: min(22rem, calc(100% - 2 * var(--panel-gap)));
+    inset-block-start: calc(2 * var(--panel-gap));
+    inset-inline-start: calc(2 * var(--panel-gap));
+    width: min(22rem, calc(100% - 4 * var(--panel-gap)));
     height: auto;
-    max-height: calc(100% - var(--workspace-bottom) - var(--panel-gap));
+    max-height: calc(var(--workspace-height) - 2 * var(--panel-gap));
     border-radius: var(--panel-radius);
     box-shadow: 0 16px 44px rgb(0 0 0 / 28%);
-}
-
-.page-dialog-profile-card:has([data-profile-settings]) .page-dialog-panel {
-    inset-inline: calc(var(--workspace-start) + var(--panel-gap)) auto;
-    width: min(22rem, calc(100% - var(--workspace-start) - var(--panel-gap) * 3));
 }
 
 .page-dialog-profile-panel .page-dialog-panel { width: min(42rem, 100%); }
@@ -730,7 +726,7 @@ dialog:has(> .dialog-close) > h2 {
 .eq-form p:empty { display: none; }
 
 @media (max-width: 700px) {
-    .page-dialog-profile-card .page-dialog-panel { inset-inline: auto var(--panel-gap); }
+    .page-dialog-profile-card .page-dialog-panel { inset-inline: auto calc(2 * var(--panel-gap)); }
     .page-dialog-profile-panel .eq-form { padding-inline: 8px; }
 }
 

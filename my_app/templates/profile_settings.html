@@ -3,7 +3,7 @@
 {% block surface_class %}{% endblock %}
 {% block title %}{% translate 'Настройки' %}{% endblock %}
 {% block content %}
-<section class="surface-section service-panel form-page" data-page-dialog="{% url 'profile' %}" data-profile-card data-profile-settings>
+<section class="surface-section service-panel form-page" data-page-dialog="{% url 'profile' %}" data-profile-card>
     {% url 'profile_menu' as back_url %}{% include 'includes/profile_back.html' %}
     <div class="page-head"><h1>{% translate 'Настройки' %}</h1></div>
     <nav class="profile-menu-links" aria-label="{% translate 'Настройки профиля' %}">
