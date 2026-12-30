@@ -1,0 +1,79 @@
+name: SoundMess diploma checks
+
+on:
+  push:
+    branches: [diploma]
+  pull_request:
+    branches: [diploma]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  django:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: soundmess
+          POSTGRES_USER: soundmess
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U soundmess -d soundmess"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: my_app
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: my_app/requirements.txt
+      - run: python -m pip install -r requirements.txt
+      - run: sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: |
+          python manage.py makemigrations --check --dry-run
+          python manage.py test pc_store --noinput
+      - run: python manage.py test pc_store --noinput
+        env:
+          DJANGO_POSTGRES_DB: soundmess
+          DJANGO_POSTGRES_PASSWORD: ci-only
+      - run: |
+          export DJANGO_SECRET_KEY="$(python -c 'from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())')"
+          python manage.py check --deploy
+        env:
+          DJANGO_SETTINGS_MODULE: my_app.settings_production
+          DJANGO_ALLOWED_HOSTS: localhost
+          DJANGO_POSTGRES_DB: soundmess
+          DJANGO_POSTGRES_PASSWORD: ci-only
+      - name: Browser smoke
+        env:
+          SOUNDMESS_EXTERNAL_CATALOG_ENABLED: 'false'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/soundmess-browser" --no-save playwright@1.61.0
+          "$RUNNER_TEMP/soundmess-browser/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          export NODE_PATH="$RUNNER_TEMP/soundmess-browser/node_modules"
+          export DJANGO_DB_PATH="$RUNNER_TEMP/soundmess-browser/qa.sqlite3"
+          export DJANGO_MEDIA_ROOT="$RUNNER_TEMP/soundmess-browser/media"
+          export SOUNDMESS_DEMO_PASSWORD="$(python -c 'import secrets; print(secrets.token_hex(24))')"
+          python manage.py migrate --noinput
+          python manage.py seed_demo --with-sample-audio
+          python manage.py run_jobs &
+          worker=$!
+          python manage.py runserver 127.0.0.1:8001 --noreload &
+          server=$!
+          trap 'kill "$worker" "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8001/ -o /dev/null
+          for browser in chromium firefox webkit; do
+            SOUNDMESS_BROWSER="$browser" node pc_store/tests/browser_smoke.cjs
+          done

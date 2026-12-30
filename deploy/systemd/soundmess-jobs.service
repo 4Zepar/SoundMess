@@ -1,0 +1,14 @@
+[Unit]
+Description=SoundMess catalogue and audio worker
+After=network.target
+
+[Service]
+User=soundmess
+Group=soundmess
+WorkingDirectory=/srv/soundmess/current/my_app
+EnvironmentFile=/etc/soundmess.env
+ExecStart=/srv/soundmess/current/.venv/bin/python manage.py run_jobs
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

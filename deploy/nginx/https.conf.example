@@ -1,0 +1,43 @@
+# Install in the http context. Replace soundmess.example.org with the site's domain.
+log_format soundmess '$msec status=$status method=$request_method id=$request_id rt=$request_time urt=$upstream_response_time';
+
+server {
+    listen 80;
+    server_name soundmess.example.org;
+    access_log /var/log/nginx/soundmess-access.log soundmess;
+    return 308 https://$server_name$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name soundmess.example.org;
+    ssl_certificate /etc/letsencrypt/live/soundmess.example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/soundmess.example.org/privkey.pem;
+    access_log /var/log/nginx/soundmess-access.log soundmess;
+    client_max_body_size 56m;
+    add_header X-Request-ID $request_id always;
+
+    include /srv/soundmess/current/deploy/nginx/soundmess-audio.conf;
+    location /static/ {
+        alias /srv/soundmess/current/my_app/staticfiles/;
+        gzip on;
+        gzip_vary on;
+        gzip_min_length 1024;
+        gzip_types text/css text/javascript application/javascript image/svg+xml;
+    }
+    location ~ ^/media/(avatars|covers|album_covers)/ {
+        root /srv/soundmess;
+        add_header X-Content-Type-Options nosniff always;
+    }
+    location /media/ {
+        return 404;
+    }
+    location / {
+        proxy_cache off;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Request-ID $request_id;
+        proxy_pass http://127.0.0.1:18001;
+    }
+}
