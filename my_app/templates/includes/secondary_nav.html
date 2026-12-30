@@ -1,0 +1,13 @@
+{% load i18n %}
+{% include 'includes/nav_link.html' with name='release_list' label=_("Релизы") icon='disc' %}
+{% include 'includes/nav_link.html' with name='artist_list' label=_("Артисты") icon='users' %}
+{% if user.is_authenticated %}
+    {% include 'includes/nav_link.html' with name='feed' label=_("Мои подписки") icon='feed' %}
+    {% include 'includes/nav_link.html' with name='wallet_top_up' label=_("Кошелёк") icon='wallet' %}
+    {% if current_artist.moderation_status == 'approved' %}
+        {% include 'includes/nav_link.html' with name='artist_dashboard' label=_("Мой кабинет") icon='chart' %}
+        {% include 'includes/nav_link.html' with name='upload_track' label=_("Загрузить трек") icon='upload' %}
+    {% elif not can_manage_users %}
+        {% include 'includes/nav_link.html' with name='artist_application' label=_("Стать артистом") icon='mic' %}
+    {% endif %}
+{% endif %}

@@ -48,11 +48,24 @@
 {% endif %}
 </section>
 
+{% with views=profile.library_views %}
 <section class="surface-section library-panel" aria-labelledby="library-title">
-<div class="section-head">
-    <h2 id="library-title">{% translate "Медиатека" %}</h2><a class="btn btn-secondary" href="{% url 'create_album' %}">
+<div class="section-head library-header">
+    <h2 id="library-title">{% translate "Медиатека" %}</h2>
+    <div class="library-tools">
+    {% for section, view in views.items %}
+    <form method="post" action="{% url 'set_library_view' %}" class="library-view-controls" role="group"
+          aria-label="{% translate 'Вид медиатеки' %}" aria-describedby="tab-{{ section }}" aria-controls="panel-{{ section }}"
+          data-tab-tools="{{ section }}" data-save-error="{% translate 'Не удалось сохранить вид медиатеки.' %}"{% if section != 'favorites' %} hidden{% endif %}>
+        {% csrf_token %}
+        <input type="hidden" name="section" value="{{ section }}">
+        <button type="submit" name="view" value="covers" aria-pressed="{% if view == 'covers' %}true{% else %}false{% endif %}">{% include 'includes/icon.html' with name='view-grid' small=True %}{% translate 'Обложки' %}</button>
+        <button type="submit" name="view" value="list" aria-pressed="{% if view == 'list' %}true{% else %}false{% endif %}">{% include 'includes/icon.html' with name='view-list' small=True %}{% translate 'Список' %}</button>
+    </form>
+    {% endfor %}
+    <a class="btn btn-secondary" href="{% url 'create_album' %}">
         {% include 'includes/icon.html' with name='plus' small=True %}
-        {% translate "Плейлист" %}</a>
+        {% translate "Плейлист" %}</a></div>
 </div>
 <div class="tabs" role="tablist" aria-label="{% translate 'Медиатека' %}"><button class="tab" role="tab" id="tab-favorites"
         data-tab="favorites" aria-selected="true" aria-controls="panel-favorites">{% translate "Любимое" %} <span class="tab-count"
@@ -60,8 +73,12 @@
         id="tab-playlists" data-tab="playlists" aria-selected="false"
         aria-controls="panel-playlists">{% translate "Плейлисты" %}</button><button class="tab" role="tab" id="tab-saved" data-tab="saved"
         aria-selected="false" aria-controls="panel-saved">{% translate "Сохранённые релизы" %}</button><button class="tab" role="tab"
-        id="tab-history" data-tab="history" aria-selected="false" aria-controls="panel-history">{% translate "История" %}</button></div>
-<section id="panel-favorites" role="tabpanel" aria-labelledby="tab-favorites" data-tab-panel="favorites">
+        id="tab-history" data-tab="history" aria-selected="false" aria-controls="panel-history">{% translate "История" %}</button>
+    <button class="tab" role="tab" id="tab-pins" data-tab="pins" aria-selected="false" aria-controls="panel-pins">{% translate 'Закреплённое' %}</button></div>
+<section id="panel-pins" role="tabpanel" aria-labelledby="tab-pins" data-tab-panel="pins" data-library-view="{{ views.pins }}" hidden>
+    <div class="library-pins" data-pin-region>{% include 'includes/pin_list.html' %}</div>
+</section>
+<section id="panel-favorites" role="tabpanel" aria-labelledby="tab-favorites" data-tab-panel="favorites" data-library-view="{{ views.favorites }}">
 
     {% partialdef favorites inline %}
     {% if favorite_tracks %}
@@ -69,7 +86,7 @@
 
         {% for track in favorite_tracks %}
 
-        {% include 'includes/track_item.html' %}
+        {% include 'includes/track_item.html' with library_track=True %}
 
         {% endfor %}
     </div>
@@ -84,7 +101,7 @@
     {% include 'includes/load_more.html' with page_obj=favorites list_name='favorites' page_parameter='favorites_page' list_anchor='favorites' %}
     {% endpartialdef %}
 </section>
-<section id="panel-playlists" role="tabpanel" aria-labelledby="tab-playlists" data-tab-panel="playlists" hidden>
+<section id="panel-playlists" role="tabpanel" aria-labelledby="tab-playlists" data-tab-panel="playlists" data-library-view="{{ views.playlists }}" hidden>
 
     {% partialdef playlists inline %}
     {% if my_albums %}
@@ -107,7 +124,7 @@
     {% include 'includes/load_more.html' with page_obj=playlists list_name='playlists' page_parameter='playlists_page' list_anchor='playlists' %}
     {% endpartialdef %}
 </section>
-<section id="panel-saved" role="tabpanel" aria-labelledby="tab-saved" data-tab-panel="saved" hidden>
+<section id="panel-saved" role="tabpanel" aria-labelledby="tab-saved" data-tab-panel="saved" data-library-view="{{ views.saved }}" hidden>
 
     {% partialdef saved inline %}
     {% if saved_albums %}
@@ -130,11 +147,11 @@
     {% include 'includes/load_more.html' with page_obj=saved list_name='saved' page_parameter='saved_page' list_anchor='saved' %}
     {% endpartialdef %}
 </section>
-<section id="panel-history" role="tabpanel" aria-labelledby="tab-history" data-tab-panel="history" hidden>
+<section id="panel-history" role="tabpanel" aria-labelledby="tab-history" data-tab-panel="history" data-library-view="{{ views.history }}" hidden>
 
     {% if history %}
-    <div class="history-list">
-        {% include 'includes/history.html' with entries=history row_template='includes/listening_history_row.html' only %}
+    <div class="history-list" data-list-items="history">
+        {% include 'includes/history.html' with entries=history row_template='includes/listening_history_row.html' library_history=True only %}
     </div>
     {% else %}
     <div class="empty-state">
@@ -144,4 +161,5 @@
     {% endif %}
 </section>
 </section>
+{% endwith %}
 {% endblock %}

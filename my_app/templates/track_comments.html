@@ -1,7 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n %}
-
-{% load music %}
+{% load i18n l10n music %}
 
 {% block surface_class %}{% endblock %}
 
@@ -16,16 +14,14 @@
     <div class="detail-hero release-hero">
         {% if track.moderation_status == 'approved' and track.published_at and not track.source_provider %}
         <div class="release-date">
-            {% translate "Дата публикации ·" %} <time datetime="{{ track.published_at|date:'c' }}">{{ track.published_at|date:'d.m.Y' }}</time>
+            {% translate "Дата публикации ·" %} <time datetime="{{ track.published_at|date:'Y-m-d\TH:i:sO' }}">{{ track.published_at|date:'d.m.Y' }}</time>
         </div>
         {% endif %}
         <div class="detail-art">
             {% if cover %}
             <img src="{{ cover }}" alt="">
             {% else %}
-            <span class="art-placeholder">
-                {% include 'includes/icon.html' with name='music' %}
-            </span>
+            {% include 'includes/pixel_cover.html' with object_id=track.pk icon='music' %}
             {% endif %}
         </div>
         <div class="detail-info">
@@ -39,31 +35,25 @@
                 · {{ track.duration_seconds|duration }}
                 {% endif %}
                 {% if track.is_explicit %}
-                <span class="badge" title="{% translate 'Ненормативная лексика' %}">E</span>
+                {% include 'includes/explicit_badge.html' %}
                 {% endif %}
             </p>
             {% if track.artist.user == user and track.moderation_note %}
             <div class="alert alert-info">{{ track.moderation_note }}</div>
             {% endif %}
-            {% if track.source_url %}
-            <p class="catalog-source">
-                <a href="{{ track.source_url }}" target="_blank" rel="noopener noreferrer">{% translate "Оригинал на" %} {{ track.source_label }}</a>
-                {% if track.source_provider == 'jamendo' and track.source_license %}
-                · <a href="{{ track.source_license }}" target="_blank" rel="noopener noreferrer">{% translate "Лицензия Creative Commons" %}</a>
-                {% elif track.source_provider == 'audius' %}
-                · {{ track.source_license|default:'Воспроизведение через Audius API' }}
-                {% endif %}
-            </p>
-            {% endif %}
             <div class="button-row">
                 {% if audio_url %}
-                <button class="btn" type="button" data-play-track>{% translate "Слушать" %}</button>
-                {% if track.moderation_status == 'approved' %}
-                <button class="btn btn-secondary" type="button" data-radio-mode="track" data-radio-seed="{{ track.pk }}">{% translate "Радио по треку" %}</button>
+                <button class="btn" type="button" data-play-track data-track-play-label>
+                    {% include 'includes/icon.html' with name='play' small=True %}
+                    <span>{% translate "Слушать" %}</span>
+                </button>
+                {% if track.moderation_status == 'approved' and not track.artist_hidden %}
+                {% include 'includes/radio_button.html' with kind='track' seed=track.pk name=track.title label=_("Радио по треку") %}
                 {% endif %}
-                <button class="btn btn-ghost" type="button" data-queue-add>{% translate "В очередь" %}</button>
+                {% if not track.artist_hidden %}<button class="btn btn-ghost" type="button" data-queue-add>{% translate "В очередь" %}</button>{% endif %}
                 {% endif %}
-                {% if track.moderation_status == 'approved' %}
+                {% if track.moderation_status == 'approved' and not track.artist_hidden %}
+                {% include 'includes/media_options.html' with kind='track' item=track %}
                 <button class="icon-button {% if track.is_liked %}is-liked{% endif %}" type="button"
                     data-like-id="{{ track.pk }}" data-liked="{{ track.is_liked|yesno:'true,false' }}"
                     data-like-url="{% url 'toggle_like' track.pk %}" aria-label="{% translate 'Добавить в любимое' %}"
@@ -75,17 +65,57 @@
                 <form method="post" action="{% url 'review_track' track.id %}">
                     {% csrf_token %}
                     <input type="hidden" name="return_to" value="track">
-                    <button class="btn" type="submit" name="decision" value="approved">{% translate "Одобрить" %}</button>
+                    <button class="btn" type="submit" name="decision" value="approved" {% if track.waveform_state %}disabled{% endif %}>{% translate "Одобрить" %}</button>
                 </form>
                 {% endif %}
-                {% if track.artist.user == user %}
+            {% if user.is_authenticated and track.moderation_status == 'approved' and not track.artist_hidden %}
+            {% url 'report_track' track.pk as report_url %}
+            {% include 'includes/report_form.html' with report_url=report_url %}
+            {% endif %}
+            {% if track.artist.user == user %}
                 <a class="btn btn-secondary" href="{% url 'edit_track' track.id %}">{% translate "Редактировать" %}</a>
                 {% endif %}
             </div>
         </div>
     </div>
-    {% if not audio_url %}
+    {% if audio_url and track.duration_seconds %}
+    <section class="track-moments" data-track-moments aria-labelledby="track-moments-title"
+        {% if track.source_provider %}data-track-external{% endif %}>
+        <div class="track-moment-heading">
+            <h2 id="track-moments-title">{% translate "Моменты трека" %}</h2>
+            <p class="track-moment-label" data-track-moment-label aria-live="polite"
+                data-hint="{% translate 'Пиксели отмечают комментарии' %}">{% if comment_moments %}{% translate "Пиксели отмечают комментарии" %}{% endif %}</p>
+        </div>
+        <div class="track-moment-rail">
+            <canvas class="track-waveform" data-track-waveform{% if track.waveform_peaks %} data-waveform-ready="true"{% endif %} aria-hidden="true"></canvas>
+            <input type="range" min="0" max="{{ track.duration_seconds|unlocalize }}" step="0.1" value="0"
+                data-track-position aria-label="{% translate 'Позиция воспроизведения' %}">
+            <div class="track-moment-markers" data-track-markers role="group"
+                aria-label="{% translate 'Комментарии на шкале' %}" hidden></div>
+        </div>
+        <div class="track-moment-times" aria-hidden="true">
+            <span data-track-time>0:00</span>
+            <span data-track-total>{{ track.duration_seconds|duration }}</span>
+        </div>
+        {{ comment_moments|json_script:"track-comment-moments" }}
+        {% if track.waveform_peaks %}{{ track.waveform_peaks|json_script:"track-waveform-peaks" }}{% endif %}
+    </section>
+    {% elif not audio_url %}
     <p class="alert alert-info">{% translate "Аудиофайл временно недоступен." %}</p>
+    {% endif %}
+    {% if track.moderation_status == 'approved' and not track.artist_hidden %}
+        {% if user.is_authenticated %}
+            <form class="comment-form" data-comment-form data-track-id="{{ track.id }}"
+                data-url="{% url 'add_comment' track.id %}">
+                <label class="sr-only" for="comment-text">{% translate "Твой комментарий" %}</label>
+                <input id="comment-text" name="text" maxlength="1000"
+                    placeholder="{% translate 'Твой комментарий' %}" required>
+                <button class="btn" type="submit">{% translate "Отправить" %}</button>
+            </form>
+            <p class="helptext">{% translate "Комментарий привяжется к текущей секунде этого трека. Если он не включён — к началу." %}</p>
+        {% else %}
+            <p class="alert alert-info"><a href="{% url 'login' %}?next={{ request.path|urlencode }}">{% translate "Войдите" %}</a>{% translate ", чтобы оставить комментарий." %}</p>
+        {% endif %}
     {% endif %}
 </section>
 {% endwith %}
@@ -95,21 +125,6 @@
         <div class="section-head">
             <h2 id="comments-title">{% translate "Комментарии" %}</h2>
         </div>
-        {% if track.moderation_status == 'approved' %}
-
-        {% if user.is_authenticated %}
-        <form class="comment-form" data-comment-form data-track-id="{{ track.id }}"
-            data-url="{% url 'add_comment' track.id %}"><label class="sr-only" for="comment-text">{% translate "Твой комментарий" %}</label><input id="comment-text" name="text" maxlength="1000"
-                placeholder="Что чувствуешь на этой секунде?" required><button class="btn"
-                type="submit">{% translate "Отправить" %}</button></form>
-        <p class="helptext">{% translate "Комментарий привяжется к текущей секунде этого трека. Если он не включён — к началу." %}</p>
-
-        {% else %}
-        <p class="alert alert-info"><a href="{% url 'login' %}?next={{ request.path|urlencode }}">{% translate "Войдите" %}</a>{% translate ", чтобы оставить комментарий." %}</p>
-        {% endif %}
-
-        {% endif %}
-
         {% partialdef results inline %}
         <div id="list-results" data-comment-root data-list-items="results">
 

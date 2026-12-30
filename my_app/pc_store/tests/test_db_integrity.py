@@ -102,12 +102,20 @@ class AlbumOrderTests(AppTestCase):
 
     def test_album_detail_and_player_queue_follow_stored_positions(self):
         newer = self.make_track(title='Newest track')
-        album = self.make_album(tracks=[self.track, newer])
+        unavailable = self.make_track(audio_file='')
+        later = [self.make_track() for _ in range(23)]
+        album = self.make_album(tracks=[self.track, unavailable, newer, *later])
         # The same track can have a different position in another album.
         self.make_album(tracks=[newer, self.track])
         response = self.client.get(album.get_absolute_url())
-        self.assertEqual(list(response.context['tracks']), [self.track, newer])
-        self.assertEqual(list(album.track_entries.values_list('position', flat=True)), [1, 2])
+        self.assertEqual(list(response.context['tracks']), [self.track, unavailable, newer, *later[:21]])
+        self.assertEqual(response.context['page_obj'].paginator.count, 26)
+        self.assertEqual(response.context['release_duration'], 26 * 120)
+        self.assertEqual(
+            [item['id'] for item in response.context['release_queue']],
+            [str(track.pk) for track in [self.track, newer, *later]],
+        )
+        self.assertEqual(list(album.track_entries.values_list('position', flat=True)), list(range(1, 27)))
 
     def test_adding_and_removing_tracks_keeps_existing_order(self):
         second = self.make_track()

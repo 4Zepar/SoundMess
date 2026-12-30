@@ -17,7 +17,7 @@
         <div class="comment-meta"><strong>{{ node.comment.author.username }}</strong><button class="timestamp"
                 type="button" data-seek-track="{{ track.id }}"
                 data-seconds="{{ node.comment.timestamp_seconds }}">{{ node.comment.timestamp_seconds|duration }}</button><time
-                datetime="{{ node.comment.created_at|date:'c' }}">{{ node.comment.created_at|date:'d.m H:i' }}</time>
+                datetime="{{ node.comment.created_at|date:'Y-m-d\TH:i:sO' }}">{{ node.comment.created_at|date:'d.m H:i' }}</time>
         </div>
         <p>{{ node.comment.text }}</p>
         {% if user.is_authenticated and depth < 3 %}
@@ -27,6 +27,10 @@
                 for="reply-{{ node.comment.id }}">{% translate "Ответ" %}</label><input id="reply-{{ node.comment.id }}" name="text"
                 maxlength="1000" placeholder="{% translate 'Твой ответ' %}" required><button class="btn btn-secondary">{% translate "Ответить" %}</button>
         </form>
+        {% endif %}
+        {% if user.is_authenticated and track.moderation_status == 'approved' %}
+        {% url 'report_comment' track.pk node.comment.pk as report_url %}
+        {% include 'includes/report_form.html' with report_url=report_url %}
         {% endif %}
         <div class="comment-replies">
 

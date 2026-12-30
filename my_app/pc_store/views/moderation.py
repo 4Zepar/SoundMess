@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 
 from pc_store.constants import HISTORY_LIMIT
 from pc_store.forms import BalanceAdjustmentForm, ModerationCommentFilterForm, ReviewForm, UsernameChangeForm
-from pc_store.models import Album, Artist, CatalogSync, Comment, ModerationAction, Track
+from pc_store.models import Album, Artist, CatalogSync, Comment, ContentReport, ModerationAction, Track
 from pc_store.permissions import administrator_required
 from pc_store.selectors import album_cards, track_cards
 from pc_store.services.lists import batch, render_batches
@@ -282,7 +282,7 @@ def user_detail(request, user_id):
         'account': account, 'account_role': role,
         'username_form': UsernameChangeForm(account=account),
         'tracks': track_cards(request.user, Track.objects.filter(artist__user=account)),
-        'albums': album_cards(account.albums.filter(is_public=True)),
+        'albums': album_cards(account.albums.filter(is_public=True), request.user),
         'comments': account.track_comments.select_related('track')[:20],
         'wallet': account.wallet,
         'adjustment_form': BalanceAdjustmentForm(
@@ -382,3 +382,26 @@ def catalog_sync(request):
         'tracks_total': Track.objects.exclude(source_provider='').count(),
         'tracks_playable': Track.objects.playable().exclude(source_provider='').count(),
     })
+
+
+@administrator_required
+def reports(request):
+    pending = ContentReport.objects.filter(resolved_at__isnull=True).select_related(
+        'track', 'reporter', 'comment',
+    ).order_by('created_at', 'pk')
+    page = batch(request, pending, size=25)
+    return render_batches(request, 'moderation/reports.html', {'page_obj': page})
+
+
+@administrator_required
+@require_POST
+def resolve_report(request, report_id):
+    note = request.POST.get('note', '').strip()
+    if not 1 <= len(note) <= 2000:
+        messages.error(request, translate_ui('Укажите причину решения.'))
+        return redirect('moderation_reports')
+    with transaction.atomic():
+        if ContentReport.objects.filter(pk=report_id, resolved_at__isnull=True).update(resolved_at=timezone.now()):
+            ModerationAction.objects.create(actor=request.user, target_type='report', target_id=report_id,
+                                            action='resolved', note=note)
+    return redirect('moderation_reports')

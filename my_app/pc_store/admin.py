@@ -1,4 +1,6 @@
 from django.contrib import admin
+
+from .forms import TrackAudioForm
 from .models import Album, AlbumTrack, Artist, Comment, Donation, Follow, ModerationAction, Profile, Track, Wallet, WalletTransaction
 
 
@@ -37,6 +39,7 @@ class ArtistAdmin(admin.ModelAdmin):
 
 @admin.register(Track)
 class TrackAdmin(admin.ModelAdmin):
+    form = TrackAudioForm
     list_display = ['title', 'artist', 'release_type', 'plays_count', 'is_explicit']
     list_filter = ['genre', 'release_type', 'is_explicit']
     search_fields = ['title', 'artist__user__username']

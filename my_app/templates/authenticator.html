@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block surface_class %}{% endblock %}
+{% block title %}{% translate "Двухэтапный вход" %}{% endblock %}
+{% block content %}
+<section class="surface-section service-panel auth-page" aria-labelledby="authenticator-title" data-page-dialog="{% url 'login' %}">
+    {% if codes %}
+    <h1 id="authenticator-title">{% translate "Резервные коды" %}</h1>
+    <p>{% translate "Сохрани коды отдельно. Каждый из них можно использовать один раз, чтобы подключить новое приложение." %}</p>
+    <ul class="authenticator-codes">
+        {% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}
+    </ul>
+    <a class="btn" href="{{ target }}">{% translate "Продолжить" %}</a>
+    {% else %}
+    <h1 id="authenticator-title">{% if secret %}{% translate "Подключи приложение-аутентификатор" %}{% else %}{% translate "Двухэтапный вход" %}{% endif %}</h1>
+    {% if secret %}
+    <p>{% translate "Отсканируй QR-код в приложении или введи ключ вручную. Затем введи код из приложения." %}</p>
+    <img class="authenticator-qr" src="data:image/png;base64,{{ qr }}" width="200" height="200" alt="{% translate 'QR-код приложения-аутентификатора' %}">
+    <p><code class="authenticator-key" data-setup-key>{{ secret }}</code></p>
+    {% else %}
+    <p>{% translate "Введи код из приложения. Если потерял к нему доступ, используй резервный код." %}</p>
+    {% endif %}
+    <form class="panel" method="post" action="{% url 'verify_authenticator' %}">
+        {% csrf_token %}
+        {% if error %}<p class="alert alert-error" role="alert">{{ error }}</p>{% endif %}
+        {{ form.non_field_errors }}
+        {% include 'includes/field.html' with field=form.code %}
+        <button class="btn" type="submit">{% translate "Подтвердить" %}</button>
+    </form>
+    {% endif %}
+</section>
+{% endblock %}

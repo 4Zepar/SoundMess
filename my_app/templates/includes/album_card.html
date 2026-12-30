@@ -1,16 +1,15 @@
 {% load i18n %}
 {% load music %}
-<article class="music-card" data-list-item="{{ album.pk }}">
-    <a class="music-card-art" href="{{ album.get_absolute_url }}"
-        aria-label="{{ album.title }}{% if show_new %} — новый релиз{% endif %}">
+<article class="music-card" aria-label="{{ album.title }}" data-list-item="{% if show_release_type %}album-{% endif %}{{ album.pk }}">
+    <div class="cover-frame cover-tile">
+    <a class="music-card-art cover-image" href="{{ album.get_absolute_url }}"
+        aria-label="{{ album.title }}{% if show_new %} · NEW{% endif %}">
         {% with cover=album.cover_url %}
 
         {% if cover %}
         <img src="{{ cover }}" alt="" loading="lazy">
         {% else %}
-        <span class="art-placeholder">
-            {% include 'includes/icon.html' with name='disc' %}
-        </span>
+        {% include 'includes/pixel_cover.html' with object_id=album.pk icon='disc' %}
         {% endif %}
 
         {% endwith %}
@@ -18,8 +17,31 @@
         <span class="music-card-new" aria-hidden="true">NEW</span>
         {% endif %}
     </a>
-    <a class="music-card-title" href="{{ album.get_absolute_url }}">{{ album.title }}</a>
+    <div class="cover-controls">
+        {% include 'includes/cover_pin.html' with kind='album' item=album pinned=album.is_pinned only %}
+        <button class="icon-button cover-play" type="button" data-media-play="album" data-media-id="{{ album.pk }}" data-media-name="{{ album.title }}" aria-label="{% translate 'Воспроизвести' %} · {{ album.title }}">{% include 'includes/icon.html' with name='play' %}</button>
+        {% include 'includes/media_options.html' with kind='album' item=album %}
+        {% if album.is_public and album.moderation_status == 'approved' %}
+        <button class="icon-button cover-like" type="button" data-save-album="{{ album.pk }}" aria-label="{% translate 'Нравится' %} · {{ album.title }}" aria-pressed="{{ album.is_saved|yesno:'true,false' }}">{% include 'includes/icon.html' with name='heart' small=True %}</button>
+        {% endif %}
+    </div>
+    </div>
+    {% if show_release_type %}
+        <div class="artist-card-title">
+            <a class="music-card-title" href="{{ album.get_absolute_url }}">{{ album.title }}</a>
+            {% if album.has_explicit_tracks %}{% include 'includes/explicit_badge.html' %}{% endif %}
+        </div>
+        <a class="artist-card-byline" href="{{ artist.get_absolute_url }}">{{ artist.name }}</a>
+    {% else %}
+        <a class="music-card-title" href="{{ album.get_absolute_url }}">{{ album.title }}</a>
+    {% endif %}
+    {% if show_release_type %}
+        {% include 'includes/artist_release_type.html' with icon='disc' label=album.get_release_type_display year=album.release_year %}
+    {% elif show_release_year %}
+        {% if album.release_year %}<p class="music-card-caption">{{ album.release_year }}</p>{% endif %}
+    {% else %}
     <p class="music-card-caption">{{ album.artist_name }} · {{ album.track_count|default:0 }} {% translate "треков" %}</p>
+    {% endif %}
     {% if show_status or show_management %}
     <div class="music-card-management">
         {% include 'includes/status.html' with item=album %}

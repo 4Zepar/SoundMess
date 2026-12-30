@@ -23,7 +23,9 @@
         {% elif not run.completed_at %}
         <p class="muted">{% translate "Синхронизация выполняется." %}</p>
         {% endif %}
-        <p>{% translate "Добавлено" %} {{ run.imported }} {% translate "· обновлено" %} {{ run.updated }} {% translate "· недоступно" %} {{ run.unavailable }}</p>
+        <p>{% if run.kind == 'search' %}{% translate "Внешний поиск" %} · {% endif %}
+            {% translate "Добавлено" %} {{ run.imported }} {% translate "· обновлено" %} {{ run.updated }}
+            {% translate "· недоступно" %} {{ run.unavailable }} · {% translate "не подтверждено" %} {{ run.unverified }}</p>
     </article>
     {% empty %}
     <p class="muted">{% translate "История появится после первого запуска" %} <code>manage.py sync_catalog</code>.</p>

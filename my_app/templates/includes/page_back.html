@@ -1,0 +1,6 @@
+{% load i18n %}
+{% url 'home' as home_url %}
+<a class="profile-back page-back" href="{{ back_url|default:home_url }}" data-page-back aria-label="{% translate 'Назад' %}"
+    {% if not dialog_back and not back_url %}{% with page=request.resolver_match.url_name %}{% if page == 'release_list' or page == 'artist_list' or page == 'radio_page' or page == 'profile' or page == 'feed' %}data-back-home{% endif %}{% endwith %}{% endif %}>
+    {% include 'includes/icon.html' with name='back' small=True %}
+</a>

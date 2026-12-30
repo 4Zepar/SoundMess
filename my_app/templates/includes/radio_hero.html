@@ -1,42 +1,22 @@
 {% load i18n %}
-<section class="surface-section radio-hero radio-stage" aria-labelledby="radio-title">
+<section class="surface-section radio-hero" aria-labelledby="radio-title">
     <div class="radio-copy">
+        <div class="radio-station">
+            <span class="station-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span data-radio-station data-seed-label="{% translate 'Радио по треку' %}">{% translate 'Для меня' %}</span>
+        </div>
         <h1 id="radio-title">{% translate 'Радио SoundMess' %}</h1>
         <p>{% translate 'Новые треки и знакомые артисты в одном потоке.' %}</p>
         <div class="radio-start">
-            <button class="btn" type="button" data-radio-mode="personal">
-                {% include 'includes/icon.html' with name='play' %} {% translate 'Для меня' %}
+            <button class="btn radio-play" type="button" data-radio-main data-radio-mode="personal">
+                {% include 'includes/icon.html' with name='play' %}<span>{% translate 'Слушать' %}</span>
             </button>
-            <details class="radio-settings">
-                <summary>{% translate 'Радио по жанру' %}</summary>
-                <div class="radio-genres">
-                    {% for genre, label in radio_genres %}
-                    <button class="btn btn-ghost" type="button" data-radio-mode="genre" data-radio-genre="{{ genre }}">{{ label }}</button>
-                    {% endfor %}
-                </div>
-            </details>
+            <button class="icon-button radio-next" type="button" data-radio-next hidden aria-label="{% translate 'Следующий трек' %}">
+                {% include 'includes/icon.html' with name='next' %}
+            </button>
         </div>
-        {% if user.is_authenticated %}
-        <details class="radio-settings radio-preferences">
-            <summary>{% translate 'Мои жанры' %}</summary>
-            <form data-radio-preferences>
-                <fieldset>
-                    <legend>{% translate 'Что тебе хочется слушать чаще?' %}</legend>
-                    <div class="radio-genres">
-                        {% for genre, label in radio_genres %}
-                        <label><input type="checkbox" name="genre" value="{{ genre }}"{% if genre in preferred_genres %} checked{% endif %}> {{ label }}</label>
-                        {% endfor %}
-                    </div>
-                </fieldset>
-                <button class="btn btn-secondary" type="submit">{% translate 'Сохранить' %}</button>
-            </form>
-        </details>
-        {% endif %}
         <p class="radio-status" data-radio-status role="status"></p>
+        <button class="btn btn-secondary" type="button" data-station-undo hidden>{% translate 'Отменить последнюю настройку станции' %}</button>
     </div>
-    <div class="radio-visual" aria-hidden="true">
-        <div class="radio-wave">
-            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-        </div>
-    </div>
+    <div class="radio-record" data-radio-record hidden></div>
 </section>

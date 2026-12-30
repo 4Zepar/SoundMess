@@ -1,7 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n %}
-
-{% load music %}
+{% load i18n l10n music %}
 
 {% block surface_class %}{% endblock %}
 
@@ -11,29 +9,21 @@
 
 {% block content %}
 
-<section class="surface-section detail-hero release-hero" aria-labelledby="album-title">
-    {% if album.is_public and album.published_at %}
-    <div class="release-date">
-        {% translate "Дата публикации ·" %} <time datetime="{{ album.published_at|date:'c' }}">{{ album.published_at|date:'d.m.Y' }}</time>
-    </div>
-    {% endif %}
+<section class="surface-section detail-hero release-hero album-hero" aria-labelledby="album-title">
     <div class="detail-art">
         {% with cover=album.cover_url %}
 
         {% if cover %}
         <img src="{{ cover }}" alt="">
         {% else %}
-        <span class="art-placeholder">
-            {% include 'includes/icon.html' with name='disc' %}
-        </span>
+        {% include 'includes/pixel_cover.html' with object_id=album.pk icon='disc' %}
         {% endif %}
 
         {% endwith %}
 
     </div>
     <div class="detail-info">
-        <h1 id="album-title">{{ album.title }}</h1>
-        <p>
+        <p class="release-kind">
             {% if album.is_favorite_folder %}
             {% translate "Любимые треки" %}
             {% elif album.is_public %}
@@ -41,32 +31,75 @@
             {% else %}
             {% translate "Личный плейлист" %}
             {% endif %}
-            · {{ album.artist_name }} · {{ tracks.count }} {% translate "треков" %}
+        </p>
+        <h1 id="album-title" title="{{ album.title }}">{{ album.title }}</h1>
+        <div class="release-byline">
+            {% if release_artist %}
+            <a class="release-artist" href="{{ release_artist.get_absolute_url }}" title="{{ release_artist.name }}">
+                <span class="release-artist-avatar">
+                    {% with avatar=release_artist.avatar_url %}
+                    {% if avatar %}
+                    <img src="{{ avatar }}" alt="">
+                    {% else %}
+                    <span aria-hidden="true">{{ release_artist.name|first|upper }}</span>
+                    {% endif %}
+                    {% endwith %}
+                </span>
+                <span class="release-artist-name">{{ release_artist.name }}</span>
+            </a>
+            {% elif album.owner_id or album.external_artist_id %}
+            <span class="release-artist-name">{{ album.artist_name }}</span>
+            {% endif %}
             {% if album.release_year %}
-            ·
-            {{ album.release_year }}
+            <time datetime="{{ album.release_year|unlocalize }}">{{ album.release_year }}</time>
             {% endif %}
-        </p>
-        {% if album.description %}
-        <p>{{ album.description }}</p>
-        {% endif %}
-        {% if album.source_url %}
-        <p>{% translate "Здесь собраны треки релиза, доступные в каталоге SoundMess." %}
-            <a href="{{ album.source_url }}" target="_blank" rel="noopener noreferrer">{% translate "Полный релиз на" %} {{ album.source_label }}</a>
-        </p>
-        {% endif %}
-        {% if album.owner == user and album.moderation_note %}
-        <div class="alert alert-info">{{ album.moderation_note }}</div>
-        {% endif %}
+        </div>
 
+        <dl class="release-facts">
+            <div><dt>{% translate "Треки" %}</dt><dd>{{ page_obj.paginator.count }}</dd></div>
+            {% if release_duration %}
+            <div><dt>{% translate "Длительность" %}</dt><dd>{{ release_duration|duration }}</dd></div>
+            {% endif %}
+        </dl>
         <div class="button-row">
-
-            {% if album.is_public %}
-
-            {% include 'includes/status.html' with item=album %}
-
+            {% if release_queue %}
+            {{ release_queue|json_script:"release-track-queue" }}
+            <button class="btn release-play" type="button" data-play-release="release:{{ album.pk }}">
+                {% include 'includes/icon.html' with name='play' small=True %}
+                <span>{% translate "Слушать" %}</span>
+            </button>
             {% endif %}
 
+            {% if can_save_album %}
+            {% include 'includes/radio_button.html' with kind='album' seed=album.pk name=album.title label=_("Радио по альбому") %}
+            {% elif not album.is_public and page_obj.paginator.count %}
+            {% include 'includes/radio_button.html' with kind='album' seed=album.pk name=album.title label=_("Радио по плейлисту") %}
+            {% endif %}
+            {% include 'includes/media_options.html' with kind='album' item=album %}
+            {% if can_save_album %}
+            <form method="post" action="{% url 'add_album_to_favorites' album.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="saved" value="{{ is_saved|yesno:'false,true' }}">
+                <button class="btn btn-secondary release-like{% if is_saved %} is-liked{% endif %}" type="submit"
+                    aria-label="{% translate 'Нравится' %}" aria-pressed="{{ is_saved|yesno:'true,false' }}">
+                    {% include 'includes/icon.html' with name='heart' small=True %}
+                    <span>{{ album_like_count }}</span>
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<section class="surface-section surface-results album-tracks" aria-labelledby="tracks-title"
+    data-album-title="{{ album.title }}" data-album-url="{{ album.get_absolute_url }}" data-album-cover="{{ album.cover_url }}">
+    <div class="section-head">
+        <h2 id="tracks-title">{% translate "Треки" %}</h2>
+        {% if album.is_public and album.moderation_status != 'approved' or user == album.owner and not album.is_favorite_folder %}
+        <div class="button-row">
+            {% if album.is_public and album.moderation_status != 'approved' %}
+            {% include 'includes/status.html' with item=album %}
+            {% endif %}
             {% if user == album.owner and not album.is_favorite_folder %}
             <a class="btn btn-secondary"
                 href="{% if album.is_public %}{% url 'edit_release' album.id %}{% else %}{% url 'edit_album' album.id %}{% endif %}">
@@ -79,33 +112,21 @@
                     {% include 'includes/icon.html' with name='trash' small=True %}
                     {% translate "Удалить" %}</button>
             </form>
-
             {% endif %}
-
-            {% if can_save_album %}
-            <form method="post" action="{% url 'add_album_to_favorites' album.id %}">
-                {% csrf_token %}
-                <input type="hidden" name="saved" value="{{ is_saved|yesno:'false,true' }}"><button
-                    class="btn btn-secondary">
-                    {% include 'includes/icon.html' with name='library' small=True %}
-
-                    {% if is_saved %}
-                    {% translate "Убрать из медиатеки" %}
-                    {% else %}
-                    {% translate "В медиатеку" %}
-                    {% endif %}
-                </button>
-            </form>
-            {% endif %}
-
         </div>
+        {% endif %}
     </div>
-</section>
-
-<section class="surface-section surface-results" aria-labelledby="tracks-title">
-    <div class="section-head">
-        <h2 id="tracks-title">{% translate "Треки" %}</h2>
-    </div>
+    {% if album.description %}
+    <p class="release-description">{{ album.description }}</p>
+    {% endif %}
+    {% if album.is_public and album.published_at and not album.source_provider %}
+    <p class="release-credit">
+        {% translate "Дата публикации ·" %} <time datetime="{{ album.published_at|date:'Y-m-d\TH:i:sO' }}">{{ album.published_at|date:'d.m.Y' }}</time>
+    </p>
+    {% endif %}
+    {% if album.owner == user and album.moderation_note %}
+    <div class="alert alert-info">{{ album.moderation_note }}</div>
+    {% endif %}
     {% partialdef results inline %}
     {% if tracks %}
     <div class="track-list" id="list-results" data-list-items="results">
@@ -122,5 +143,21 @@
     {% include 'includes/load_more.html' %}
     {% endpartialdef %}
 </section>
+
+{% if other_albums %}
+<section class="surface-section related-releases" aria-labelledby="other-albums-title">
+    <div class="section-head">
+        <h2 id="other-albums-title">{% translate "Другие альбомы исполнителя" %}</h2>
+        <a class="btn btn-ghost" href="{{ release_artist.get_absolute_url }}#artist-releases-title">
+            {% translate "Все релизы" %}
+        </a>
+    </div>
+    <div class="card-grid">
+        {% for other_album in other_albums %}
+        {% include 'includes/album_card.html' with album=other_album show_release_year=True %}
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
 
 {% endblock %}

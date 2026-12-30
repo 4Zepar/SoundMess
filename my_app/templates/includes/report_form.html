@@ -1,0 +1,11 @@
+{% load i18n %}
+<details>
+    <summary>{% translate "Пожаловаться" %}</summary>
+    <form method="post" action="{{ report_url }}" data-native>
+        {% csrf_token %}
+        <label>{% translate "Причина жалобы" %}
+            <textarea name="reason" maxlength="1000" rows="2" required></textarea>
+        </label>
+        <button class="btn btn-secondary" type="submit">{% translate "Отправить жалобу" %}</button>
+    </form>
+</details>

@@ -1,0 +1,24 @@
+{% load static %}
+<style>
+    @font-face {
+        font-family: "Golos Text";
+        src: url("{% static 'pc_store/fonts/golos-text.woff2' %}") format("woff2");
+        font-weight: 400 900;
+        font-display: optional;
+    }
+    @font-face {
+        font-family: "Pixelify Sans";
+        src: url("{% static 'pc_store/fonts/pixelify-sans.woff2' %}") format("woff2");
+        font-weight: 400 700;
+        font-display: {% if inline_radio_css %}swap{% else %}optional{% endif %};
+    }
+    /* Pixelify Sans draws lowercase ы at capital height. */
+    @font-face {
+        font-family: "Pixelify Sans";
+        src: url("{% static 'pc_store/fonts/pixelify-sans.woff2' %}") format("woff2");
+        font-weight: 400 700;
+        font-display: {% if inline_radio_css %}swap{% else %}optional{% endif %};
+        unicode-range: U+044B;
+        size-adjust: 72%;
+    }
+</style>

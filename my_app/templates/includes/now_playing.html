@@ -1,50 +1,56 @@
 {% load i18n %}
-<dialog id="now-playing" class="now-playing" aria-labelledby="now-title">
+<dialog id="now-playing" class="now-playing dialog-surface" aria-labelledby="now-title">
     <header class="now-header">
         <p id="now-context">{% translate "Сейчас играет" %}</p>
-        <button type="button" class="icon-button" data-close-dialog aria-label="{% translate 'Свернуть плеер' %}" autofocus>
+        <button type="button" class="icon-button dialog-close" data-close-dialog aria-label="{% translate 'Свернуть плеер' %}" autofocus>
             {% include 'includes/icon.html' with name='pixel-close' %}
         </button>
     </header>
-    <div class="now-art">
-        <img id="now-cover" alt="" hidden>
-        <span id="now-placeholder">{% include 'includes/icon.html' with name='music' %}</span>
+    <div class="now-scroll">
+        <div class="now-art">
+            <img id="now-cover" src="data:image/gif;base64,R0lGODlhAQABAIEAAAAAAAAAAAAAAAAAACH5BAEAAAAALAAAAAABAAEAAAgEAAEEBAA7" alt="" hidden>
+            <span id="now-placeholder">{% include 'includes/icon.html' with name='music' %}</span>
+        </div>
+        <div class="now-track">
+            <h2 id="now-title">{% translate "Сейчас играет" %}</h2>
+            <a id="now-artist" class="now-artist"></a>
+            <p id="now-meta" class="muted" hidden></p>
+        </div>
+        <div class="now-timeline">
+            <input class="ui-range" id="now-progress" type="range" min="0" max="0" value="0" step="0.1" aria-label="{% translate 'Позиция воспроизведения' %}">
+            <div><span id="now-current-time">0:00</span><span id="now-total-time">0:00</span></div>
+        </div>
+        <div class="now-controls" role="group" aria-label="{% translate 'Аудиоплеер' %}">
+            <button type="button" class="icon-button" data-player-control="shuffle" aria-label="{% translate 'Перемешать' %}" aria-pressed="false">{% include 'includes/icon.html' with name='shuffle' %}</button>
+            <button type="button" class="icon-button" data-player-control="prev" aria-label="{% translate 'Предыдущий трек' %}">{% include 'includes/icon.html' with name='previous' %}</button>
+            <button type="button" class="player-toggle" data-player-control="toggle" aria-label="{% translate 'Воспроизвести' %}">{% include 'includes/icon.html' with name='play' %}</button>
+            <button type="button" class="icon-button" data-player-control="next" aria-label="{% translate 'Следующий трек' %}">{% include 'includes/icon.html' with name='next' %}</button>
+            <button type="button" class="icon-button" data-player-control="repeat" aria-label="{% translate 'Повторять трек' %}" aria-pressed="false">{% include 'includes/icon.html' with name='repeat' %}</button>
+        </div>
+        <div class="now-actions">
+            <button id="now-like" type="button" class="icon-button" data-like-id="" aria-label="{% translate 'Добавить в любимое' %}" aria-pressed="false">{% include 'includes/icon.html' with name='heart' %}</button>
+            <button type="button" class="icon-button" id="now-options" data-media-options="track" aria-haspopup="menu" aria-expanded="false" aria-controls="media-menu" aria-label="{% translate 'Ещё' %}">{% include 'includes/icon.html' with name='more' %}</button>
+            <button type="button" class="icon-button" data-player-control="queue" aria-haspopup="dialog" aria-label="{% translate 'Открыть очередь' %}">{% include 'includes/icon.html' with name='library' %}</button>
+            <a id="now-comments" class="icon-button" hidden>{% include 'includes/icon.html' with name='comment' %}<span class="sr-only">{% translate 'Комментарии к треку' %}</span></a>
+            <button type="button" class="icon-button" data-player-control="mute" aria-label="{% translate 'Выключить звук' %}">{% include 'includes/icon.html' with name='volume' %}</button>
+            <button type="button" class="btn btn-secondary" data-radio-dislike aria-pressed="false" hidden>{% translate "Не нравится" %}</button>
+        </div>
+        <label class="now-volume">
+            {% translate "Громкость" %}
+            <input class="ui-range" id="now-volume" type="range" min="0" max="1" step="0.01" value="0.8">
+        </label>
+        <p id="now-status" class="muted" role="status" hidden></p>
+        <section id="now-release" class="now-section" hidden>
+            <h3>{% translate "Релиз" %}</h3>
+            <a id="now-release-link"></a>
+        </section>
+        <div id="now-lyrics" class="now-section" hidden>
+            <details><summary>{% translate "Текст песни" %}</summary><p id="now-lyrics-text"></p></details>
+        </div>
+        <section id="now-related" class="now-section" hidden>
+            <h3>{% translate "Похожие треки" %}</h3>
+            {% include 'includes/loading_rows.html' %}
+            <ul id="now-related-list"></ul>
+        </section>
     </div>
-    <div class="now-track">
-        <h2 id="now-title"></h2>
-        <a id="now-artist" class="now-artist"></a>
-        <p id="now-meta" class="muted" hidden></p>
-    </div>
-    <div class="now-timeline">
-        <input id="now-progress" type="range" min="0" max="0" value="0" step="0.1" aria-label="{% translate 'Позиция воспроизведения' %}">
-        <div><span id="now-current-time">0:00</span><span id="now-total-time">0:00</span></div>
-    </div>
-    <div class="now-controls" aria-label="Воспроизведение">
-        <button type="button" class="icon-button" data-player-control="shuffle" aria-label="{% translate 'Перемешать' %}" aria-pressed="false">{% include 'includes/icon.html' with name='shuffle' %}</button>
-        <button type="button" class="icon-button" data-player-control="prev" aria-label="{% translate 'Предыдущий трек' %}">{% include 'includes/icon.html' with name='previous' %}</button>
-        <button type="button" class="player-toggle" data-player-control="toggle" aria-label="{% translate 'Воспроизвести' %}">{% include 'includes/icon.html' with name='play' %}</button>
-        <button type="button" class="icon-button" data-player-control="next" aria-label="{% translate 'Следующий трек' %}">{% include 'includes/icon.html' with name='next' %}</button>
-        <button type="button" class="icon-button" data-player-control="repeat" aria-label="{% translate 'Повторять трек' %}" aria-pressed="false">{% include 'includes/icon.html' with name='repeat' %}</button>
-    </div>
-    <div class="now-actions">
-        <button id="now-like" type="button" class="icon-button" data-like-id="" aria-label="{% translate 'Добавить в любимое' %}" aria-pressed="false">{% include 'includes/icon.html' with name='heart' %}</button>
-        <button id="now-add" type="button" class="icon-button" data-add-track="" aria-label="{% translate 'Добавить в плейлист' %}">{% include 'includes/icon.html' with name='plus' %}</button>
-        <button type="button" class="icon-button" data-player-control="queue" aria-haspopup="dialog" aria-label="{% translate 'Открыть очередь' %}">{% include 'includes/icon.html' with name='library' %}</button>
-        <a id="now-comments" class="icon-button" aria-label="{% translate 'Комментарии к треку' %}">{% include 'includes/icon.html' with name='comment' %}</a>
-        <button type="button" class="icon-button" data-player-control="mute" aria-label="{% translate 'Выключить звук' %}">{% include 'includes/icon.html' with name='volume' %}</button>
-        <button type="button" class="btn btn-secondary" data-radio-dislike aria-pressed="false" hidden>{% translate "Не нравится" %}</button>
-    </div>
-    <p id="now-status" class="muted" role="status" hidden></p>
-    <section id="now-release" class="now-section" hidden>
-        <h3>{% translate "Релиз" %}</h3>
-        <a id="now-release-link"></a>
-    </section>
-    <section id="now-lyrics" class="now-section" hidden>
-        <details><summary>{% translate "Текст песни" %}</summary><p id="now-lyrics-text"></p></details>
-    </section>
-    <section id="now-related" class="now-section" hidden>
-        <h3>{% translate "Похожие треки" %}</h3>
-        <ul id="now-related-list"></ul>
-    </section>
-    <a id="now-source" class="now-source muted" target="_blank" rel="noopener noreferrer" hidden></a>
 </dialog>

@@ -61,7 +61,7 @@
         {% else %}
         <p class="feed-label">
             <span>{% translate "Новый сингл" %}</span>
-            <time datetime="{{ entry.date|date:'c' }}">{{ entry.date|date:'d.m.Y' }}</time>
+            <time datetime="{{ entry.date|date:'Y-m-d\TH:i:sO' }}">{{ entry.date|date:'d.m.Y' }}</time>
         </p>
         {% include 'includes/track_item.html' with track=entry.item %}
         {% endif %}

@@ -1,36 +1,45 @@
-const SVG_NS = 'http://www.w3.org/2000/svg';
 const PIXEL = 3;
-const FRAME_MS = 100;
+const AMBIENT_FRAME_MS = 1000 / 30;
 const TREE_WIDTH_SCALE = 1.2;
 const TREE_HEIGHT_SCALE = 1.26;
 const TREE_Y_OFFSET = 18;
 const ROOT_X = 715;
 const ROOT_Y = 245 * TREE_HEIGHT_SCALE + TREE_Y_OFFSET;
-const SHADE_COUNT = 6;
+const SHADES = ['shadow', 'muted', 'mid', 'bright', 'accent', 'highlight'];
 const MOTION_KEY = 'soundmess.ambient-paused';
 
-function sampleBranch(path) {
-    const length = path.getTotalLength();
-    const width = Number(path.dataset.width);
+function ambientWind(time) {
+    return { gust: Math.sin(time * 1.05), ripple: Math.sin(time * 1.7) };
+}
+
+function sampleBranch(branch) {
+    const points = Array.from(branch.points, point => ({ x: point.x, y: point.y, distance: 0 }));
+    for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1], b = points[i];
+        b.distance = a.distance + Math.hypot(b.x - a.x, b.y - a.y);
+    }
+    const length = points.at(-1).distance;
+    const width = Number(branch.dataset.width);
     const steps = Math.ceil(length / 1.4);
     const samples = [];
-
+    let segment = 0;
     for (let step = 0; step <= steps; step++) {
         const progress = step / steps;
-        const distance = length * progress;
-        const point = path.getPointAtLength(distance);
-        const next = path.getPointAtLength(Math.min(length, distance + 1));
-        const x = ROOT_X + (point.x - ROOT_X) * TREE_WIDTH_SCALE;
-        const y = point.y * TREE_HEIGHT_SCALE + TREE_Y_OFFSET;
-        const angle = Math.atan2(
-            (next.y - point.y) * TREE_HEIGHT_SCALE,
-            (next.x - point.x) * TREE_WIDTH_SCALE,
-        );
+        const distance = progress * length;
+        while (segment < points.length - 2 && distance > points[segment + 1].distance) segment++;
+        const point = points[segment];
+        const next = points[segment + 1];
+        const t = (distance - point.distance) / (next.distance - point.distance);
+        const dx = (next.x - point.x) * TREE_WIDTH_SCALE;
+        const dy = (next.y - point.y) * TREE_HEIGHT_SCALE;
+        const x = ROOT_X + (point.x - ROOT_X) * TREE_WIDTH_SCALE + dx * t;
+        const y = point.y * TREE_HEIGHT_SCALE + TREE_Y_OFFSET + dy * t;
+        const size = Math.hypot(dx, dy) || 1;
         samples.push({
             x,
             y,
-            normalX: -Math.sin(angle),
-            normalY: Math.cos(angle),
+            normalX: -dy / size,
+            normalY: dx / size,
             radius: width * (1 - progress) ** 1.65 / 2,
             flex: Math.min(Math.hypot(x - ROOT_X, y - ROOT_Y) / 430, 1),
             ripple: Math.sin(x * .009 + y * .012),
@@ -48,24 +57,25 @@ function bendPoint(sample, gust, ripple) {
     };
 }
 
-function lightCell(cells, x, y, edge, leafColor) {
+function lightCell(grid, x, y, edge, leafColor) {
     const column = Math.floor(x / PIXEL);
     const row = Math.floor(y / PIXEL);
-    const key = `${column},${row}`;
-    const previous = cells.get(key);
-    if (previous && (!previous.edge || edge || leafColor !== undefined)) return;
+    const cellX = column - grid.firstColumn;
+    if (cellX < 0 || cellX >= grid.image.width || row < 0 || row >= grid.image.height) return;
+    const index = row * grid.image.width + cellX;
+    const coverage = grid.coverage[index];
+    if (coverage === 2 || (coverage && (edge || leafColor !== undefined))) return;
 
-    if (leafColor !== undefined) {
-        cells.set(key, { column, row, edge, color: leafColor });
-        return;
+    let color = leafColor;
+    if (color === undefined) {
+        const hash = Math.imul(column, 73856093) ^ Math.imul(row, 19349663);
+        const tone = (Math.imul(hash ^ (hash >>> 16), 2246822519) >>> 0) % 100;
+        if (edge && tone < 34) return;
+        color = tone < 20 ? 0 : tone < 46 ? 1 : tone < 69 ? 2 : tone < 90 ? 3 : tone < 98 ? 4 : 5;
+        if (edge) color = Math.max(0, color - 1);
     }
-
-    const hash = Math.imul(column, 73856093) ^ Math.imul(row, 19349663);
-    const tone = (Math.imul(hash ^ (hash >>> 16), 2246822519) >>> 0) % 100;
-    if (edge && tone < 34) return;
-
-    const color = tone < 20 ? 0 : tone < 46 ? 1 : tone < 69 ? 2 : tone < 90 ? 3 : tone < 98 ? 4 : 5;
-    cells.set(key, { column, row, edge, color: edge ? Math.max(0, color - 1) : color });
+    grid.coverage[index] = edge ? 1 : 2;
+    grid.pixels[index] = grid.palette[color];
 }
 
 export class AmbientTree {
@@ -78,10 +88,11 @@ export class AmbientTree {
         }
 
         const svg = document.querySelector('.ambient-tree');
-        const pixels = svg.querySelector('.ambient-pixels');
+        const canvas = svg.querySelector('canvas');
+        this.context = canvas?.getContext('2d');
         this.samples = [];
         this.leafOrigins = [];
-        for (const branch of svg.querySelectorAll('[data-width]')) {
+        for (const branch of svg.querySelectorAll('polyline[data-width]')) {
             const samples = sampleBranch(branch);
             this.samples.push(...samples);
             if (branch.hasAttribute('data-leaf-at')) {
@@ -89,19 +100,30 @@ export class AmbientTree {
                 this.leafOrigins.push(samples[index]);
             }
         }
-        this.paths = Array.from({ length: SHADE_COUNT }, () => {
-            const path = document.createElementNS(SVG_NS, 'path');
-            pixels.append(path);
-            return path;
-        });
+        if (this.context) {
+            const image = this.context.createImageData(canvas.width, canvas.height);
+            this.grid = {
+                image, pixels: new Uint32Array(image.data.buffer),
+                coverage: new Uint8Array(canvas.width * canvas.height),
+                firstColumn: canvas.parentNode.x.baseVal.value / PIXEL,
+            };
+        }
         this.time = 0;
-        this.timer = null;
+        this.frame = null;
+        this.tick = now => {
+            const elapsed = now - this.lastFrame;
+            if (elapsed >= AMBIENT_FRAME_MS - .5) {
+                this.time += Math.min(elapsed, 100) / 1000;
+                this.lastFrame = now;
+                this.drawFrame();
+            }
+            this.frame = requestAnimationFrame(this.tick);
+        };
         this.leaves = [];
         this.leafSpawns = [
             { singlePixel: false, nextTime: .35, minInterval: .42 },
             { singlePixel: true, nextTime: .6, minInterval: .31 },
         ];
-        this.drawFrame();
         this.reducedMotion.addEventListener('change', () => this.sync());
         document.addEventListener('visibilitychange', () => this.sync());
         document.addEventListener('click', event => {
@@ -117,35 +139,50 @@ export class AmbientTree {
         this.sync();
     }
 
+    refreshPalette() {
+        const style = getComputedStyle(document.documentElement);
+        const colors = SHADES.map(shade => style.getPropertyValue('--tree-pixel-' + shade).trim());
+        const key = colors.join('|');
+        if (key === this.paletteKey) return;
+        this.paletteKey = key;
+        // Resolve CSS colors, including color-mix(), once per theme change.
+        const strip = document.createElement('canvas');
+        strip.width = colors.length;
+        strip.height = 1;
+        const swatches = strip.getContext('2d', { willReadFrequently: true });
+        colors.forEach((color, index) => {
+            swatches.fillStyle = color;
+            swatches.fillRect(index, 0, 1, 1);
+        });
+        this.grid.palette = new Uint32Array(swatches.getImageData(0, 0, colors.length, 1).data.buffer);
+        this.drawFrame();
+    }
+
     drawFrame() {
-        const cells = new Map();
-        const radioPulse = document.querySelector('.radio-stage.is-on') ? .28 * Math.sin(this.time * 3.5) : 0;
-        const gust = Math.sin(this.time * 1.05) + radioPulse;
-        const ripple = Math.sin(this.time * 1.7);
+        const grid = this.grid;
+        grid.coverage.fill(0);
+        grid.pixels.fill(0);
+        const { gust, ripple } = ambientWind(this.time);
 
         // Bend the source geometry, then light cells on the same grid for every frame.
         for (const sample of this.samples) {
             const { x, y } = bendPoint(sample, gust, ripple);
-            lightCell(cells, x, y, false);
+            lightCell(grid, x, y, false);
 
             for (let offset = 1.8; offset < sample.radius; offset += PIXEL) {
                 const dx = sample.normalX * offset;
                 const dy = sample.normalY * offset;
                 const edge = offset > sample.radius * .6;
-                lightCell(cells, x + dx, y + dy, edge);
-                lightCell(cells, x - dx, y - dy, edge);
+                lightCell(grid, x + dx, y + dy, edge);
+                lightCell(grid, x - dx, y - dy, edge);
             }
         }
 
-        this.drawLeaves(cells, gust, ripple);
-        const shades = this.paths.map(() => []);
-        for (const { column, row, color } of cells.values()) {
-            shades[color].push(`M${column * PIXEL} ${row * PIXEL}h${PIXEL}v${PIXEL}h-${PIXEL}z`);
-        }
-        this.paths.forEach((path, index) => path.setAttribute('d', shades[index].join('')));
+        this.drawLeaves(grid, gust, ripple);
+        this.context.putImageData(grid.image, 0, 0);
     }
 
-    drawLeaves(cells, gust, ripple) {
+    drawLeaves(grid, gust, ripple) {
         for (const spawn of this.leafSpawns) {
             if (!this.leafOrigins.length || this.time < spawn.nextTime) continue;
 
@@ -169,27 +206,27 @@ export class AmbientTree {
             const x = leaf.x + leaf.drift * age + leaf.flutter * Math.sin(age * 3);
             const y = leaf.y + leaf.speed * age + 1.5 * age ** 2;
             const color = age > leaf.duration - .7 ? leaf.color - 1 : leaf.color;
-            lightCell(cells, x, y, false, color);
+            lightCell(grid, x, y, false, color);
             if (!leaf.singlePixel) {
                 const side = leaf.drift < 0 ? -PIXEL : PIXEL;
-                lightCell(cells, x + side, y, false, Math.min(color, 4));
-                lightCell(cells, x, y + PIXEL, false, color - 1);
+                lightCell(grid, x + side, y, false, Math.min(color, 4));
+                lightCell(grid, x, y + PIXEL, false, color - 1);
             }
         }
     }
 
     sync() {
         const active = !this.paused && !this.reducedMotion.matches;
-        if (active && !document.hidden) {
-            if (this.timer === null) {
-                this.timer = setInterval(() => {
-                    this.time += FRAME_MS / 1000;
-                    this.drawFrame();
-                }, FRAME_MS);
+        document.documentElement.toggleAttribute('data-ambient-paused', !active);
+        if (this.context) this.refreshPalette();
+        if (active && !document.hidden && this.context) {
+            if (this.frame === null) {
+                this.lastFrame = performance.now();
+                this.frame = requestAnimationFrame(this.tick);
             }
-        } else {
-            clearInterval(this.timer);
-            this.timer = null;
+        } else if (this.frame !== null) {
+            cancelAnimationFrame(this.frame);
+            this.frame = null;
         }
 
         for (const button of document.querySelectorAll('[data-ambient-toggle]')) {

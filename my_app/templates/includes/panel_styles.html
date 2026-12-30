@@ -1,0 +1,5 @@
+{% load static %}
+{% with sheets="app theme controls listening" %}{% for sheet in sheets.split %}
+<link rel="stylesheet" href="{% static 'pc_store/css/'|add:sheet|add:'.css' %}?v={% if sheet == 'listening' %}artist-pins{% elif sheet == 'theme' %}radio-pixels{% else %}radio-paint{% endif %}"{% if deferred %} data-panel-style media="print" onload="this.onload=null; this.media='all'" onerror="this.media='all'"{% endif %}>
+{% endfor %}
+{% endwith %}

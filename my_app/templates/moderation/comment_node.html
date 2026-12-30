@@ -6,7 +6,7 @@
         <div>
             <p class="moderation-comment-kind">{% if comment.parent_id %}{% translate "Ответ" %}{% else %}{% translate "Начало ветки" %}{% endif %} · #{{ comment.id }}</p>
             <h3>{{ comment.author.username }}</h3>
-            <p class="moderation-comment-meta"><time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:'d.m.Y H:i' }}</time>
+            <p class="moderation-comment-meta"><time datetime="{{ comment.created_at|date:'Y-m-d\TH:i:sO' }}">{{ comment.created_at|date:'d.m.Y H:i' }}</time>
                 · {{ comment.timestamp_seconds|duration }}
                 {% if comment.descendant_count %} {% translate "· Ответов:" %} {{ comment.descendant_count }}{% endif %}</p>
         </div>

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block surface_class %}{% endblock %}
+{% block title %}{% translate 'Похожие исполнители' %} · {{ artist.name }}{% endblock %}
+{% block page_back %}{% endblock %}
+{% block content %}
+<section class="surface-section service-panel artist-list-page similar-artists" aria-labelledby="artist-list-title">
+    <header class="artist-list-header">
+        {% include 'includes/page_back.html' with back_url=artist.get_absolute_url %}
+        <h1 id="artist-list-title">{% blocktranslate with name=artist.name %}Похожие исполнители на {{ name }}{% endblocktranslate %}</h1>
+    </header>
+    {% partialdef results inline %}
+    {% if similar_artists %}
+        <div class="similar-artist-grid" id="list-results" data-list-items="results">
+            {% for other in similar_artists %}{% include 'includes/similar_artist.html' %}{% endfor %}
+        </div>
+    {% else %}<p class="artist-section-empty">{% translate 'В каталоге пока нет похожих исполнителей.' %}</p>{% endif %}
+    {% include 'includes/load_more.html' %}
+    {% endpartialdef %}
+</section>
+{% endblock %}

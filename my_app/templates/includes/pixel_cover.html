@@ -1,0 +1,4 @@
+<span class="art-placeholder art-placeholder--pixels"
+    data-pixel-pattern="{% if object_id|divisibleby:3 %}3{% elif object_id|divisibleby:2 %}2{% else %}1{% endif %}">
+    {% include 'includes/icon.html' with name=icon %}
+</span>

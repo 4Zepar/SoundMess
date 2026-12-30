@@ -10,7 +10,19 @@
     {% if filter_form.search.errors %}
     <div class="errorlist">{{ filter_form.search.errors }}</div>
     {% endif %}
-    <div class="filter-bar">
+    {% with active_filters=filter_form.active_filter_count %}
+    <div class="filter-mobile-actions">
+        <button class="btn btn-ghost filter-mobile-toggle" type="button" data-filter-toggle
+            aria-controls="catalog-filter-controls" aria-expanded="false" hidden>
+            {% include 'includes/icon.html' with name='filter' small=True %}
+            {% translate "Все фильтры" %}{% if active_filters %} <span class="tab-count">{{ active_filters }}</span>{% endif %}
+        </button>
+        {% if active_filters or filter_form.search.value %}
+        <a class="filter-reset" href="{{ request.path }}">{% translate "Сбросить фильтры" %}</a>
+        {% endif %}
+    </div>
+    {% endwith %}
+    <div class="filter-bar" id="catalog-filter-controls">
         {% for field in filter_form %}
         {% if field.name == 'genre' or field.name == 'mood' or field.name == 'tempo' or field.name == 'sort' %}
         <div class="filter-control{% if field.name == 'sort' %} filter-sort{% endif %}">

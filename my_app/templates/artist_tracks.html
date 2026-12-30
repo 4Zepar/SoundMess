@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block surface_class %}{% endblock %}
+{% block title %}{% if liked_only %}{% translate "У тебя в любимом" %}{% else %}{% translate "Популярные треки" %}{% endif %} · {{ artist.name }}{% endblock %}
+{% block page_back %}{% endblock %}
+
+{% block content %}
+<section class="surface-section service-panel artist-list-page" aria-labelledby="artist-list-title">
+    <header class="artist-list-header">
+        {% include 'includes/page_back.html' with back_url=artist.get_absolute_url %}
+        <div>
+            <h1 id="artist-list-title">{% if liked_only %}{% translate "У тебя в любимом" %}{% else %}{% translate "Популярные треки" %}{% endif %}</h1>
+            <a href="{{ artist.get_absolute_url }}">{{ artist.name }}</a>
+        </div>
+    </header>
+    {% include 'includes/artist_track_filters.html' %}
+    {% partialdef results inline %}
+        {% if page_obj.object_list %}
+        <div class="track-list" id="list-results" data-list-items="results">
+            {% for track in page_obj %}{% include 'includes/track_item.html' %}{% endfor %}
+        </div>
+        {% else %}
+        <p class="artist-section-empty">{% translate "Треки не найдены" %}</p>
+        {% endif %}
+        {% include 'includes/load_more.html' with loading_rows=True %}
+    {% endpartialdef %}
+</section>
+{% endblock %}

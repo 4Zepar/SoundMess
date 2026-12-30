@@ -20,7 +20,9 @@ class SocialTests(AppTestCase):
             self.assertEqual(response.json()['like_count'], 1)
         response = self.client.get(reverse('profile'))
         self.assertIn(self.track, response.context['favorite_tracks'])
-        self.client.post(url, '{"liked":false}', content_type='application/json')
+        self.track.likes.add(self.artist_user)
+        response = self.client.post(url, '{"liked":false}', content_type='application/json')
+        self.assertEqual(response.json()['like_count'], 1)
         self.assertFalse(self.track.likes.filter(pk=self.listener.pk).exists())
 
     def test_saved_album_is_independent_of_liked_tracks(self):
@@ -35,14 +37,19 @@ class SocialTests(AppTestCase):
         album = self.make_album()
         url = reverse('add_album_to_favorites', args=[album.pk])
         self.login(self.artist_user)
-        self.assertContains(self.client.get(album.get_absolute_url()), f'action="{url}"')
+        before = self.client.get(album.get_absolute_url())
+        self.assertContains(before, f'action="{url}"')
+        self.assertEqual(before.context['album_like_count'], 0)
         for _ in range(2):
             self.assertRedirects(self.client.post(url, {'saved': 'true'}), album.get_absolute_url())
         self.assertEqual(album.saved_by.filter(pk=self.artist_user.pk).count(), 1)
         self.assertIn(album, self.client.get(reverse('profile')).context['saved_albums'])
         self.assertFalse(self.track.likes.filter(pk=self.artist_user.pk).exists())
-        self.assertContains(self.client.get(album.get_absolute_url()), 'из медиатеки')
+        liked = self.client.get(album.get_absolute_url())
+        self.assertContains(liked, 'release-like is-liked')
+        self.assertEqual(liked.context['album_like_count'], 1)
         self.assertRedirects(self.client.post(url, {'saved': 'false'}), album.get_absolute_url())
+        self.assertEqual(self.client.get(album.get_absolute_url()).context['album_like_count'], 0)
         self.assertNotIn(album, self.client.get(reverse('profile')).context['saved_albums'])
 
     def test_own_private_or_unpublished_album_cannot_be_saved_as_a_release(self):

@@ -1,0 +1,5 @@
+<span class="artist-portrait" data-tone="{% if person.pk|divisibleby:4 %}slate{% elif person.pk|divisibleby:3 %}plum{% elif person.pk|divisibleby:2 %}olive{% else %}copper{% endif %}">
+    <span class="portrait-initial" aria-hidden="true">{{ person.name|first|upper }}</span>
+    {% with avatar=person.avatar_url %}{% if avatar %}<img src="{{ avatar }}" alt="" loading="lazy" decoding="async">{% endif %}{% endwith %}
+    {% if station %}<span class="portrait-radio">{% include 'includes/icon.html' with name='radio' small=True %}</span>{% endif %}
+</span>

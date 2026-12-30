@@ -11,6 +11,8 @@
         class="tab {% if request.resolver_match.url_name == 'moderation_comments' or request.resolver_match.url_name == 'moderation_track_comments' %}is-active{% endif %}"
         href="{% url 'moderation_comments' %}">{% translate "Комментарии" %}</a>
     {% if can_manage_users %}
+    <a class="tab {% if request.resolver_match.url_name == 'moderation_reports' %}is-active{% endif %}"
+        href="{% url 'moderation_reports' %}">{% translate "Жалобы" %}</a>
     <a class="tab {% if request.resolver_match.url_name == 'moderation_users' %}is-active{% endif %}"
         href="{% url 'moderation_users' %}">{% translate "Пользователи" %}</a>
     <a class="tab {% if request.resolver_match.url_name == 'moderation_catalog' %}is-active{% endif %}"

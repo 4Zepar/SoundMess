@@ -1,0 +1,9 @@
+<article class="similar-artist" data-list-item="{{ other.pk }}">
+    <div class="cover-tile artist-cover">
+        <a class="cover-image" href="{{ other.get_absolute_url }}" aria-label="{{ other.name }}">
+            {% include 'includes/artist_portrait.html' with person=other only %}
+        </a>
+        {% include 'includes/artist_cover_actions.html' with person=other following=other.is_following playable=other.has_playable_tracks %}
+    </div>
+    <a class="similar-name" href="{{ other.get_absolute_url }}">{{ other.name }}</a>
+</article>

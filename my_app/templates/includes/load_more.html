@@ -4,5 +4,6 @@
     data-loading="{% translate 'Загружаем…' %}" data-error="{% translate 'Не удалось загрузить продолжение.' %}">
     <a class="btn btn-ghost" href="?{% page_query page_obj.next_page_number page_parameter|default:'page' %}#{% if list_anchor %}{{ list_anchor }}{% else %}list-{{ list_name|default:'results' }}{% endif %}">{% translate 'Загрузить ещё' %}</a>
     <span class="muted" role="status"></span>
+    {% if loading_rows %}{% include 'includes/loading_rows.html' %}{% endif %}
 </div>
 {% endif %}

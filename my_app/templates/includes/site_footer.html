@@ -1,8 +1,15 @@
 {% load i18n %}
 <footer class="site-footer">
     <div class="site-footer-brand">
-        <a class="brand" href="{% url 'home' %}"><span>Sound<span class="brand-accent">Mess</span></span></a>
+        <a class="brand" href="{% url 'home' %}">
+            {% include 'includes/brand.html' %}
+        </a>
         <span>{% translate 'Независимая музыка и персональное радио' %}</span>
+        <span class="site-footer-source">{% translate 'Часть треков каталога предоставляется' %} <a href="https://www.jamendo.com/" target="_blank" rel="noopener noreferrer">Jamendo</a>.
+            {% if track.source_provider == 'jamendo' and track.source_url %}<a href="{{ track.source_url }}" target="_blank" rel="noopener noreferrer">{% translate 'Оригинал на' %} Jamendo</a>{% if track.source_license %} · <a href="{{ track.source_license }}" target="_blank" rel="noopener noreferrer">{% translate 'Лицензия Creative Commons' %}</a>{% endif %}
+            {% elif album.source_provider == 'jamendo' and album.source_url %}<a href="{{ album.source_url }}" target="_blank" rel="noopener noreferrer">{% translate 'Оригинал на' %} Jamendo</a>
+            {% elif artist.source_provider == 'jamendo' and artist.source_url %}<a href="{{ artist.source_url }}" target="_blank" rel="noopener noreferrer">{% translate 'Профиль на' %} Jamendo</a>{% endif %}
+        </span>
         <span>© {% now "Y" %} {% translate 'Лукерчик Даниил Сергеевич' %} · {% translate 'Дипломный проект' %}</span>
     </div>
     <nav aria-label="{% translate 'Ссылки внизу страницы' %}">

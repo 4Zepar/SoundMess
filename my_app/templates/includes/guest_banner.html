@@ -1,9 +1,5 @@
 {% load i18n %}
-<section class="guest-banner" aria-labelledby="guest-banner-title">
-    <span class="guest-banner-icon" aria-hidden="true">{% include 'includes/icon.html' with name='library' %}</span>
-    <div class="guest-banner-copy">
-        <h2 id="guest-banner-title">{% translate 'Вся музыка — в твоей медиатеке' %}</h2>
-        <p>{% translate 'Создай аккаунт для лайков, плейлистов и персонального радио.' %}</p>
-    </div>
-    <a class="btn" href="{% url 'register' %}">{% translate 'Создать аккаунт' %}</a>
-</section>
+<aside class="guest-banner">
+    <p>{% translate 'Создай аккаунт для лайков, плейлистов и персонального радио.' %}</p>
+    <a class="btn btn-secondary" href="{% url 'register' %}">{% translate 'Создать аккаунт' %}</a>
+</aside>

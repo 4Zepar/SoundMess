@@ -22,9 +22,6 @@ msgstr "3–5 minutes"
 msgid "7 дней"
 msgstr "7 days"
 
-msgid "Audius пока недоступен. Показаны результаты SoundMess."
-msgstr "Audius is unavailable. Showing results from SoundMess."
-
 msgid "JPG, PNG или WebP, до 5 МБ."
 msgstr "JPG, PNG, or WebP, up to 5 MB."
 
@@ -78,6 +75,9 @@ msgstr "Account blocked"
 
 msgid "Аккаунт создан"
 msgstr "Account created"
+
+msgid "Аккаунт уже подтверждён. Войдите в SoundMess."
+msgstr "This account is already confirmed. Sign in to SoundMess."
 
 msgid "Аккаунты, права доступа и балансы."
 msgstr "Accounts, permissions, and balances."
@@ -201,6 +201,9 @@ msgstr "Enable equalizer"
 
 msgid "Внешний вид"
 msgstr "Appearance"
+
+msgid "Внешний каталог пока недоступен. Показаны результаты SoundMess."
+msgstr "The external catalog is unavailable. Showing SoundMess results."
 
 msgid "Возвращён"
 msgstr "Refunded"
@@ -406,11 +409,11 @@ msgstr "Access denied"
 msgid "Доступный баланс"
 msgstr "Available balance"
 
+msgid "Другие альбомы исполнителя"
+msgstr "More albums by this artist"
+
 msgid "Другое"
 msgstr "Other"
-
-msgid "Если данные верны и запрос ожидает подтверждения, письмо будет отправлено."
-msgstr "If the credentials match a pending request, we will resend the email."
 
 msgid "Ещё"
 msgstr "More"
@@ -462,6 +465,9 @@ msgstr "Upload · "
 
 msgid "Закрыть"
 msgstr "Close"
+
+msgid "Закрыть уведомление"
+msgstr "Dismiss notification"
 
 msgid "Запись удалена из истории модерации."
 msgstr "Entry removed from moderation history."
@@ -553,8 +559,8 @@ msgstr "Transaction history"
 msgid "История появится после первого запуска"
 msgstr "History will appear after the first run of"
 
-msgid "Ищем в каталоге Audius…"
-msgstr "Searching the Audius catalog…"
+msgid "Ищем во внешнем каталоге…"
+msgstr "Searching the external catalog…"
 
 msgid "Ищем музыку…"
 msgstr "Finding music…"
@@ -892,6 +898,12 @@ msgstr "New playlist"
 msgid "Новый сингл"
 msgstr "New single"
 
+msgid "Нравится"
+msgstr "Like"
+
+msgid "Нужна новая ссылка"
+msgstr "A new link is needed"
+
 msgid "О себе"
 msgstr "About you"
 
@@ -1111,6 +1123,9 @@ msgstr "Support"
 msgid "Поддержка отправлена. Спасибо!"
 msgstr "Support sent. Thank you!"
 
+msgid "Подождите минуту перед повторной отправкой письма."
+msgstr "Wait a minute before requesting another email."
+
 msgid "Подписаться"
 msgstr "Follow"
 
@@ -1186,9 +1201,6 @@ msgstr "Be the first to comment."
 msgid "Показать"
 msgstr "Show"
 
-msgid "Полный релиз на"
-msgstr "Full release on"
-
 msgid "Пользователи"
 msgstr "Users"
 
@@ -1234,6 +1246,9 @@ msgstr "Popular"
 msgid "После одобрения заявки ты сможешь загружать треки и создавать релизы."
 msgstr "Once approved, you can upload tracks and create releases."
 
+msgid "После подтверждения можно будет войти в SoundMess."
+msgstr "After confirming, you can sign in to SoundMess."
+
 msgid "Последние действия"
 msgstr "Recent activity"
 
@@ -1249,6 +1264,9 @@ msgstr "Similar to the starting track"
 msgid "Похожие треки"
 msgstr "Similar tracks"
 
+msgid "Почтовый сервер принял письмо. Проверьте папки «Входящие» и «Спам»."
+msgstr "The mail server accepted the email. Check your inbox and spam folder."
+
 msgid "Предпросмотр изображения"
 msgstr "Image preview"
 
@@ -1257,6 +1275,9 @@ msgstr "Previous track"
 
 msgid "Пресет"
 msgstr "Preset"
+
+msgid "При локальном запуске письмо подтверждения сохраняется в папке my_app/mail-outbox. Откройте ссылку из письма."
+msgstr "When running locally, SoundMess saves the confirmation email in my_app/mail-outbox. Open the link in that email."
 
 msgid "Применить"
 msgstr "Apply"
@@ -1281,6 +1302,9 @@ msgstr "Release review"
 
 msgid "Проверка треков"
 msgstr "Track review"
+
+msgid "Проверьте имя пользователя и пароль."
+msgstr "Check your username and password."
 
 msgid "Проверьте сумму и причину изменения."
 msgstr "Check the amount and reason."
@@ -1801,6 +1825,9 @@ msgstr "Form"
 msgid "Хип-хоп"
 msgstr "Hip-hop"
 
+msgid "Часть треков каталога предоставляется"
+msgstr "Some tracks in the catalog are provided by"
+
 msgid "Черновик"
 msgstr "Draft"
 
@@ -1914,3 +1941,273 @@ msgstr "— account"
 
 msgid "— создавай, публикуй, наблюдай."
 msgstr "— create, publish, and track your releases."
+
+msgid "Моменты трека"
+msgstr "Track moments"
+
+msgid "Комментарии на шкале"
+msgstr "Comments on the timeline"
+
+msgid "Пиксели отмечают комментарии"
+msgstr "Pixels mark comments"
+
+msgid "Пока нет комментариев с таймкодами"
+msgstr "No timestamped comments yet"
+
+msgid "Популярные треки"
+msgstr "Popular tracks"
+
+msgid "Популярные альбомы"
+msgstr "Popular albums"
+
+msgid "Альбомы и синглы"
+msgstr "Albums and singles"
+
+msgid "У тебя в любимом"
+msgstr "In your favorites"
+
+msgid "Здесь появятся треки этого артиста, которым ты поставишь лайк."
+msgstr "Tracks you like by this artist will appear here."
+
+msgid "Публичных альбомов пока нет."
+msgstr "No public albums yet."
+
+msgid "Смотреть все"
+msgstr "View all"
+
+msgid "Код приглашения"
+msgstr "Invitation code"
+
+msgid "Приглашение недействительно или уже использовано."
+msgstr "This invitation has expired or has already been used."
+
+msgid "Двухэтапный вход"
+msgstr "Two-step sign-in"
+
+msgid "Резервные коды"
+msgstr "Backup codes"
+
+msgid "Сохрани коды отдельно. Каждый из них можно использовать один раз, чтобы подключить новое приложение."
+msgstr "Keep these codes somewhere safe. Each code can be used once to set up a new authenticator."
+
+msgid "Подключи приложение-аутентификатор"
+msgstr "Set up your authenticator"
+
+msgid "Отсканируй QR-код в приложении или введи ключ вручную. Затем введи код из приложения."
+msgstr "Scan the QR code or enter the setup key in your authenticator. Then enter the code from your app."
+
+msgid "QR-код приложения-аутентификатора"
+msgstr "Authenticator setup QR code"
+
+msgid "Введи код из приложения. Если потерял к нему доступ, используй резервный код."
+msgstr "Enter the code from your authenticator. If you lost access to it, use a backup code."
+
+msgid "Код из приложения"
+msgstr "Authenticator code"
+
+msgid "Код из приложения или резервный код"
+msgstr "Authenticator or backup code"
+
+msgid "Код неверен или уже использован."
+msgstr "This code is invalid or has already been used."
+
+msgid "Слишком много попыток. Попробуйте через пять минут."
+msgstr "Too many attempts. Try again in five minutes."
+
+msgid "Проверка пока недоступна. Попробуйте ещё раз."
+msgstr "Verification is temporarily unavailable. Try again."
+
+msgid "Слишком много попыток входа. Попробуйте через минуту."
+msgstr "Too many sign-in attempts. Try again in one minute."
+
+msgid "Слишком много запросов. Попробуйте через минуту."
+msgstr "Too many requests. Try again in one minute."
+
+msgid "В этой подборке пока мало музыки. Некоторые треки повторятся."
+msgstr "This station has a small catalog. Some tracks will repeat."
+
+msgid "Больше нового"
+msgstr "More discoveries"
+
+msgid "Трек недоступен"
+msgstr "Track unavailable"
+
+msgid "Скрыт артистом"
+msgstr "Hidden by the artist"
+
+msgid "Вернуть в каталог"
+msgstr "Restore to the catalog"
+
+msgid "Видимость"
+msgstr "Visibility"
+
+msgid "Любая видимость"
+msgstr "Any visibility"
+
+msgid "Скрыты артистом"
+msgstr "Hidden by the artist"
+
+msgid "В каталоге"
+msgstr "In the catalog"
+
+msgid "По умолчанию"
+msgstr "Default"
+
+msgid "Видимость можно изменить у одобренного трека."
+msgstr "Change visibility once the track has been approved."
+
+msgid "Трек скрыт из каталога."
+msgstr "The track has been hidden from the catalog."
+
+msgid "Трек снова доступен в каталоге."
+msgstr "The track is available in the catalog again."
+
+msgid "Аудио обрабатывается"
+msgstr "Processing audio"
+
+msgid "Не удалось обработать аудио. Загрузите файл заново."
+msgstr "Audio processing failed. Upload the file again."
+
+msgid "Сначала подготовьте аудиофайл."
+msgstr "Wait for the audio file to finish processing."
+
+msgid "Достигнут лимит треков артиста."
+msgstr "You have reached the track limit for this artist."
+
+msgid "Недостаточно места для аудиофайла."
+msgstr "There is not enough space for this audio file."
+
+msgid "Жалобы"
+msgstr "Reports"
+
+msgid "Пожаловаться"
+msgstr "Report"
+
+msgid "Причина жалобы"
+msgstr "Reason for reporting"
+
+msgid "Укажите причину жалобы."
+msgstr "Enter a reason for the report."
+
+msgid "Жалоба передана на проверку."
+msgstr "Your report was sent for review."
+
+msgid "Вы уже отправили жалобу."
+msgstr "You have already submitted a report."
+
+msgid "Решение по жалобе"
+msgstr "Resolution"
+
+msgid "Закрыть жалобу"
+msgstr "Close report"
+
+msgid "Открытых жалоб нет."
+msgstr "No open reports."
+
+msgid "Скорость воспроизведения"
+msgstr "Playback speed"
+
+msgid "Красный"
+msgstr "Red"
+
+msgid "Зелёный"
+msgstr "Green"
+
+msgid "Закреплённое"
+msgstr "Pinned"
+
+msgid "Закрепляй треки и альбомы через меню «Ещё» рядом с названием."
+msgstr "Pin tracks and albums from the More menu next to their title."
+
+msgid "Открепить"
+msgstr "Unpin"
+
+msgid "Закрепить"
+msgstr "Pin"
+
+msgid "В стиле артиста"
+msgstr "In the style of an artist"
+
+msgid "Подпишись на артиста, чтобы слушать музыку в его стиле."
+msgstr "Follow an artist to start a station inspired by their music."
+
+msgid "Радио по альбому"
+msgstr "Album radio"
+
+msgid "Радио по плейлисту"
+msgstr "Playlist radio"
+
+msgid "Радио по артисту"
+msgstr "Artist radio"
+
+msgid "Похожие исполнители"
+msgstr "Similar artists"
+
+msgid "В каталоге пока нет похожих исполнителей."
+msgstr "There are no similar artists in the catalog yet."
+
+msgid "В стиле выбранного артиста"
+msgstr "Inspired by the selected artist"
+
+msgid "По звучанию релиза"
+msgstr "Similar to this release"
+
+msgid "Для этой станции пока нет доступных треков."
+msgstr "No playable tracks are available for this station yet."
+
+msgid "Укажите состояние закрепления."
+msgstr "Choose whether to pin this item."
+
+msgid "Переместить"
+msgstr "Move"
+
+msgid "Перетащите или используйте стрелки вверх и вниз"
+msgstr "Drag or use the up and down arrow keys"
+
+msgid "Некорректный порядок закреплений."
+msgstr "Invalid pin order."
+
+msgid "Похожие исполнители на %(name)s"
+msgstr "Artists similar to %(name)s"
+
+msgid "Реже этого артиста"
+msgstr "Play this artist less"
+
+msgid "Не подходит для этой станции"
+msgstr "Doesn’t fit this station"
+
+msgid "Отменить последнюю настройку станции"
+msgstr "Undo last station change"
+
+msgid "Укажите настройку станции."
+msgstr "Choose a station feedback option."
+
+msgid "Обложки"
+msgstr "Covers"
+
+msgid "Список"
+msgstr "List"
+
+msgid "Вид медиатеки"
+msgstr "Library view"
+
+msgid "Выберите вид медиатеки."
+msgstr "Choose a library view."
+
+msgid "Не удалось сохранить вид медиатеки."
+msgstr "Couldn’t save your library view."
+
+msgid "Предыдущая страница"
+msgstr "Previous page"
+
+msgid "Следующая страница"
+msgstr "Next page"
+
+msgid "Отписаться"
+msgstr "Unfollow"
+
+msgid "Профиль артиста"
+msgstr "Artist profile"
+
+msgid "Закрепляй треки, альбомы и артистов через меню «Ещё»."
+msgstr "Pin tracks, albums and artists from the More menu."

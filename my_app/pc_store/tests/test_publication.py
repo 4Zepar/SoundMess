@@ -1,12 +1,17 @@
 import io
 import json
+import wave
 
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from pc_store.forms import TrackForm
-from pc_store.models import Album, Artist, ModerationAction, Track
+from pc_store.models import Album, Artist, ListeningHistory, ModerationAction, Track
+from pc_store.services.albums import set_album_tracks
 from .base import AppTestCase, audio_upload, cover_upload
 
 
@@ -29,6 +34,153 @@ class PublicationTests(AppTestCase):
         }
         data.update(changes)
         return data
+
+    def test_artist_upload_and_replacement_store_the_waveform_with_the_file(self):
+        stream = io.BytesIO()
+        with wave.open(stream, 'wb') as audio:
+            audio.setparams((1, 2, 8000, 0, 'NONE', 'not compressed'))
+            audio.writeframes(b'\x00\x00' * 8000 + b'\x00\x20' * 8000)
+
+        self.login(self.artist_user)
+        self.assertRedirects(self.client.post(reverse('upload_track'), self.track_data(
+            self.track, title='Waveform test', intent='draft',
+            audio_file=SimpleUploadedFile('envelope.wav', stream.getvalue()),
+        )), reverse('artist_dashboard'))
+        track = Track.objects.get(title='Waveform test')
+        self.assertEqual(track.waveform_state, 'queued')
+        self.assertFalse(track.waveform_peaks)
+        call_command('run_jobs', once=True, stdout=io.StringIO())
+        track.refresh_from_db()
+        peaks = track.waveform_peaks
+        self.assertTrue(2 < len(peaks) <= 256)
+        self.assertEqual(peaks[0], 0)
+        self.assertEqual(peaks[-1], 1)
+        self.assertGreater(track.waveform_version, 0)
+        self.assertContains(self.client.get(track.get_absolute_url()), 'id="track-waveform-peaks"')
+
+        edit = reverse('edit_track', args=[track.pk])
+        self.assertRedirects(self.client.post(edit, self.track_data(track, intent='draft')), reverse('artist_dashboard'))
+        track.refresh_from_db()
+        self.assertEqual(track.waveform_peaks, peaks)
+
+        previous_file = track.audio_file.name
+        response = self.client.post(edit, self.track_data(
+            track, intent='draft', audio_file=SimpleUploadedFile('corrupt.wav', b'not an audio file'),
+        ))
+        self.assertTrue(response.context['form'].has_error('audio_file'))
+        track.refresh_from_db()
+        self.assertEqual(track.audio_file.name, previous_file)
+        self.assertEqual(track.waveform_peaks, peaks)
+
+        response = self.client.post(edit, self.track_data(track, intent='draft', audio_file=audio_upload(seconds=3)))
+        self.assertRedirects(response, reverse('artist_dashboard'))
+        call_command('run_jobs', once=True, stdout=io.StringIO())
+        track.refresh_from_db()
+        self.assertEqual(track.duration_seconds, 3)
+        self.assertTrue(track.waveform_peaks)
+        self.assertTrue(all(peak == 0 for peak in track.waveform_peaks))
+
+    @override_settings(SOUNDMESS_ARTIST_TRACK_LIMIT=1)
+    def test_upload_quota_rejects_new_files_and_allows_a_replacement(self):
+        self.login(self.artist_user)
+        response = self.client.post(reverse('upload_track'), self.track_data(
+            self.track, title='Over quota', audio_file=audio_upload(),
+        ))
+        self.assertContains(response, 'Достигнут лимит треков артиста.')
+        self.assertFalse(Track.objects.filter(title='Over quota').exists())
+        self.assertRedirects(self.client.post(reverse('edit_track', args=[self.track.pk]), self.track_data(
+            self.track, audio_file=audio_upload(seconds=3),
+        )), reverse('artist_dashboard'))
+        self.track.refresh_from_db()
+        self.assertEqual(self.track.waveform_state, 'queued')
+
+    def test_approval_waits_until_audio_is_processed(self):
+        self.login(self.artist_user)
+        self.assertRedirects(self.client.post(reverse('upload_track'), self.track_data(
+            self.track, title='Pending audio', audio_file=audio_upload(),
+        )), reverse('artist_dashboard'))
+        track = Track.objects.get(title='Pending audio')
+        self.login(self.administrator)
+        url = reverse('review_track', args=[track.pk])
+        self.client.post(url, {'decision': 'approved'})
+        track.refresh_from_db()
+        self.assertEqual(track.moderation_status, 'pending')
+        call_command('run_jobs', once=True, stdout=io.StringIO())
+        self.client.post(url, {'decision': 'approved'})
+        track.refresh_from_db()
+        self.assertEqual(track.moderation_status, 'approved')
+
+    def test_listener_report_appears_only_in_moderation_and_can_be_resolved(self):
+        url = reverse('report_track', args=[self.track.pk])
+        self.assertEqual(self.client.post(url, {'reason': 'Wrong attribution'}).status_code, 302)
+        self.login(self.listener)
+        for _ in range(2):
+            self.assertRedirects(self.client.post(url, {'reason': 'Wrong attribution'}), self.track.get_absolute_url())
+        queue = reverse('moderation_reports')
+        self.assertEqual(self.client.get(queue).status_code, 403)
+        self.login(self.administrator)
+        page = self.client.get(queue)
+        self.assertContains(page, 'Wrong attribution', count=1)
+        report, = page.context['page_obj'].object_list
+        self.assertRedirects(self.client.post(reverse('resolve_report', args=[report.pk]),
+                                             {'note': 'Reviewed'}), queue)
+        self.assertNotContains(self.client.get(queue), 'Wrong attribution')
+        self.assertTrue(ModerationAction.objects.filter(target_id=report.pk, target_type='report').exists())
+
+    @override_settings(PUBLICATION_ENABLED=False)
+    def test_paused_publication_allows_hiding_but_blocks_approval(self):
+        pending = self.make_track(moderation_status='pending')
+        self.login(self.administrator)
+        self.client.post(reverse('review_track', args=[pending.pk]), {'decision': 'approved'})
+        pending.refresh_from_db()
+        self.assertEqual(pending.moderation_status, 'pending')
+        self.client.post(reverse('review_track', args=[self.track.pk]), {'decision': 'hidden', 'note': 'Hide'})
+        self.track.refresh_from_db()
+        self.assertEqual(self.track.moderation_status, 'hidden')
+
+    def test_artist_can_hide_and_restore_a_track_without_erasing_its_links(self):
+        track = self.track
+        other = self.make_track(title='Still published')
+        release = self.make_album(tracks=[track, other])
+        playlist = Album.objects.create(owner=self.listener, title='Listener playlist')
+        set_album_tracks(playlist, [track, other])
+        track.likes.add(self.listener)
+        ListeningHistory.objects.create(user=self.listener, track=track)
+        visibility = reverse('track_visibility', args=[track.pk])
+
+        self.login(self.artist_user)
+        self.assertRedirects(self.client.post(visibility, {'visibility': 'hide'}), reverse('artist_dashboard'))
+        track.refresh_from_db()
+        self.assertTrue(track.artist_hidden)
+        self.assertEqual(track.moderation_status, 'approved')
+        self.assertContains(self.client.get(reverse('artist_dashboard'), {'visibility': 'hidden'}), track.title)
+        self.assertEqual(self.client.get(track.audio_url, HTTP_RANGE='bytes=0-7').status_code, 206)
+
+        for user in (None, self.listener):
+            with self.subTest(user=user):
+                self.client.logout()
+                if user:
+                    self.login(user)
+                for url in (track.audio_url, track.get_absolute_url(), reverse('track_info', args=[track.pk]),
+                            reverse('add_comment', args=[track.pk])):
+                    self.assertEqual(self.client.get(url).status_code, 404)
+                self.assertNotContains(self.client.get(release.get_absolute_url()), track.title)
+                self.assertContains(self.client.get(release.get_absolute_url()), other.title)
+
+        self.assertContains(self.client.get(playlist.get_absolute_url()), 'Трек недоступен')
+        self.assertNotContains(self.client.get(playlist.get_absolute_url()), track.audio_url)
+        self.assertContains(self.client.get(reverse('profile')), 'Трек недоступен', count=2)
+        self.assertEqual(list(playlist.track_entries.order_by('position').values_list('track_id', flat=True)),
+                         [track.pk, other.pk])
+        self.assertTrue(track.likes.filter(pk=self.listener.pk).exists())
+
+        self.login(self.administrator)
+        self.assertContains(self.client.get(track.get_absolute_url()), 'Скрыт артистом')
+        self.login(self.artist_user)
+        self.assertRedirects(self.client.post(visibility, {'visibility': 'show'}), reverse('artist_dashboard'))
+        self.client.logout()
+        self.assertEqual(self.client.get(track.audio_url, HTTP_RANGE='bytes=0-7').status_code, 206)
+        self.assertContains(self.client.get(release.get_absolute_url()), track.title)
 
     def test_unchanged_published_release_keeps_approval_and_publication(self):
         album = self.make_album(

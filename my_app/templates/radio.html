@@ -1,10 +1,56 @@
 {% extends 'base.html' %}
 {% load i18n %}
 {% block title %}{% translate 'Радио SoundMess' %}{% endblock %}
+{% block description %}{% translate 'Новые треки и знакомые артисты в одном потоке.' %} · SoundMess{% endblock %}
 {% block surface_class %}{% endblock %}
 {% block content %}
 {% include 'includes/radio_hero.html' %}
-<section class="surface-section radio-feedback">
+{% if user.is_authenticated %}
+<section class="surface-section radio-panel radio-follows" aria-labelledby="radio-follows-title">
+    <div class="section-head"><h2 id="radio-follows-title">{% translate 'В стиле артиста' %}</h2><a class="text-link" href="{% url 'feed' %}">{% translate 'Мои подписки' %}</a></div>
+    {% if followed_artists %}
+    <div class="artist-stations" role="group" aria-labelledby="radio-follows-title">
+        {% for artist in followed_artists %}
+        <button class="artist-station" type="button" data-radio-mode="artist" data-radio-seed="{{ artist.pk }}" data-radio-name="{{ artist.name }}" aria-pressed="false">
+            {% include 'includes/artist_portrait.html' with person=artist station=True %}
+            <span class="similar-name">{{ artist.name }}</span>
+        </button>
+        {% endfor %}
+    </div>
+    {% else %}<p class="muted">{% translate 'Подпишись на артиста, чтобы слушать музыку в его стиле.' %} <a class="text-link" href="{% url 'artist_list' %}">{% translate 'Найти артиста' %}</a></p>{% endif %}
+</section>
+{% endif %}
+<section class="surface-section radio-panel radio-tuning" aria-labelledby="radio-genres-title">
+    <div class="section-head">
+        <h2 id="radio-genres-title">{% translate 'Радио по жанру' %}</h2>
+        {% if user.is_authenticated %}
+        <label class="radio-discovery">{% translate 'Больше нового' %}<input type="checkbox" role="switch" data-radio-discovery></label>
+        {% endif %}
+    </div>
+    <div class="radio-genres" role="group" aria-labelledby="radio-genres-title">
+        <button class="station-choice" type="button" data-radio-mode="personal" aria-pressed="true">{% translate 'Для меня' %}</button>
+        {% for genre, label in radio_genres %}
+        <button class="station-choice" type="button" data-radio-mode="genre" data-radio-genre="{{ genre }}" aria-pressed="false">{{ label }}</button>
+        {% endfor %}
+    </div>
+    {% if user.is_authenticated %}
+    <details class="radio-preferences">
+        <summary>{% include 'includes/icon.html' with name='settings' small=True %}{% translate 'Мои жанры' %}</summary>
+        <form data-radio-preferences>
+            <fieldset>
+                <legend>{% translate 'Что тебе хочется слушать чаще?' %}</legend>
+                <div class="radio-genres">
+                    {% for genre, label in radio_genres %}
+                    <label><input type="checkbox" name="genre" value="{{ genre }}"{% if genre in preferred_genres %} checked{% endif %}> {{ label }}</label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <button class="btn btn-secondary" type="submit">{% translate 'Сохранить' %}</button>
+        </form>
+    </details>
+    {% endif %}
+</section>
+<div class="surface-section radio-panel radio-feedback">
     {% if user.is_authenticated %}
     <div class="radio-stats">
         <div><strong>{{ radio_likes }}</strong><span>{% translate 'В любимом' %}</span></div>
@@ -15,7 +61,7 @@
     <details>
         <summary>{% translate 'Как подбираются треки' %}</summary>
         <p>{% translate 'Лайки, дослушивания и выбранные жанры повышают оценку похожих треков. Ранние пропуски и дизлайки снижают её. Недавние прослушивания влияют сильнее, а часть очереди отводится новым артистам.' %}</p>
-        <p><code>{% translate 'Оценка = вкус + 3 × сходство + 0,18 × ln(1 + прослушивания) − 1,5 × недавний повтор − 2 × треки артиста в очереди' %}</code></p>
+        <p class="radio-formula"><code>{% translate 'Оценка = вкус + 3 × сходство + 0,18 × ln(1 + прослушивания) − 1,5 × недавний повтор − 2 × треки артиста в очереди' %}</code></p>
     </details>
-</section>
+</div>
 {% endblock %}

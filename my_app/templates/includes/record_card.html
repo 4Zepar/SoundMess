@@ -1,0 +1,37 @@
+{% load i18n %}
+{% partialdef cover %}
+        <button class="record-cover cover-image" type="button" data-card-play>
+            <span class="art-placeholder art-placeholder--pixels" data-pixel-pattern="1">{% include 'includes/icon.html' with name='music' %}</span>
+            <img alt="" loading="lazy" hidden>
+            <span class="record-play-icon"><span class="cover-play">{% include 'includes/icon.html' with name='play' small=True %}</span></span>
+        </button>
+{% endpartialdef %}
+{% partialdef actions %}
+        <button class="icon-button record-like cover-like" type="button" data-like-id="" aria-pressed="false" aria-label="{% translate 'Добавить в любимое' %}">{% include 'includes/icon.html' with name='heart' small=True %}</button>
+        <button class="icon-button media-options" type="button" data-media-options="track" aria-haspopup="menu" aria-expanded="false" aria-controls="media-menu" aria-label="{% translate 'Ещё' %}">{% include 'includes/icon.html' with name='more' small=True %}</button>
+{% endpartialdef %}
+<template id="record-card">
+    <article class="record-card" data-track-source>
+        {% partial cover %}
+        <div class="record-info"><a class="record-title"></a><a class="record-artist"></a></div>
+        <span class="record-duration"></span>
+        {% partial actions %}
+    </article>
+</template>
+<template id="radio-sleeve">
+    <article class="radio-track" data-track-source>
+        <div class="radio-artwork cover-tile">
+            {% partial cover %}
+            <div class="cover-controls">
+                <button class="icon-button cover-pin" type="button" data-cover-pin="track" aria-pressed="false"
+                    aria-label="{% translate 'Закрепить' %}">{% include 'includes/icon.html' with name='pin' small=True %}</button>
+                <a class="icon-button cover-comment" aria-label="{% translate 'Комментарии к треку' %}">{% include 'includes/icon.html' with name='comment' small=True %}</a>
+                {% partial actions %}
+            </div>
+        </div>
+        <div class="radio-track-caption">
+            <a class="record-title"></a>
+            <div class="radio-track-byline"><a class="record-artist"></a><span class="record-duration"></span></div>
+        </div>
+    </article>
+</template>

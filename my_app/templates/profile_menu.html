@@ -25,6 +25,10 @@
         {% url 'appearance' as appearance_url %}
         {% include 'includes/profile_menu_link.html' with href=appearance_url icon='appearance' label=_('Внешний вид') %}
         {% include 'includes/ambient_toggle.html' with in_profile=True %}
+        {% if can_manage_users %}
+        {% url 'moderation_dashboard' as moderation_url %}
+        {% include 'includes/profile_menu_link.html' with href=moderation_url icon='shield' label=_('Модерация') %}
+        {% endif %}
     </nav>
     <form class="profile-menu-sign-out" method="post" action="{% url 'logout' %}">
         {% csrf_token %}

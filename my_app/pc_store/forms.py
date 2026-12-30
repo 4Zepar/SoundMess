@@ -2,19 +2,32 @@ from decimal import Decimal
 from math import isfinite
 from pathlib import Path
 import re
+from subprocess import SubprocessError
 
 from django.utils.translation import gettext_lazy as translate_ui
 from django import forms
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, UsernameField
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, SetPasswordForm, UserCreationForm, UsernameField
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import UploadedFile
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 from mutagen import File as AudioFile, MutagenError
+from mutagen.mp3 import MP3
+from mutagen.mp4 import MP4
+from mutagen.oggflac import OggFLAC
+from mutagen.oggopus import OggOpus
+from mutagen.oggspeex import OggSpeex
+from mutagen.oggvorbis import OggVorbis
+from mutagen.wave import WAVE
 
-from .constants import ACCENTS, GENRES, MOODS, SITE_THEMES, TEMPOS, ReleaseType
+from .constants import ACCENTS, GENRES, MOODS, SITE_THEMES, TEMPOS, PublicationStatus, ReleaseType
 from .models import AccountConfirmation, Album, Artist, Profile, Track
+from .services.confirmation import confirmation_delivery_message
+from .services.waveforms import AUDIO_DEMUXERS, WAVEFORM_VERSION, waveform_for_upload
 
 
 class StyledFormMixin:
@@ -29,8 +42,19 @@ class StyledFormMixin:
                 field.widget.attrs.setdefault('rows', 5)
 
 
+class RecoveryEmailForm(StyledFormMixin, PasswordResetForm):
+    def get_users(self, email):
+        for user in super().get_users(email):
+            if not AccountConfirmation.objects.filter(user=user).exists():
+                yield user
+
+
+class RecoveryPasswordForm(StyledFormMixin, SetPasswordForm):
+    pass
+
+
 def validate_audio_upload(upload):
-    if Path(upload.name).suffix.lower() not in {'.mp3', '.wav', '.ogg', '.m4a'}:
+    if Path(upload.name).suffix.lower() not in AUDIO_DEMUXERS:
         raise ValidationError(translate_ui('Разрешены только MP3, WAV, OGG и M4A.'))
     if upload.size > 50 * 1024 * 1024:
         raise ValidationError(translate_ui('Размер аудиофайла не должен превышать 50 МБ.'))
@@ -46,6 +70,14 @@ def validate_cover_upload(upload):
 class RegistrationForm(StyledFormMixin, UserCreationForm):
     role = forms.ChoiceField(choices=Profile.ROLE_CHOICES, label=translate_ui('Тип аккаунта'))
     email = forms.EmailField(label=translate_ui('Электронная почта'), max_length=254)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if settings.SOUNDMESS_BETA_INVITE_ONLY:
+            self.fields['invite'] = forms.CharField(
+                label=translate_ui('Код приглашения'), max_length=64,
+                widget=forms.PasswordInput(attrs={'class': 'form-input', 'autocomplete': 'off'}),
+            )
 
     def clean_email(self):
         return available_email(self.cleaned_data['email'])
@@ -125,8 +157,18 @@ class AccountChangeForm(StyledFormMixin, forms.Form):
 
 
 class ResendConfirmationForm(StyledFormMixin, forms.Form):
-    username = forms.CharField(label=translate_ui('Имя пользователя'), max_length=150)
-    password = forms.CharField(label=translate_ui('Пароль'), widget=forms.PasswordInput)
+    username = UsernameField(label=translate_ui('Имя пользователя'), max_length=150)
+    password = forms.CharField(label=translate_ui('Пароль'), strip=False, widget=forms.PasswordInput)
+
+    def clean(self):
+        data = super().clean()
+        username, password = data.get('username'), data.get('password')
+        if username and password:
+            user = get_user_model().objects.filter(username=username, is_active=True).first()
+            if not user or not user.check_password(password):
+                raise ValidationError(translate_ui('Проверьте имя пользователя и пароль.'))
+            data['user'] = user
+        return data
 
 
 class ConfirmationLoginForm(AuthenticationForm):
@@ -141,7 +183,9 @@ class ConfirmationLoginForm(AuthenticationForm):
                     user__username=username, user__is_active=True,
                 ).first()
                 if pending and pending.user.check_password(password):
-                    raise ValidationError(translate_ui('Подтвердите адрес по ссылке из письма, затем войдите в аккаунт.')) from None
+                    raise ValidationError(confirmation_delivery_message(
+                        translate_ui('Подтвердите адрес по ссылке из письма, затем войдите в аккаунт.'),
+                    )) from None
             raise
 
 
@@ -201,9 +245,53 @@ class ArtistApplicationForm(StyledFormMixin, forms.ModelForm):
         fields = ['bio']
 
 
-class TrackForm(StyledFormMixin, forms.ModelForm):
+class TrackAudioForm(forms.ModelForm):
+    defer_waveform = False
+    audio_types = {'.mp3': (MP3,), '.m4a': (MP4,), '.wav': (WAVE,),
+                   '.ogg': (OggVorbis, OggOpus, OggFLAC, OggSpeex)}
+
+    class Meta:
+        model = Track
+        fields = '__all__'
+
+    def clean(self):
+        cleaned = super().clean()
+        upload = cleaned.get('audio_file')
+        if self.errors or not isinstance(upload, UploadedFile):
+            if self.instance.waveform_state and cleaned.get('moderation_status') == 'approved':
+                self.add_error('moderation_status', translate_ui('Сначала подготовьте аудиофайл.'))
+            return cleaned
+
+        try:
+            validate_audio_upload(upload)
+            upload.seek(0)
+            audio = AudioFile(upload)
+            if not isinstance(audio, self.audio_types[Path(upload.name).suffix.lower()]):
+                raise ValidationError(translate_ui('Не удалось прочитать аудиофайл. Проверьте его формат.'))
+            self.audio_duration = audio.info.length
+            if not isfinite(self.audio_duration) or not 0 < self.audio_duration <= 86400:
+                raise ValidationError(translate_ui('Не удалось прочитать аудиофайл. Проверьте его формат.'))
+            peaks = [] if self.defer_waveform else waveform_for_upload(upload, self.audio_duration)
+        except ValidationError as error:
+            self.add_error('audio_file', error)
+        except (MutagenError, OSError, ValueError, EOFError, SubprocessError):
+            self.add_error('audio_file', translate_ui('Аудиофайл повреждён или его формат не поддерживается.'))
+        else:
+            duration = max(1, round(self.audio_duration))
+            self.instance.duration_seconds = duration
+            if 'duration_seconds' in cleaned:
+                cleaned['duration_seconds'] = duration
+            self.instance.waveform_peaks = peaks
+            self.instance.waveform_version = WAVEFORM_VERSION if peaks else 0
+            self.instance.waveform_state = 'queued' if self.defer_waveform else ''
+        finally:
+            upload.seek(0)
+        return cleaned
+
+
+class TrackForm(StyledFormMixin, TrackAudioForm):
+    defer_waveform = True
     audio_file = forms.FileField(
-        validators=[validate_audio_upload],
         label=translate_ui('Аудиофайл'),
         help_text=translate_ui('MP3, WAV, OGG или M4A, до 50 МБ.')
     )
@@ -235,22 +323,6 @@ class TrackForm(StyledFormMixin, forms.ModelForm):
         self.fields['release_year'].min_value = 1900
         self.fields['release_year'].max_value = timezone.localdate().year + 1
         self.fields['lyrics'].help_text = translate_ui('Необязательное поле. До 30 000 символов.')
-
-    def clean_audio_file(self):
-        upload = self.cleaned_data.get('audio_file')
-        if not upload or not hasattr(upload, 'content_type'):
-            return upload
-        try:
-            upload.seek(0)
-            audio = AudioFile(upload)
-            if audio is None or not isfinite(audio.info.length) or not 0 < audio.info.length <= 86400:
-                raise ValidationError(translate_ui('Не удалось прочитать аудиофайл. Проверьте его формат.'))
-            self.instance.duration_seconds = max(1, round(audio.info.length))
-        except (MutagenError, OSError, ValueError, EOFError) as error:
-            raise ValidationError(translate_ui('Аудиофайл повреждён или его формат не поддерживается.')) from error
-        finally:
-            upload.seek(0)
-        return upload
 
 
 class TrackFilterForm(StyledFormMixin, forms.Form):
@@ -285,6 +357,7 @@ class TrackFilterForm(StyledFormMixin, forms.Form):
     sort = forms.ChoiceField(
         required=False,
         choices=[
+            ('', translate_ui('По умолчанию')),
             ('newest', translate_ui('Сначала новые')),
             ('popular', translate_ui('По прослушиваниям')),
             ('liked', translate_ui('По лайкам'))
@@ -292,12 +365,45 @@ class TrackFilterForm(StyledFormMixin, forms.Form):
         label=translate_ui('Сортировка')
     )
 
+    def active_filter_count(self):
+        count = sum(bool(self[name].value()) for name in (
+            'genre', 'mood', 'tempo', 'release_year_from', 'release_year_to',
+            'release_type', 'duration', 'has_lyrics', 'explicit',
+        ))
+        return count + (self['sort'].value() not in (None, '', 'newest'))
+
     def clean(self):
         data = super().clean()
         start, end = data.get('release_year_from'), data.get('release_year_to')
         if start and end and start > end:
             raise ValidationError(translate_ui('Начальный год не может быть больше конечного.'))
         return data
+
+
+class ArtistTrackFilterForm(StyledFormMixin, forms.Form):
+    search = forms.CharField(
+        required=False, max_length=200, label=translate_ui('Название трека'),
+        widget=forms.TextInput(attrs={'type': 'search'}),
+    )
+    genre = forms.ChoiceField(required=False, choices=[('', translate_ui('Все жанры')), *GENRES],
+                              label=translate_ui('Жанр'))
+    release_type = forms.ChoiceField(required=False, choices=[('', translate_ui('Любой релиз')), *ReleaseType.choices],
+                                     label=translate_ui('Тип релиза'))
+    sort = forms.ChoiceField(
+        required=False, label=translate_ui('Сортировка'),
+        choices=[('', translate_ui('По умолчанию')), ('newest', translate_ui('Сначала новые')),
+                 ('popular', translate_ui('По прослушиваниям'))],
+    )
+
+
+class OwnTrackFilterForm(ArtistTrackFilterForm):
+    visibility = forms.ChoiceField(
+        required=False, label=translate_ui('Видимость'),
+        choices=[('', translate_ui('Любая видимость')), ('public', translate_ui('В каталоге')),
+                 ('hidden', translate_ui('Скрыты артистом'))],
+    )
+    status = forms.ChoiceField(required=False, label=translate_ui('Статус модерации'),
+                               choices=[('', translate_ui('Любой статус')), *PublicationStatus.choices])
 
 
 class ModerationCommentFilterForm(StyledFormMixin, forms.Form):
@@ -333,9 +439,15 @@ class AlbumForm(StyledFormMixin, forms.ModelForm):
         self.public = public
         self.instance.owner = user
         self.instance.is_public = public
-        self.fields['tracks'].queryset = (
-            Track.objects.filter(artist__user=user) if public else Track.objects.visible_to(user)
-        ).select_related('artist__user')
+        tracks = Track.objects.filter(artist__user=user) if public else Track.objects.visible_to(user).filter(artist_hidden=False)
+        if not public and self.instance.pk:
+            tracks = Track.objects.filter(
+                Q(pk__in=tracks.values('pk')) | Q(artist_hidden=True, contained_in=self.instance.pk),
+            ).distinct()
+            self.fields['tracks'].label_from_instance = lambda track: (
+                translate_ui('Трек недоступен') if track.artist_hidden else str(track)
+            )
+        self.fields['tracks'].queryset = tracks.select_related('artist__user')
         self.fields['tracks'].label = translate_ui('Треки релиза') if public else translate_ui('Добавить треки')
         if not public:
             self.fields.pop('release_type')

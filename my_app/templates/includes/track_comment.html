@@ -1,0 +1,3 @@
+{% load i18n %}
+<a class="icon-button cover-comment" href="{{ track.get_absolute_url }}#comments-title"
+    aria-label="{% translate 'Комментарии к треку' %} · {{ track.title }}">{% include 'includes/icon.html' with name='comment' small=True %}</a>

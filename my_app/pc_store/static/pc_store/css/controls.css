@@ -1,0 +1,209 @@
+:where(input, select, textarea) { caret-color: var(--accent-ink); }
+:where(.mobile-more-menu, .page-dialog-scroll, dialog, .track-choice-list, .playlist-options, textarea, .select-popup) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--workspace-scrollbar) transparent;
+}
+input[type="number"] { appearance: textfield; }
+input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+input[type="search"]::-webkit-search-cancel-button {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+    background: linear-gradient(45deg, transparent 44%, var(--muted) 45% 55%, transparent 56%),
+                linear-gradient(-45deg, transparent 44%, var(--muted) 45% 55%, transparent 56%);
+}
+
+input:is([type="checkbox"], [type="radio"]):not([role="switch"]) {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    vertical-align: middle;
+    flex: 0 0 auto;
+    width: 19px;
+    height: 19px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid var(--control-edge);
+    border-radius: 5px;
+    background: var(--input-surface);
+    cursor: pointer;
+    transition: background-color var(--motion-fast), border-color var(--motion-fast);
+}
+input:is([type="checkbox"], [type="radio"]):not([role="switch"]):checked {
+    border-color: var(--accent);
+    background: var(--accent);
+}
+input:is([type="checkbox"], [type="radio"]):not([role="switch"])::after {
+    content: "";
+    width: 15px;
+    height: 15px;
+    background: var(--accent-contrast);
+    opacity: 0;
+    transform: scale(.8);
+    transition: opacity var(--motion-fast), transform var(--motion-fast) var(--ease-out);
+}
+input:is([type="checkbox"], [type="radio"]):not([role="switch"]):checked::after { opacity: 1; transform: none; }
+input[type="radio"]:not([role="switch"]), input[type="radio"]:not([role="switch"])::after { border-radius: 50%; }
+input[type="checkbox"]:not([role="switch"])::after { mask: var(--control-check) center / contain no-repeat; }
+input[type="radio"]:not([role="switch"])::after { width: 7px; height: 7px; }
+:where(input, select, textarea):disabled { opacity: .5; cursor: not-allowed; }
+.filters-checks label, .checkbox-field > label, .track-choice-list label { min-height: 40px; display: inline-flex; align-items: center; gap: 9px; cursor: pointer; }
+
+select:not([multiple]):not([size]) {
+    appearance: none;
+    padding-inline-end: 32px;
+    background-image: var(--control-chevron);
+    background-size: 16px 16px;
+    background-position: right 9px center;
+    background-repeat: no-repeat;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.filter-control select { border-color: var(--panel-edge); }
+select[aria-expanded="true"], select:open { outline: 2px solid var(--accent-ink); outline-offset: -1px; }
+.select-popup {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    box-sizing: border-box;
+    padding: 4px;
+    border: 1px solid var(--control-edge);
+    border-radius: 10px;
+    color: var(--text);
+    background: var(--surface);
+    box-shadow: 0 10px 32px rgb(0 0 0 / 22%);
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+.select-popup [role="option"], select option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 38px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+}
+.select-popup [aria-selected="true"], select option:checked { color: var(--accent-ink); background: var(--control-selected); }
+.select-popup [role="option"]:is(:hover, .is-focused), select option:is(:hover, :focus-visible) {
+    color: var(--text);
+    background: var(--surface-hover);
+    outline: none;
+    box-shadow: inset 0 0 0 1px var(--control-edge);
+}
+.select-popup [aria-selected="true"]::after, select option:checked::after {
+    content: "";
+    flex: none;
+    width: 16px;
+    height: 16px;
+    background: var(--accent-ink);
+    mask: var(--control-check) center / contain no-repeat;
+}
+.select-popup [aria-disabled="true"], select option:disabled { opacity: .45; }
+.select-popup:popover-open { animation: menu-enter var(--motion-fast) var(--ease-out); }
+@supports (appearance: base-select) {
+    select:not([multiple]):not([size]), ::picker(select) { appearance: base-select; }
+    select::picker-icon, option::checkmark { display: none; }
+    ::picker(select) {
+        padding: 4px;
+        border: 1px solid var(--control-edge);
+        border-radius: 10px;
+        color: var(--text);
+        background: var(--surface);
+        box-shadow: 0 10px 32px rgb(0 0 0 / 22%);
+        overflow: auto;
+        overscroll-behavior: contain;
+        margin-block: 4px;
+        max-height: min(19rem, 55dvh);
+        scrollbar-width: thin;
+        scrollbar-color: var(--workspace-scrollbar) transparent;
+    }
+    select:open::picker(select) { animation: menu-enter var(--motion-fast) var(--ease-out); }
+}
+@keyframes menu-enter { from { opacity: 0; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) {
+    .select-popup:popover-open { animation: none; }
+    select:open::picker(select) { animation: none; }
+    .music-card:hover .music-card-art img { transform: none; }
+}
+
+.queue-dialog ol { list-style: none; padding: 0; counter-reset: queue; }
+.queue-dialog li {
+    display: grid;
+    grid-template-columns: 2.2em minmax(0, 1fr);
+    align-items: center;
+    padding: 9px 6px;
+    border-top: 1px solid var(--panel-edge);
+    counter-increment: queue;
+}
+.queue-dialog li::before { content: counter(queue, decimal-leading-zero); color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.queue-dialog li small { grid-column: 2; }
+.queue-dialog li a:hover, .catalog-matches li a:hover { color: var(--accent-ink); }
+.catalog-matches ul { list-style: none; margin: 0; padding: 0; }
+.catalog-matches li + li { border-top: 1px solid var(--panel-edge); }
+.catalog-matches li a { display: block; padding: 5px 2px; }
+.helptext ul, ul.errorlist { list-style: none; padding-inline-start: 0; }
+:is(.helptext, .errorlist) li { position: relative; padding-inline-start: 13px; }
+:is(.helptext, .errorlist) li::before {
+    content: "";
+    position: absolute;
+    inset: .55em auto auto 1px;
+    width: 4px;
+    height: 4px;
+    border-radius: 1px;
+    background: currentColor;
+}
+.file-control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 5px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--input-surface);
+}
+.file-control:focus-within { outline: 2px solid var(--accent-ink); }
+.file-control input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.file-control .file-action { flex: none; padding: 7px 10px; border-radius: 5px; background: var(--surface-hover); font-weight: 600; }
+.file-control .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.upload-progress progress {
+    appearance: none;
+    height: 5px;
+    border: 0;
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--subtle-fill);
+    color: var(--accent);
+}
+.upload-progress progress::-webkit-progress-bar { background: var(--subtle-fill); }
+.upload-progress progress::-webkit-progress-value { border-radius: 5px; background: var(--accent); }
+.upload-progress progress::-moz-progress-bar { border-radius: 5px; background: var(--accent); }
+.upload-progress progress:indeterminate {
+    background: linear-gradient(90deg, transparent, var(--accent), transparent) left center / 45% 100% no-repeat, var(--subtle-fill);
+    animation: upload-scan var(--loading-cycle) ease-in-out infinite alternate;
+}
+@keyframes upload-scan { to { background-position: right center; } }
+
+.preview-controls { display: none; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 6px 10px; border: 1px solid var(--panel-edge); border-radius: 10px; background: var(--surface); }
+.preview-player[data-ready]:has(audio:not([hidden])) .preview-controls { display: flex; }
+.preview-controls .ui-range { flex: 1 1 5rem; min-width: 3rem; }
+.preview-controls .preview-time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.preview-controls .icon-button { flex: none; width: 38px; height: 38px; }
+.preview-controls .preview-volume { flex: 0 1 56px; }
+.preview-controls select { width: auto; min-height: 34px; padding-block: 4px; }
+.accent-custom label { font-weight: 600; }
+.accent-custom .accent-sample { width: 28px; height: 28px; border: 1px solid var(--control-edge); border-radius: 7px; background: var(--sample); }
+.accent-custom .accent-channels { flex-basis: 100%; display: grid; gap: 4px; }
+.accent-channels label { display: grid; grid-template-columns: 1em 1fr; gap: 10px; align-items: center; color: var(--muted); }
+@media (forced-colors: active) {
+    input:is([type="checkbox"], [type="radio"]):checked { border-color: Highlight; }
+    input:is([type="checkbox"], [type="radio"]):checked::after { background: Highlight; forced-color-adjust: none; }
+    select:not([multiple]):not([size]) { border: 1px solid ButtonText; }
+}

@@ -1,0 +1,16 @@
+{% load i18n %}
+<form method="get" class="artist-track-filters" data-filter-form>
+    {% if liked_only %}<input type="hidden" name="liked" value="1">{% endif %}
+    {% if period == 7 %}<input type="hidden" name="period" value="7">{% endif %}
+    {% for field in track_filter %}
+    <div class="artist-track-filter">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {{ field.errors }}
+    </div>
+    {% endfor %}
+    <div class="button-row">
+        <button class="btn btn-secondary" type="submit">{% translate "Найти" %}</button>
+        <a class="btn btn-ghost" href="{{ request.path }}{% if liked_only %}?liked=1{% elif period == 7 %}?period=7{% endif %}">{% translate "Сбросить фильтры" %}</a>
+    </div>
+</form>

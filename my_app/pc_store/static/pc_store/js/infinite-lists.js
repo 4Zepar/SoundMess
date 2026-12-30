@@ -1,8 +1,9 @@
 const PREFETCH_DISTANCE = 240;
 
 export class InfiniteLists {
-    constructor(player) {
+    constructor(player, enhance) {
         this.player = player;
+        this.enhance = enhance;
         this.lists = new Map();
         document.addEventListener('click', event => {
             const link = event.target.closest('[data-load-more] a');
@@ -69,12 +70,14 @@ export class InfiniteLists {
         list.failed = false;
         const { items, end, link, name } = list;
         const status = end.querySelector('[role="status"]');
+        const skeleton = end.querySelector('.loading-skeleton');
         const url = new URL(link.href);
         url.hash = '';
         url.searchParams.set('_list', name);
         items.setAttribute('aria-busy', 'true');
         link.setAttribute('aria-disabled', 'true');
         status.textContent = end.dataset.loading;
+        if (skeleton) skeleton.hidden = false;
         try {
             const response = await fetch(url, { signal });
             if (!response.ok || response.redirected) throw new Error('List unavailable');
@@ -89,6 +92,7 @@ export class InfiniteLists {
                 return true;
             });
             const before = items.querySelector(':scope > [data-list-local]');
+            if (incoming && rows.length) this.enhance(incoming);
             for (const row of rows) items.insertBefore(row, before);
             const next = html.querySelector('[data-load-more="' + CSS.escape(name) + '"] a');
             const linkFocused = document.activeElement === link;
@@ -116,6 +120,7 @@ export class InfiniteLists {
             return false;
         } finally {
             list.pending = false;
+            if (skeleton) skeleton.hidden = true;
             items.removeAttribute('aria-busy');
             link.removeAttribute('aria-disabled');
             if (!list.failed) status.textContent = '';

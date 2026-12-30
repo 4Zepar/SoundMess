@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block surface_class %}{% endblock %}
+{% block title %}{% translate "Альбомы и синглы" %} · {{ artist.name }}{% endblock %}
+{% block page_back %}{% endblock %}
+
+{% block content %}
+<section class="surface-section service-panel artist-list-page" aria-labelledby="artist-list-title">
+    <header class="artist-list-header">
+        {% include 'includes/page_back.html' with back_url=artist.get_absolute_url %}
+        <h1 id="artist-list-title">{% translate "Альбомы и синглы" %}</h1>
+    </header>
+    {% partialdef results inline %}
+        {% if items %}
+        <div class="card-grid artist-release-grid" id="list-results" data-list-items="results">
+            {% for item in items %}
+                {% if item.is_track %}
+                    {% include 'includes/artist_single_card.html' with track=item.object %}
+                {% else %}
+                    {% include 'includes/album_card.html' with album=item.object show_release_type=True %}
+                {% endif %}
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="artist-section-empty">{% translate "Публичных релизов пока нет." %}</p>
+        {% endif %}
+        {% include 'includes/load_more.html' %}
+    {% endpartialdef %}
+</section>
+{% endblock %}

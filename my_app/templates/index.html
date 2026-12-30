@@ -11,8 +11,7 @@
 <section id="catalog-search" class="surface-section catalog-intro" aria-labelledby="catalog-title">
 <div class="page-head">
     <div>
-        {% if search %}<h1 id="catalog-title">{% translate "Поиск музыки" %}</h1>{% else %}<h2 id="catalog-title">{% translate "Поиск музыки" %}</h2>{% endif %}
-        <p>{% translate "Найди трек, артиста или релиз в каталоге SoundMess." %}</p>
+        <h1 id="catalog-title">{% translate "Поиск музыки" %}</h1>
     </div>
     {% if current_artist.moderation_status == 'approved' %}
     <a class="btn btn-secondary" href="{% url 'upload_track' %}">
@@ -26,11 +25,6 @@
         href="{% url 'release_list' %}">{% translate "Релизы" %}</a><a class="tab" href="{% url 'artist_list' %}">{% translate "Артисты" %}</a></nav>
 
 {% include 'includes/filters.html' %}
-{% if search and search|length >= 3 %}
-<p class="external-search-status muted" role="status" data-external-search="{{ search }}"
-    data-url="{% url 'external_search' %}" data-loading="{% translate 'Ищем в каталоге Audius…' %}"
-    data-unavailable="{% translate 'Audius пока недоступен. Показаны результаты SoundMess.' %}"></p>
-{% endif %}
 </section>
 
 <section class="surface-section surface-results" aria-labelledby="tracks-title">
@@ -73,8 +67,16 @@
 </div>
 {% endif %}
 
-{% include 'includes/load_more.html' %}
+{% include 'includes/load_more.html' with loading_rows=True %}
 {% endpartialdef %}
+{% if external_catalog_enabled and search and search|length >= 3 %}
+<div class="external-search" data-external-search="{{ search }}"
+    data-url="{% url 'external_search' %}" data-loading="{% translate 'Ищем во внешнем каталоге…' %}"
+    data-unavailable="{% translate 'Внешний каталог пока недоступен. Показаны результаты SoundMess.' %}">
+    <p class="external-search-status muted" role="status"></p>
+    {% include 'includes/loading_rows.html' %}
+</div>
+{% endif %}
 </section>
-
+{% if not user.is_authenticated and not search %}{% include 'includes/guest_banner.html' %}{% endif %}
 {% endblock %}

@@ -3,6 +3,11 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
 
 
+def restore_latest_schema():
+    executor = MigrationExecutor(connection)
+    executor.migrate(executor.loader.graph.leaf_nodes())
+
+
 class DatabaseIntegrityMigrationTests(TransactionTestCase):
     previous = ('pc_store', '0012_preserve_library_and_roles')
     current = ('pc_store', '0013_database_integrity')
@@ -10,12 +15,8 @@ class DatabaseIntegrityMigrationTests(TransactionTestCase):
     def setUp(self):
         executor = MigrationExecutor(connection)
         executor.migrate([self.previous])
-        self.addCleanup(self.restore_schema)
+        self.addCleanup(restore_latest_schema)
         self.apps = executor.loader.project_state([self.previous]).apps
-
-    def restore_schema(self):
-        executor = MigrationExecutor(connection)
-        executor.migrate(executor.loader.graph.leaf_nodes())
 
     def seed_previous_schema(self):
         User = self.apps.get_model('auth', 'User')
@@ -74,6 +75,7 @@ class RemoveModeratorRoleMigrationTests(TransactionTestCase):
     current = ('pc_store', '0014_remove_moderator_role')
 
     def test_only_moderator_access_is_removed_from_existing_accounts(self):
+        self.addCleanup(restore_latest_schema)
         executor = MigrationExecutor(connection)
         executor.migrate([self.previous])
         apps = executor.loader.project_state([
@@ -107,3 +109,28 @@ class RemoveModeratorRoleMigrationTests(TransactionTestCase):
         admin.refresh_from_db()
         self.assertTrue(admin.is_staff)
         self.assertTrue(admin.groups.filter(pk=administrators.pk, permissions=manage).exists())
+
+
+class LibraryPinArtistMigrationTests(TransactionTestCase):
+    def test_existing_track_and_album_pins_keep_their_ids_and_order(self):
+        previous = ('pc_store', '0033_library_section_views')
+        current = ('pc_store', '0034_library_pin_artist')
+        self.addCleanup(restore_latest_schema)
+        executor = MigrationExecutor(connection)
+        executor.migrate([previous])
+        apps = executor.loader.project_state([previous]).apps
+        user = apps.get_model('auth', 'User').objects.create(username='pin-migration-owner')
+        artist = apps.get_model('pc_store', 'Artist').objects.create(user=user)
+        track = apps.get_model('pc_store', 'Track').objects.create(artist=artist, title='Existing track')
+        album = apps.get_model('pc_store', 'Album').objects.create(owner=user, title='Existing album')
+        pins = apps.get_model('pc_store', 'LibraryPin').objects
+        track_pin = pins.create(user=user, track=track, position=12)
+        album_pin = pins.create(user=user, album=album, position=20)
+
+        executor = MigrationExecutor(connection)
+        executor.migrate([current])
+        migrated = executor.loader.project_state([current]).apps.get_model('pc_store', 'LibraryPin')
+        self.assertEqual(
+            list(migrated.objects.values_list('pk', 'position', 'track_id', 'album_id', 'artist_id')),
+            [(album_pin.pk, 20, None, album.pk, None), (track_pin.pk, 12, track.pk, None, None)],
+        )

@@ -1,0 +1,38 @@
+{% extends 'moderation/base.html' %}
+{% load i18n %}
+
+{% block title %}{% translate "Жалобы" %}{% endblock %}
+
+{% block moderation_heading %}
+<h1>{% translate "Жалобы" %}</h1>
+{% endblock %}
+
+{% block moderation_content %}
+<section class="surface-section service-panel">
+    {% partialdef results inline %}
+    <div id="list-results" data-list-items="results">
+    {% for report in page_obj %}
+    <article class="review-item" data-list-item="{{ report.pk }}">
+        <h2><a href="{{ report.track.get_absolute_url }}">{{ report.track.title }}</a></h2>
+        <p>{{ report.reason }}</p>
+        {% if report.comment %}
+        <p>{% translate "Комментарий" %} · {{ report.comment.text }}</p>
+        <a href="{% url 'moderation_track_comments' report.track_id %}">{% translate "Открыть комментарии" %}</a>
+        {% endif %}
+        <p class="muted">{{ report.reporter.username }} · {{ report.created_at|date:'d.m.Y H:i' }}</p>
+        <form method="post" action="{% url 'resolve_report' report.pk %}" data-native>
+            {% csrf_token %}
+            <label>{% translate "Решение по жалобе" %}
+                <textarea name="note" maxlength="2000" rows="2" required></textarea>
+            </label>
+            <button class="btn btn-secondary" type="submit">{% translate "Закрыть жалобу" %}</button>
+        </form>
+    </article>
+    {% empty %}
+    <p>{% translate "Открытых жалоб нет." %}</p>
+    {% endfor %}
+    </div>
+    {% include 'includes/load_more.html' %}
+    {% endpartialdef %}
+</section>
+{% endblock %}

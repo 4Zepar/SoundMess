@@ -6,7 +6,7 @@
             {% if entry.note %} · {{ entry.note }}{% endif %}
         </small></div>
     <div class="audit-actions">
-        <time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:'d.m H:i' }}</time>
+        <time datetime="{{ entry.created_at|date:'Y-m-d\TH:i:sO' }}">{{ entry.created_at|date:'d.m H:i' }}</time>
         <form method="post" action="{% url 'moderation_delete_action' entry.pk %}"
             data-confirm="Удалить эту запись из истории модерации? Само действие останется в силе.">
             {% csrf_token %}

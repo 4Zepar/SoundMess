@@ -1,5 +1,4 @@
 {% load i18n %}
-<a class="profile-back" href="{{ back_url }}">
+<a class="profile-back page-back" href="{{ back_url }}" aria-label="{% translate 'Назад' %}">
     {% include 'includes/icon.html' with name='back' small=True %}
-    {% translate 'Назад' %}
 </a>

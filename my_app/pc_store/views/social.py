@@ -2,18 +2,21 @@ from datetime import timedelta
 
 from django.utils.translation import gettext_lazy as translate_ui
 from django.contrib.auth.decorators import login_required
+from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q, Value
 from django.db.models.functions import Coalesce
-from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.http import Http404, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from pc_store.http import api_endpoint, integer, json_body
-from pc_store.models import Album, Artist, Comment, Follow, ListeningHistory, RadioDislike, Track
+from pc_store.models import Album, Artist, Comment, ContentReport, Follow, ListeningHistory, RadioDislike, Track
 from pc_store.selectors import album_cards, track_cards
 from pc_store.services.lists import batch, render_batches
+from pc_store.services.rate_limits import actor_key, consume
 from pc_store.templatetags.music import image_url
 
 
@@ -27,7 +30,12 @@ def desired_state(data, key, current):
 @api_endpoint()
 def toggle_like(request, track_id):
     data = json_body(request)
-    track = get_object_or_404(Track.objects.published(), pk=track_id)
+    tracks = Track.objects.published()
+    if data.get('liked') is False:
+        tracks = Track.objects.filter(
+            Q(pk__in=tracks.values('pk')) | Q(artist_hidden=True, likes=request.user),
+        ).distinct()
+    track = get_object_or_404(tracks, pk=track_id)
     with transaction.atomic():
         liked = desired_state(data, 'liked', track.likes.filter(pk=request.user.pk).exists())
         if liked:
@@ -74,7 +82,7 @@ def feed_view(request):
     page = batch(request, release_index.union(track_index).order_by('-entry_date', '-pk', 'entry_kind'), size=20)
     rows = list(page.object_list)
     items = {
-        'album': album_cards(albums.filter(pk__in=[pk for pk, _, kind in rows if kind == 'album'])).in_bulk(),
+        'album': album_cards(albums.filter(pk__in=[pk for pk, _, kind in rows if kind == 'album']), request.user).in_bulk(),
         'track': track_cards(request.user, tracks.filter(pk__in=[pk for pk, _, kind in rows if kind == 'track'])).in_bulk(),
     }
     entries = [
@@ -87,7 +95,7 @@ def feed_view(request):
     }, 'results', 'artists')
 
 
-@api_endpoint(methods=('GET', 'POST'), authenticated=False)
+@api_endpoint(methods=('GET', 'POST'), authenticated=False, limit=('comment', 12))
 def comments(request, track_id):
     track = get_object_or_404(Track.objects.published(), pk=track_id)
     if request.method == 'GET':
@@ -152,10 +160,36 @@ def comments(request, track_id):
     }, status=201)
 
 
-@api_endpoint()
+@api_endpoint(limit=('history-event', 90))
 def add_to_history(request, track_id):
     track = get_object_or_404(Track.objects.published(), pk=track_id)
     recent = timezone.now() - timedelta(minutes=5)
     if not ListeningHistory.objects.filter(user=request.user, track=track, timestamp__gte=recent).exists():
         ListeningHistory.objects.create(user=request.user, track=track)
     return JsonResponse({'status': 'success'})
+
+
+@login_required
+@require_POST
+def report_content(request, track_id, comment_id=None):
+    track = get_object_or_404(Track.objects.published(), pk=track_id)
+    comment = None
+    if comment_id is not None:
+        comment = get_object_or_404(track.comments.filter(is_hidden=False), pk=comment_id)
+        ancestor = comment.parent
+        while ancestor:
+            if ancestor.is_hidden:
+                raise Http404
+            ancestor = ancestor.parent
+    reason = request.POST.get('reason', '').strip()
+    if not 1 <= len(reason) <= 1000:
+        messages.error(request, translate_ui('Укажите причину жалобы.'))
+    elif not consume('report', actor_key(request), 6):
+        messages.error(request, translate_ui('Слишком много запросов. Попробуйте через минуту.'))
+    else:
+        _, created = ContentReport.objects.get_or_create(
+            reporter=request.user, track=track, comment=comment, defaults={'reason': reason},
+        )
+        messages.success(request, translate_ui('Жалоба передана на проверку.') if created
+                         else translate_ui('Вы уже отправили жалобу.'))
+    return redirect(track)

@@ -1,15 +1,52 @@
+from datetime import timedelta
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from django.contrib.auth import get_user_model
 from django.core import mail
-from django.test import Client
+from django.test import Client, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
-from pc_store.models import Album, Artist
+from pc_store.models import AccountConfirmation, Album, Artist, BetaInvite
+from pc_store.services.confirmation import token_hash
 from .base import AppTestCase
 
 
 class AccessTests(AppTestCase):
+    def test_rate_limited_login_and_resend_show_a_recoverable_response(self):
+        with patch('pc_store.views.accounts.consume', return_value=False):
+            for route in ('login', 'account_resend'):
+                with self.subTest(route=route):
+                    response = self.client.post(reverse(route), {'username': 'listener', 'password': 'unused'})
+                    self.assertEqual(response.status_code, 429)
+                    self.assertEqual(response.headers['Retry-After'], '60')
+
+    @override_settings(SOUNDMESS_BETA_INVITE_ONLY=True, EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_beta_registration_consumes_an_invitation_only_after_successful_registration(self):
+        invite = 'synthetic-invite-token'
+        stored = BetaInvite.objects.create(key=token_hash(invite), expires_at=timezone.now() + timedelta(days=1))
+        url = reverse('register')
+        data = {
+            'username': 'beta_guest', 'email': 'beta@example.test', 'role': 'listener',
+            'password1': 'Localtest!7834', 'password2': 'Localtest!7834', 'invite': invite,
+        }
+        with patch('pc_store.views.accounts.send_confirmation', side_effect=OSError):
+            self.assertContains(self.client.post(url, data), 'Письмо пока не отправлено.')
+        stored.refresh_from_db()
+        self.assertIsNone(stored.used_at)
+        self.assertRedirects(self.client.post(url, data), reverse('login'))
+        self.assertEqual(len(mail.outbox), 1)
+        stored.refresh_from_db()
+        self.assertIsNotNone(stored.used_at)
+        self.assertContains(
+            self.client.post(url, {**data, 'username': 'second_beta', 'email': 'second@example.test'}),
+            'Приглашение недействительно или уже использовано.',
+        )
+        self.assertEqual(len(mail.outbox), 1)
+
     def test_profile_appearance_saves_custom_color_and_theme_independently(self):
         self.login()
         url = reverse('appearance')
@@ -20,6 +57,43 @@ class AccessTests(AppTestCase):
         self.assertContains(response, 'data-theme="light"')
         self.assertContains(response, '--accent: #2a38bb;')
         self.assertContains(response, '--accent-contrast: #fff;')
+
+    def test_album_detail_links_to_artist_and_only_public_albums_by_that_artist(self):
+        album = self.make_album(title='Current album')
+        other = self.make_album(title='Other public album', release_year=2023)
+        self.make_album(title='Private collection', is_public=False)
+        self.make_album(title='Draft album', moderation_status='draft')
+        self.make_album(title='Public single', release_type='single')
+        response = self.client.get(album.get_absolute_url())
+        self.assertEqual(response.context['release_artist'], self.artist)
+        self.assertEqual(list(response.context['other_albums']), [other])
+        self.assertContains(response, f'href="{self.artist.get_absolute_url()}"')
+        self.assertContains(response, other.title)
+
+    def test_external_album_links_to_its_imported_artist(self):
+        artist = Artist.objects.create(
+            source_provider='audius', source_id='external-artist', external_name='External artist',
+            moderation_status='approved', source_url='https://audius.co/example-artist',
+        )
+        track = self.make_track(
+            artist=artist, duration_seconds=None, source_provider='audius', source_id='external-track',
+            source_url='https://audius.co/example-artist/example-track',
+        )
+        album = self.make_album(
+            owner=None, external_artist=artist, tracks=[track], source_provider='audius',
+            source_id='external-album', source_url='https://audius.co/example-artist/example-album',
+        )
+        other = self.make_album(owner=None, external_artist=artist, tracks=[track])
+        self.make_album()
+        response = self.client.get(album.get_absolute_url())
+        self.assertEqual(response.context['release_artist'], artist)
+        self.assertEqual(list(response.context['other_albums']), [other])
+        self.assertNotIn('release_duration', response.context)
+        for page in (response, self.client.get(artist.get_absolute_url()), self.client.get(track.get_absolute_url())):
+            self.assertContains(page, 'href="https://www.jamendo.com/"')
+            for item in (album, artist, track):
+                self.assertNotContains(page, f'href="{item.source_url}"')
+        self.assertIsNone(self.client.get(reverse('track_info', args=[track.pk])).json()['source'])
 
     def test_audio_settings_keep_existing_bands_and_save_the_new_level(self):
         self.login()
@@ -106,7 +180,8 @@ class AccessTests(AppTestCase):
                 response = self.client.get(reverse('home'))
                 self.assertNotContains(response, f'href="{reverse("artist_application")}"')
                 self.assertNotContains(response, 'Для артистов')
-                self.assertContains(response, f'href="{reverse("moderation_dashboard")}"')
+                self.assertNotContains(response, f'href="{reverse("moderation_dashboard")}"')
+                self.assertContains(self.client.get(reverse('profile_menu')), f'href="{reverse("moderation_dashboard")}"')
 
     def test_listeners_keep_artist_application_links(self):
         self.login()
@@ -150,6 +225,40 @@ class AccessTests(AppTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(get_user_model().objects.count(), count)
 
+    def test_password_recovery_sends_one_link_and_rejects_reuse(self):
+        self.listener.email = 'recovery@example.com'
+        self.listener.set_password('Old-password-8391')
+        self.listener.save(update_fields=['email', 'password'])
+        reset = reverse('password_reset')
+        expected = reverse('password_reset_done')
+        self.assertRedirects(self.client.post(reset, {'email': 'unknown@example.com'}), expected)
+        self.assertEqual(len(mail.outbox), 0)
+        for _ in range(2):
+            self.assertRedirects(self.client.post(reset, {'email': self.listener.email}), expected)
+        self.assertEqual(len(mail.outbox), 1)
+        link = urlsplit(mail.outbox[0].body.split()[-1]).path
+        page = self.client.get(link, follow=True)
+        form_path = page.request['PATH_INFO']
+        password = 'Different-password-3290'
+        self.assertRedirects(self.client.post(form_path, {
+            'new_password1': password, 'new_password2': password,
+        }), reverse('password_reset_complete'))
+        self.assertFalse(self.client.get(link, follow=True).context['validlink'])
+        self.assertTrue(self.client.login(username=self.listener.username, password=password))
+
+    def test_registration_shows_where_file_backend_saves_confirmation(self):
+        with TemporaryDirectory() as outbox, self.settings(
+            EMAIL_BACKEND='django.core.mail.backends.filebased.EmailBackend',
+            EMAIL_FILE_PATH=outbox,
+        ):
+            response = self.client.post(reverse('register'), {
+                'username': 'local-listener', 'role': 'listener', 'email': 'local-listener@example.com',
+                'password1': 'Valid-demo-pass-4826', 'password2': 'Valid-demo-pass-4826',
+            }, follow=True)
+            self.assertContains(response, 'my_app/mail-outbox')
+            message, = Path(outbox).glob('*.log')
+            self.assertIn('To: local-listener@example.com', message.read_text(encoding='utf-8'))
+
     def test_artist_registration_requires_a_separate_complete_application(self):
         response = self.client.post(reverse('register'), {
             'username': 'new-artist', 'role': 'artist', 'email': 'new-artist@example.com',
@@ -159,12 +268,68 @@ class AccessTests(AppTestCase):
         password = 'Valid-demo-pass-4826'
         self.assertFalse(self.client.login(username='new-artist', password=password))
         confirm = urlsplit(mail.outbox[0].body.split()[-1]).path
-        self.assertEqual(self.client.get(confirm).status_code, 200)
+        browser = Client(enforce_csrf_checks=True)
+        page = browser.get(confirm, secure=True)
+        self.assertEqual(page.status_code, 200)
+        self.assertEqual(page['Referrer-Policy'], 'strict-origin')
         self.assertFalse(self.client.login(username='new-artist', password=password))
-        self.assertRedirects(self.client.post(confirm), reverse('login'))
+        data = {'csrfmiddlewaretoken': browser.cookies['csrftoken'].value}
+        self.assertEqual(browser.post(confirm, data, secure=True, HTTP_ORIGIN='null').status_code, 403)
+        self.assertRedirects(
+            browser.post(confirm, data, secure=True, HTTP_ORIGIN='https://testserver'), reverse('login'),
+        )
         self.assertTrue(self.client.login(username='new-artist', password=password))
         user = get_user_model().objects.get(username='new-artist')
         self.assertFalse(Artist.objects.filter(user=user).exists())
+
+    def test_resend_preserves_pending_link_when_mail_encoding_fails(self):
+        password = 'Valid-demo-pass-4826'
+        self.listener.set_password(password)
+        self.listener.save(update_fields=['password'])
+        now = timezone.now()
+        sent_at = now - timedelta(minutes=2)
+        pending = AccountConfirmation.objects.create(
+            user=self.listener, purpose='register', email='listener@example.com',
+            token_hash='0' * 64, expires_at=now + timedelta(hours=1), sent_at=sent_at,
+        )
+        error = UnicodeEncodeError('ascii', '\u0430', 0, 1, 'ordinal not in range(128)')
+        with patch('pc_store.services.confirmation.send_mail', side_effect=error) as send_mail:
+            response = self.client.post(reverse('account_resend'), {
+                'username': self.listener.username, 'password': password, 'intent': 'resend',
+            })
+        send_mail.assert_called_once()
+        self.assertContains(response, 'Письмо пока не отправлено. Попробуйте ещё раз.')
+        pending.refresh_from_db()
+        self.assertEqual(pending.token_hash, '0' * 64)
+        self.assertEqual(pending.sent_at, sent_at)
+
+    def test_resend_reports_invalid_credentials_and_actual_delivery_result(self):
+        password = ' Valid-demo-pass-4826 '
+        self.listener.set_password(password)
+        self.listener.save(update_fields=['password'])
+        now = timezone.now()
+        pending = AccountConfirmation.objects.create(
+            user=self.listener, purpose='register', email='listener@example.com',
+            token_hash='0' * 64, expires_at=now + timedelta(hours=1), sent_at=now - timedelta(minutes=2),
+        )
+        url = reverse('account_resend')
+        data = {'username': self.listener.username, 'password': password, 'intent': 'resend'}
+        self.assertContains(
+            self.client.post(url, {**data, 'password': password.strip()}),
+            'Проверьте имя пользователя и пароль.',
+        )
+        self.assertEqual(len(mail.outbox), 0)
+        with patch('pc_store.services.confirmation.send_mail', return_value=0):
+            self.assertContains(self.client.post(url, data), 'Письмо пока не отправлено. Попробуйте ещё раз.')
+        pending.refresh_from_db()
+        self.assertEqual(pending.token_hash, '0' * 64)
+        self.assertContains(self.client.post(url, data, follow=True), 'Почтовый сервер принял письмо.')
+        self.assertEqual(mail.outbox[0].to, ['listener@example.com'])
+        self.assertContains(
+            self.client.post(url, data, follow=True),
+            'Подождите минуту перед повторной отправкой письма.',
+        )
+        self.assertEqual(len(mail.outbox), 1)
 
     def test_email_and_password_changes_require_confirmed_links(self):
         self.listener.set_password('Current-password-2835')

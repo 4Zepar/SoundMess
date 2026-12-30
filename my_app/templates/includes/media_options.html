@@ -1,0 +1,8 @@
+{% load i18n %}
+{% firstof item.title item.name as media_name %}
+<button type="button" class="icon-button media-options" data-media-options="{{ kind }}" data-media-id="{{ item.pk }}" data-media-name="{{ media_name }}"
+    {% if kind == 'album' and not item.is_public %}data-playlist{% endif %}
+    {% if kind == 'artist' %}data-artist-url="{{ item.get_absolute_url }}"{% endif %}
+    aria-haspopup="menu" aria-expanded="false" aria-controls="media-menu" aria-label="{% translate 'Ещё' %} · {{ media_name }}" title="{% translate 'Ещё' %}">
+    {% include 'includes/icon.html' with name='more' small=True %}
+</button>

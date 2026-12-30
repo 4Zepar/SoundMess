@@ -5,84 +5,92 @@
     style="--accent: {{ accent_hex }}; --accent-rgb: {{ accent_rgb }}; --accent-contrast: {{ accent_contrast }}; --accent-ink: {{ accent_ink }};">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="{% block description %}{% if share_preview.title %}{{ share_preview.title }}{% if share_preview.description %} · {{ share_preview.description }}{% endif %} · SoundMess{% else %}{% translate 'Независимая музыка и персональное радио' %} · SoundMess{% endif %}{% endblock %}">
     <meta name="theme-color" content="{% if theme == 'light' %}#f1f0ed{% else %}#101010{% endif %}">
     <meta name="csrf-token" content="{{ csrf_token }}">
-    <link rel="icon" type="image/svg+xml" href="{% static 'pc_store/favicon.svg' %}">
+    {% if accent_hex == '#ff620f' %}
+    <link rel="icon" type="image/svg+xml" href="{% static 'pc_store/favicon.svg' %}?v=20261121">
+    {% else %}
+    {% include 'includes/themed_favicon.html' %}
+    {% endif %}
     <title>
         {% block title %}
         {% translate "Музыка" %}
         {% endblock %}
         · SoundMess</title>
-    <link rel="stylesheet" href="{% static 'pc_store/css/app.css' %}">
-    <link rel="stylesheet" href="{% static 'pc_store/css/theme.css' %}">
-    <script type="module" src="{% static 'pc_store/js/app.js' %}"></script>
+    {% if share_preview %}
+    <meta property="og:site_name" content="SoundMess">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{{ share_preview.title }}">
+    <meta property="og:url" content="{{ share_preview.url }}">
+    {% if share_preview.description %}<meta property="og:description" content="{{ share_preview.description }}">{% endif %}
+    {% if share_preview.image %}<meta property="og:image" content="{{ share_preview.image }}">{% endif %}
+    {% endif %}
+    <link rel="preload" href="{% static 'pc_store/fonts/golos-text.woff2' %}" as="font" type="font/woff2" crossorigin{% if inline_radio_css %} fetchpriority="low"{% endif %}>
+    {% if not inline_radio_css %}
+    <link rel="preload" href="{% static 'pc_store/fonts/pixelify-sans.woff2' %}" as="font" type="font/woff2" crossorigin>
+    {% endif %}
+    {% include 'includes/font_faces.html' %}
+    {% if inline_radio_css %}
+    <style id="radio-first-paint">
+        {% include 'radio-shell.css' %}
+        {% include 'radio-title-font.css' %}
+    </style>
+    {% include 'includes/panel_styles.html' with deferred=True only %}
+    <noscript>{% include 'includes/panel_styles.html' only %}</noscript>
+    {% else %}
+    <link rel="stylesheet" href="{% static 'pc_store/css/critical/radio-shell.css' %}?v=radio-pixels">
+    {% include 'includes/panel_styles.html' only %}
+    {% endif %}
+    <script type="module" src="{% static 'pc_store/js/app.js' %}?v=radio-pixels-fade"></script>
 </head>
 <body data-login-url="{% url 'login' %}">
+    {% if request.resolver_match.url_name != 'radio_page' %}
+    {% include 'includes/brand_loader.html' with loader_id='startup-loading' only %}
+    <script>
+        {
+            const splash = document.getElementById('startup-loading');
+            const show = setTimeout(() => { splash.hidden = false; }, 200);
+            const dismiss = () => {
+                clearTimeout(show);
+                clearTimeout(fallback);
+                splash.hidden = true;
+            };
+            const fallback = setTimeout(dismiss, 2500);
+            document.addEventListener('DOMContentLoaded', dismiss, { once: true });
+        }
+    </script>
+    {% endif %}
+    {% include 'includes/brand_loader.html' with loader_id='navigation-loading' only %}
     <a class="skip-link" href="#main-content">{% translate "К содержанию" %}</a>
 
     {% include 'includes/sprite.html' %}
     {% include 'includes/ambient_tree.html' %}
 
     <div class="app-layout" id="app-shell" data-authenticated="{{ user.is_authenticated|yesno:'true,false' }}"
-        data-page="{{ request.resolver_match.url_name }}" data-user="{{ user.pk|default:'' }}">
+        data-page="{{ request.resolver_match.url_name }}" data-user="{{ user.pk|default:'' }}"{% if request.headers.save_data == 'on' %} data-save-data="on"{% endif %}>
         <aside class="sidebar" aria-label="{% translate 'Основная навигация' %}">
             <a class="brand" href="{% url 'home' %}" aria-label="SoundMess — главная">
-                {% include 'includes/icon.html' with name='brand' %}
-                <span>Sound<span class="brand-accent">Mess</span></span>
+                {% include 'includes/brand.html' %}
             </a>
-            <nav>
+            <nav class="sidebar-nav">
                 <div class="nav-section">
                     {% include 'includes/nav_link.html' with name='home' label=_("Главная") icon='music' %}
-                    {% include 'includes/nav_link.html' with name='radio_page' label=_("Радио") icon='volume' %}
-
-                    <a class="nav-link" href="{% url 'home' %}#catalog-search">
-                        {% include 'includes/icon.html' with name='search' %}{% translate "Поиск" %}
-                    </a>
-                    {% include 'includes/nav_link.html' with name='release_list' label=_("Релизы") icon='disc' %}
-
-                    {% include 'includes/nav_link.html' with name='artist_list' label=_("Артисты") icon='users' %}
-
-                </div>
-
-                {% if user.is_authenticated %}
-
-                <div class="nav-section"><span class="nav-label">{% translate "Твоя музыка" %}</span>
-
+                    <a class="nav-link" href="{% url 'home' %}#catalog-search">{% include 'includes/icon.html' with name='search' %}<span>{% translate 'Поиск' %}</span></a>
+                    {% include 'includes/nav_link.html' with name='radio_page' label=_("Радио") icon='radio' %}
                     {% include 'includes/nav_link.html' with name='profile' label=_("Медиатека") icon='library' %}
-
-                    {% include 'includes/nav_link.html' with name='feed' label=_("Мои подписки") icon='feed' %}
-
-                    {% include 'includes/nav_link.html' with name='wallet_top_up' label=_("Кошелёк") icon='wallet' %}
-
+                    <details class="sidebar-more">
+                        <summary class="nav-link">{% include 'includes/icon.html' with name='more' %}<span>{% translate 'Ещё' %}</span></summary>
+                        <div>{% include 'includes/secondary_nav.html' %}</div>
+                    </details>
                 </div>
-                {% if not can_manage_users or current_artist.moderation_status == 'approved' %}
-                <div class="nav-section"><span class="nav-label">{% translate "Для артистов" %}</span>
-
-                    {% if current_artist.moderation_status == 'approved' %}
-
-                    {% include 'includes/nav_link.html' with name='artist_dashboard' label=_("Мой кабинет") icon='chart' %}
-
-                    {% include 'includes/nav_link.html' with name='upload_track' label=_("Загрузить трек") icon='upload' %}
-
-                    {% else %}
-
-                    {% include 'includes/nav_link.html' with name='artist_application' label=_("Стать артистом") icon='mic' %}
-
-                    {% endif %}
-
-                </div>
+                {% if user.is_authenticated %}
+                <section class="sidebar-pins">
+                    <h2>{% include 'includes/icon.html' with name='pin' small=True %}{% translate 'Закреплённое' %}</h2>
+                    <div data-pin-region>{% include 'includes/pin_list.html' %}</div>
+                </section>
                 {% endif %}
-
-                {% if can_manage_users %}
-                <div class="nav-section"><span class="nav-label">{% translate "Управление" %}</span>
-                    {% include 'includes/nav_link.html' with name='moderation_dashboard' label=_("Модерация") icon='shield' %}
-
-                </div>
-                {% endif %}
-
-                {% endif %}
-
             </nav>
             <div class="sidebar-bottom">
 
@@ -120,14 +128,24 @@
                 <div class="page-content {% block surface_class %}page-surface{% endblock %}">
 
                 {% if messages %}
-                <div class="messages" aria-live="polite">
+                <template id="server-notifications">
                     {% for message in messages %}
-                    <p
-                        class="alert {% if message.tags == 'error' %}alert-error{% elif message.tags == 'info' %}alert-info{% endif %}">
-                        {{ message }}
-                    </p>
+                    <p data-level="{{ message.level_tag }}" data-meta="{{ message.extra_tags }}">{{ message }}</p>
                     {% endfor %}
+                </template>
+                <noscript>
+                    {% for message in messages %}
+                    <p class="alert alert-{{ message.level_tag }}">{{ message }}</p>
+                    {% endfor %}
+                </noscript>
+                {% endif %}
+
+                {% if request.resolver_match.url_name != 'home' %}
+                {% block page_back %}
+                <div class="page-back-bar">
+                    {% include 'includes/page_back.html' %}
                 </div>
+                {% endblock %}
                 {% endif %}
 
                 {% block content %}
@@ -146,15 +164,15 @@
             <a href="{% url 'home' %}#catalog-search">
                 {% include 'includes/icon.html' with name='search' %}
                 {% translate "Поиск" %}</a>
-            <a href="{% url 'radio_page' %}" {% if request.resolver_match.url_name == 'radio_page' %}class="is-active" aria-current="page"{% endif %}>
-                {% include 'includes/icon.html' with name='volume' %}{% translate 'Радио' %}
+            <a data-radio-link href="{% url 'radio_page' %}" {% if request.resolver_match.url_name == 'radio_page' %}class="is-active" aria-current="page"{% endif %}>
+                {% include 'includes/icon.html' with name='radio' %}{% translate 'Радио' %}
             </a>
             <a href="{% url 'profile' %}" {% if request.resolver_match.url_name == 'profile' %}class="is-active"
                 aria-current="page" {% endif %}>
                 {% include 'includes/icon.html' with name='library' %}
                 {% translate "Медиатека" %}</a>
             <details class="mobile-more">
-                <summary>
+                <summary id="mobile-more-toggle">
                     {% include 'includes/icon.html' with name='more' %}
                     {% translate "Ещё" %}
                 </summary>
@@ -162,6 +180,7 @@
                     <a href="{% url 'artist_list' %}">{% translate "Артисты" %}</a>
                     <a href="{% url 'release_list' %}">{% translate "Релизы" %}</a>
                     {% if user.is_authenticated %}
+                    <a href="{% url 'profile' %}#pins">{% translate 'Закреплённое' %}</a>
                     <a href="{% url 'feed' %}">{% translate "Подписки" %}</a>
                     <a href="{% url 'profile_menu' %}" aria-haspopup="dialog">{% translate "Профиль" %}</a>
                     <a href="{% url 'wallet_top_up' %}">{% translate "Кошелёк" %}</a>
@@ -170,9 +189,6 @@
                     <a href="{% url 'upload_track' %}">{% translate "Загрузить трек" %}</a>
                     {% elif not can_manage_users %}
                     <a href="{% url 'artist_application' %}">{% translate "Стать артистом" %}</a>
-                    {% endif %}
-                    {% if can_manage_users %}
-                    <a href="{% url 'moderation_dashboard' %}">{% translate "Модерация" %}</a>
                     {% endif %}
                     {% else %}
                     <a href="{% url 'login' %}">{% translate "Войти" %}</a>
@@ -183,27 +199,28 @@
                 </div>
             </details>
         </nav>
-        {% if not user.is_authenticated %}{% include 'includes/guest_banner.html' %}{% endif %}
         {{ playlist_options|json_script:"playlist-options" }}
         {{ equalizer_settings|json_script:"equalizer-settings" }}
     </div>
     <section class="player is-empty" id="player-bar" aria-label="{% translate 'Аудиоплеер' %}">
         <audio id="main-player" preload="metadata"></audio>
         <audio id="equalized-player" preload="metadata" crossorigin="anonymous"></audio>
+        <span id="player-status" class="sr-only" role="status"></span>
         <div class="player-timeline">
             <div class="player-time-labels" aria-hidden="true"><span id="current-time">0:00</span><span
                     id="total-time">0:00</span></div>
             <input id="progress-bar" type="range" min="0" max="0" value="0" step="0.1" disabled
                 aria-label="{% translate 'Позиция воспроизведения' %}" aria-valuetext="0:00 из 0:00">
         </div>
-        <button class="player-info" type="button" id="player-details-toggle" aria-controls="now-playing" aria-expanded="false" aria-haspopup="dialog" disabled>
-            <span class="player-art"><img id="player-cover" alt="" hidden><span id="player-cover-placeholder">
+        <div class="player-info">
+            <button class="player-open" type="button" id="player-details-toggle" aria-controls="now-playing" aria-expanded="false" aria-haspopup="dialog" disabled>
+            <span class="player-art"><img id="player-cover" src="data:image/gif;base64,R0lGODlhAQABAIEAAAAAAAAAAAAAAAAAACH5BAEAAAAALAAAAAABAAEAAAgEAAEEBAA7" alt="" hidden><span id="player-cover-placeholder">
                     {% include 'includes/icon.html' with name='music' %}
                 </span></span>
-            <span class="track-info"><span class="player-title" id="player-track-title">{% translate "Выберите трек" %}</span>
-                <span class="player-artist" id="player-track-artist">{% translate "Музыка начнётся здесь" %}</span>
-            </span>
-        </button>
+                <span class="player-title" id="player-track-title">{% translate "Выберите трек" %}</span>
+            </button>
+            <a class="player-artist" id="player-track-artist">{% translate "Музыка начнётся здесь" %}</a>
+        </div>
         <div class="player-center">
             <div class="player-controls">
                 <button class="icon-button player-shuffle" id="player-shuffle" aria-label="{% translate 'Перемешать треки' %}"
@@ -238,45 +255,67 @@
         <div class="player-tools">
             <div class="player-volume"><button class="icon-button" id="player-mute" aria-label="{% translate 'Выключить звук' %}">
                 {% include 'includes/icon.html' with name='volume' %}
-            </button><input id="volume-slider" type="range" min="0" max="1" step="0.01" value="0.8"
+            </button><input class="ui-range" id="volume-slider" type="range" min="0" max="1" step="0.01" value="0.8"
                 aria-label="{% translate 'Громкость' %}"></div>
         </div>
     </section>
+    <canvas id="radio-lights" aria-hidden="true" hidden></canvas>
     {% include 'includes/now_playing.html' %}
-    <dialog id="queue-dialog" class="queue-dialog" aria-labelledby="queue-title">
-        <button class="icon-button dialog-close" type="button" data-close-dialog aria-label="{% translate 'Закрыть' %}">
-            {% include 'includes/icon.html' with name='pixel-close' %}
-        </button>
-        <h2 id="queue-title">{% translate "Очередь" %}</h2>
-        <a id="queue-now" class="queue-now"></a>
-        <p id="queue-reason" class="muted"></p>
-        <div class="queue-controls">
-            <button class="btn btn-secondary" type="button" id="queue-like" data-like-id="" aria-pressed="false">{% translate "В любимое" %}</button>
-            <button class="btn btn-secondary" type="button" id="radio-dislike" data-radio-dislike aria-pressed="false" hidden>{% translate "Не нравится" %}</button>
-            <button class="btn btn-secondary" type="button" id="queue-skip">{% translate "Следующий" %}</button>
+    {% include 'includes/record_card.html' %}
+    <div id="media-menu" class="media-menu dialog-surface" popover="manual" role="menu" aria-label="{% translate 'Ещё' %}">
+        <button type="button" role="menuitemcheckbox" tabindex="-1" class="media-menu-action" data-menu-like aria-checked="false">{% include 'includes/icon.html' with name='heart' %}{% translate 'Нравится' %}</button>
+        <button type="button" role="menuitem" tabindex="-1" class="media-menu-action" data-menu-follow hidden
+            data-follow-label="{% translate 'Подписаться' %}" data-unfollow-label="{% translate 'Отписаться' %}">{% include 'includes/icon.html' with name='heart' %}<span></span></button>
+        <button type="button" role="menuitem" tabindex="-1" class="media-menu-action" data-menu-radio data-artist-label="{% translate 'Радио по артисту' %}">{% include 'includes/icon.html' with name='radio' %}<span></span></button>
+        <button type="button" role="menuitemcheckbox" tabindex="-1" class="media-menu-action" data-station-feedback="less_artist" aria-checked="false" hidden>{% include 'includes/icon.html' with name='mic' %}<span>{% translate 'Реже этого артиста' %}</span></button>
+        <button type="button" role="menuitemcheckbox" tabindex="-1" class="media-menu-action" data-station-feedback="not_for_station" aria-checked="false" hidden>{% include 'includes/icon.html' with name='radio' %}<span>{% translate 'Не подходит для этой станции' %}</span></button>
+        <button type="button" role="menuitem" tabindex="-1" class="media-menu-action" data-station-undo hidden>{% include 'includes/icon.html' with name='back' %}<span>{% translate 'Отменить последнюю настройку станции' %}</span></button>
+        <button type="button" role="menuitem" tabindex="-1" class="media-menu-action" data-menu-pin>{% include 'includes/icon.html' with name='pin' %}<span></span></button>
+        <button type="button" role="menuitem" tabindex="-1" class="media-menu-action" data-menu-add aria-haspopup="menu" aria-controls="playlist-menu" aria-expanded="false">{% include 'includes/icon.html' with name='plus' %}<span>{% translate 'Добавить в плейлист' %}</span>{% include 'includes/icon.html' with name='forward' small=True %}</button>
+        <button type="button" role="menuitem" tabindex="-1" class="media-menu-action" data-menu-queue>{% include 'includes/icon.html' with name='library' %}{% translate 'В очередь' %}</button>
+        <a role="menuitem" tabindex="-1" class="media-menu-action" data-menu-detail>{% include 'includes/icon.html' with name='comment' %}{% translate 'Комментарии к треку' %}</a>
+        <a role="menuitem" tabindex="-1" class="media-menu-action" data-menu-artist hidden>{% include 'includes/icon.html' with name='mic' %}{% translate 'Профиль артиста' %}</a>
+        <button type="button" role="menuitemcheckbox" tabindex="-1" class="media-menu-action" data-menu-dislike data-radio-dislike aria-checked="false">{% include 'includes/icon.html' with name='dislike' %}<span>{% translate 'Не нравится' %}</span></button>
+        {% include 'includes/menu_pages.html' %}
+    </div>
+    <div id="playlist-menu" class="media-menu playlist-menu dialog-surface" popover="manual" role="menu" aria-label="{% translate 'Добавить в плейлист' %}">
+        <button type="button" class="media-menu-action playlist-back" role="menuitem" tabindex="-1" data-menu-back hidden>{% include 'includes/icon.html' with name='back' small=True %}{% translate 'Назад' %}</button>
+        <div id="playlist-options-list" class="playlist-options" role="group" aria-label="{% translate 'Плейлисты' %}"></div>
+        <a href="{% url 'create_album' %}" class="media-menu-action playlist-create" role="menuitem" tabindex="-1">{% include 'includes/icon.html' with name='plus' %}{% translate 'Новый плейлист' %}</a>
+        {% include 'includes/menu_pages.html' %}
+    </div>
+    <template id="playlist-option">
+        <button type="button" class="media-menu-action playlist-option" role="menuitem" tabindex="-1">{% include 'includes/icon.html' with name='library' %}<span></span></button>
+    </template>
+    <dialog id="queue-dialog" class="queue-dialog action-dialog dialog-surface" aria-labelledby="queue-title" closedby="any">
+        <header class="dialog-heading"><h2 id="queue-title">{% translate "Очередь" %}</h2>
+            <button class="icon-button dialog-close" type="button" data-close-dialog aria-label="{% translate 'Закрыть' %}">{% include 'includes/icon.html' with name='pixel-close' %}</button>
+        </header>
+        <div class="dialog-body">
+            <a id="queue-now" class="queue-now"></a>
+            <p id="queue-reason" class="muted"></p>
+            <div class="queue-controls">
+                <button class="btn btn-secondary" type="button" id="queue-like" data-like-id="" aria-pressed="false">{% translate "В любимое" %}</button>
+                <button class="btn btn-secondary" type="button" id="radio-dislike" data-radio-dislike aria-pressed="false" hidden>{% translate "Не нравится" %}</button>
+                <button class="btn btn-secondary" type="button" id="queue-skip">{% translate "Следующий" %}</button>
+            </div>
+            <p id="queue-status" class="muted" role="status"></p>
+            <ol id="queue-list"></ol>
         </div>
-        <p id="queue-status" class="muted" role="status"></p>
-        <ol id="queue-list"></ol>
     </dialog>
-    <dialog id="confirm-dialog" aria-labelledby="confirm-title">
-        <h2 id="confirm-title">{% translate "Подтвердите действие" %}</h2>
-        <p id="confirm-message"></p>
-        <div class="button-row"><button class="btn btn-danger" id="confirm-accept">{% translate "Подтвердить" %}</button><button
+    <dialog id="confirm-dialog" class="action-dialog dialog-surface" aria-labelledby="confirm-title" aria-describedby="confirm-message" closedby="any">
+        <header class="dialog-heading"><h2 id="confirm-title">{% translate "Подтвердите действие" %}</h2>
+            <button class="icon-button dialog-close" type="button" data-close-dialog aria-label="{% translate 'Закрыть' %}">{% include 'includes/icon.html' with name='pixel-close' %}</button>
+        </header>
+        <div class="dialog-body"><p id="confirm-message"></p>
+            <div class="button-row"><button class="btn btn-danger" id="confirm-accept">{% translate "Подтвердить" %}</button><button
                 class="btn btn-secondary" id="confirm-cancel">{% translate "Отмена" %}</button></div>
-    </dialog>
-    <dialog id="playlist-dialog" aria-labelledby="playlist-title"><button class="icon-button dialog-close"
-            data-close-dialog aria-label="{% translate 'Закрыть' %}">
-            {% include 'includes/icon.html' with name='pixel-close' %}
-        </button>
-        <h2 id="playlist-title">{% translate "Добавить в плейлист" %}</h2>
-        <div id="playlist-options-list" class="playlist-options"></div><a class="btn btn-secondary"
-            href="{% url 'create_album' %}">
-            {% include 'includes/icon.html' with name='plus' %}
-            {% translate "Новый плейлист" %}</a>
+        </div>
     </dialog>
     <dialog id="page-dialog" class="page-dialog" aria-label="{% translate 'Форма' %}">
-        <div class="page-dialog-panel">
+        <div class="page-dialog-panel dialog-surface">
             <div class="page-dialog-toolbar">
+                {% include 'includes/page_back.html' with dialog_back=True %}
                 <button class="icon-button dialog-close" type="button" data-dismiss-page-dialog aria-label="{% translate 'Закрыть' %}">
                     {% include 'includes/icon.html' with name='pixel-close' %}
                 </button>
@@ -284,6 +323,19 @@
             <div class="page-dialog-scroll"></div>
         </div>
     </dialog>
-    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+    <template id="toast-template">
+        <div class="toast">
+            <span class="toast-mark" aria-hidden="true" hidden>
+                <img alt="" hidden>
+                {% include 'includes/icon.html' with name='music' small=True %}
+                <span class="toast-symbol" hidden></span>
+            </span>
+            <p class="toast-message"><strong class="toast-title" hidden></strong><span class="toast-detail"></span></p>
+            <button class="icon-button toast-close" type="button" aria-label="{% translate 'Закрыть уведомление' %}">
+                {% include 'includes/icon.html' with name='pixel-close' small=True %}
+            </button>
+        </div>
+    </template>
+    <div class="toast-region" id="toast-region" popover="manual" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>

@@ -1,0 +1,10 @@
+{% load i18n %}
+<div class="pin-row cover-tile library-cover artist-pin" data-pin-id="{{ pin.pk }}" data-pinned-item="artist-{{ person.pk }}">
+    <a class="pin-art artist-pin-art" href="{{ person.get_absolute_url }}" aria-label="{{ person.name }}">
+        {% include 'includes/artist_portrait.html' with person=person only %}
+    </a>
+    <a class="pin-link" href="{{ person.get_absolute_url }}">
+        <span class="pin-copy"><strong>{{ person.name }}</strong><small>{% translate 'Артист' %}</small></span>
+    </a>
+    {% include 'includes/artist_cover_actions.html' with person=person pin=pin following=pin.artist_followed playable=pin.artist_playable %}
+</div>

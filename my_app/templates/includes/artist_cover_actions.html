@@ -1,0 +1,17 @@
+{% load i18n %}
+<div class="cover-controls">
+    {% if pin %}{% include 'includes/pin_controls.html' with kind='artist' item=person only %}
+    {% else %}{% include 'includes/cover_pin.html' with kind='artist' item=person pinned=person.is_pinned only %}{% endif %}
+    <button type="button" class="icon-button cover-play" data-media-play="artist" data-media-id="{{ person.pk }}"
+        data-media-name="{{ person.name }}" aria-label="{% translate 'Воспроизвести' %} · {{ person.name }}"
+        {% if playable is False %}disabled{% endif %}>{% include 'includes/icon.html' with name='play' %}</button>
+    {% include 'includes/media_options.html' with kind='artist' item=person only %}
+    {% if not user.is_authenticated or person.user_id != user.pk %}
+    <button type="button" class="icon-button cover-like" data-follow-id="{{ person.pk }}"
+        data-follow-url="{% url 'toggle_follow' person.pk %}" data-follow-name="{{ person.name }}"
+        data-following="{{ following|yesno:'true,false' }}" aria-pressed="{{ following|yesno:'true,false' }}"
+        aria-label="{% if following %}{% translate 'Вы подписаны' %}{% else %}{% translate 'Подписаться' %}{% endif %} · {{ person.name }}">
+        {% include 'includes/icon.html' with name='heart' small=True %}
+    </button>
+    {% endif %}
+</div>

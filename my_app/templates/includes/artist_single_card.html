@@ -1,0 +1,26 @@
+{% load i18n %}
+<article class="music-card" aria-label="{{ track.title }}" data-list-item="track-{{ track.pk }}" {% with audio_url=track.audio_url cover=track.cover_url %}{% include 'includes/track_source.html' %}{% endwith %}>
+    <div class="cover-frame cover-tile">
+    <a class="music-card-art cover-image" href="{{ track.get_absolute_url }}" aria-label="{{ track.title }}">
+        {% with cover=track.cover_url %}
+        {% if cover %}<img src="{{ cover }}" alt="" loading="lazy">
+        {% else %}{% include 'includes/pixel_cover.html' with object_id=track.pk icon='music' %}
+        {% endif %}
+        {% endwith %}
+    </a>
+    <div class="cover-controls">
+        {% include 'includes/cover_pin.html' with kind='track' item=track pinned=track.is_pinned only %}
+        <button class="icon-button cover-play" type="button" data-play-track aria-label="{% translate 'Воспроизвести' %} · {{ track.title }}" {% if not track.audio_url %}disabled{% endif %}>{% include 'includes/icon.html' with name='play' %}</button>
+        {% include 'includes/track_comment.html' %}
+        {% include 'includes/media_options.html' with kind='track' item=track %}
+        {% include 'includes/track_like.html' with liked=track.is_liked %}
+    </div>
+    </div>
+    <div class="artist-card-title">
+        <a class="music-card-title" href="{{ track.get_absolute_url }}">{{ track.title }}</a>
+        {% if track.is_explicit %}{% include 'includes/explicit_badge.html' %}{% endif %}
+    </div>
+    <a class="artist-card-byline" href="{{ artist.get_absolute_url }}">{{ artist.name }}</a>
+    {% translate "Трек" as track_type %}
+    {% include 'includes/artist_release_type.html' with icon='music' label=track_type year=track.release_year %}
+</article>

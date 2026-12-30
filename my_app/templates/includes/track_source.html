@@ -1,5 +1,6 @@
-data-track-source data-track-id="{{ track.id }}" data-title="{{ track.title }}"
-data-artist="{{ track.artist.name }}" data-url="{{ audio_url }}" data-cover="{{ cover }}"
-data-detail="{{ track.get_absolute_url }}" data-duration="{{ track.duration_seconds|default:0 }}"
-data-disliked="{{ track.is_disliked|yesno:'true,false' }}" data-liked="{{ track.is_liked|yesno:'true,false' }}"
-data-countable="{% if track.moderation_status == 'approved' and track.artist.moderation_status == 'approved' %}true{% else %}false{% endif %}"
+data-track-source data-track-id="{{ track.id }}" data-title="{{ track.title }}" data-provider="{{ track.source_provider|default:'local' }}"
+data-artist="{{ track.artist.name }}" data-artist-id="{{ track.artist_id }}" data-url="{{ audio_url }}" data-cover="{{ cover }}"
+data-detail="{{ track.get_absolute_url }}" data-artist-url="{{ track.artist.get_absolute_url }}" data-tempo="{{ track.tempo }}" data-mood="{{ track.mood }}" data-duration="{{ track.duration_seconds|default:0 }}"
+{% if pin %}data-disliked="{{ pin.track_disliked|yesno:'true,false' }}" data-liked="{{ pin.track_liked|yesno:'true,false' }}"
+{% else %}data-disliked="{{ track.is_disliked|yesno:'true,false' }}" data-liked="{{ track.is_liked|yesno:'true,false' }}"{% endif %}
+data-countable="{% if track.moderation_status == 'approved' and track.artist.moderation_status == 'approved' and not track.artist_hidden %}true{% else %}false{% endif %}"

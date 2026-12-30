@@ -1,6 +1,8 @@
 import { tr } from './i18n.js';
-import { confirmAction, toast } from './http.js';
-import { PageDialog } from './page-dialog.js';
+import { confirmAction, toast } from './http.js?v=20261121';
+import { showPageNotifications } from './notifications.js?v=20261121';
+import { PageDialog } from './page-dialog.js?v=radio-library';
+import { panelStylesReady } from './panel-styles.js';
 
 function uploadPage(url, body, signal, report) {
     return new Promise((resolve, reject) => {
@@ -33,6 +35,14 @@ function restoreSelectedFiles(form, data) {
     }
 }
 
+function focusSelector(element) {
+    if (element?.id) return '#' + CSS.escape(element.id);
+    const scope = element?.closest('#workspace, .sidebar, .mobile-tabs');
+    if (!scope || !element.matches('a[href]')) return null;
+    const parent = scope.id ? '#' + scope.id : '.' + scope.classList[0];
+    return parent + ' a[href="' + CSS.escape(element.getAttribute('href')) + '"]';
+}
+
 export class Navigation {
     constructor({ lists, mount, unmount, mountDialog }) {
         this.lists = lists;
@@ -42,17 +52,28 @@ export class Navigation {
         this.controller = null;
         this.pageDialog = new PageDialog(() => this.dismissPageDialog());
         history.scrollRestoration = 'manual';
-        history.replaceState({ scroll: document.getElementById('workspace').scrollTop }, '');
+        const referrer = document.referrer && new URL(document.referrer);
+        const sameSiteArrival = history.length > 1 && referrer
+            && referrer.origin === location.origin && referrer.pathname !== location.pathname;
+        history.replaceState({
+            ...history.state,
+            soundmessBack: history.state?.soundmessBack ?? Boolean(sameSiteArrival),
+            scroll: history.state?.scroll ?? document.getElementById('workspace').scrollTop,
+        }, '');
         document.addEventListener('click', event => this.onClick(event));
         document.addEventListener('submit', event => this.onSubmit(event));
         window.addEventListener('popstate', event => {
-            this.navigate(location.href, { history: false, scroll: event.state?.scroll || 0, batches: event.state?.batches || {} });
+            this.navigate(location.href, {
+                history: false, scroll: event.state?.scroll || 0,
+                batches: event.state?.batches || {}, focusSelector: event.state?.focus,
+            });
         });
         const formPage = document.querySelector('[data-page-dialog]');
         if (formPage) {
-            this.pageDialog.show(formPage, location.href, document.querySelector('.page-content > .messages'), { direct: true });
+            this.pageDialog.show(formPage, location.href, { direct: true });
             this.mountDialog();
         }
+        showPageNotifications(document);
     }
 
     async navigate(url, options = {}) {
@@ -64,8 +85,23 @@ export class Navigation {
             id: active.id, start: active.selectionStart, end: active.selectionEnd,
         } : null;
         const workspace = document.getElementById('workspace');
+        const filtersOpen = options.preserveFocus && workspace.querySelector('details.filters')?.open;
         const scroll = options.preserveScroll ? workspace.scrollTop : options.scroll || 0;
         const trigger = options.trigger || active;
+        const loader = document.getElementById('navigation-loading');
+        let showLoader;
+        if (!options.preserveFocus && !options.upload && !this.pageDialog.dialog.open) {
+            showLoader = setTimeout(() => {
+                workspace.inert = true;
+                loader.hidden = false;
+            }, 200);
+        }
+        const stopLoading = () => {
+            clearTimeout(showLoader);
+            workspace.inert = false;
+            loader.hidden = true;
+        };
+        controller.signal.addEventListener('abort', stopLoading, { once: true });
         document.documentElement.classList.add('is-navigating');
         try {
             const response = options.upload ? await uploadPage(url, options.body, controller.signal, options.upload) : await fetch(url, {
@@ -73,7 +109,7 @@ export class Navigation {
                 signal: controller.signal, credentials: 'same-origin',
                 headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
             });
-            const html = await response.text();
+            const [html] = await Promise.all([response.text(), panelStylesReady]);
             if (controller.signal.aborted) return;
             const next = new DOMParser().parseFromString(html, 'text/html');
             const shell = next.getElementById('app-shell');
@@ -91,13 +127,13 @@ export class Navigation {
                 if (controller.signal.aborted) return;
                 this.unmount();
                 document.querySelectorAll('dialog[open]:not(#page-dialog)').forEach(dialog => dialog.close());
-                const menu = document.querySelector('.mobile-more[open]');
-                if (menu) menu.open = false;
+                for (const menu of document.querySelectorAll('.mobile-more[open], .sidebar-more[open]')) menu.open = false;
                 this.applyAppearance(next);
-                this.pageDialog.show(formPage, response.url || url, shell.querySelector('.page-content > .messages'), {
+                this.pageDialog.show(formPage, response.url || url, {
                     direct: options.history === false, trigger,
                 });
                 this.mountDialog();
+                showPageNotifications(shell, formPage);
                 if (options.upload) restoreSelectedFiles(formPage.querySelector('form'), options.body);
                 return;
             }
@@ -110,26 +146,44 @@ export class Navigation {
             document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
             shell.querySelectorAll('script:not([type="application/json"])').forEach(script => script.remove());
             if (options.history !== false) {
-                history.replaceState({ ...history.state, scroll: workspace.scrollTop, batches }, '');
+                const state = { ...history.state, scroll: workspace.scrollTop, batches };
                 const requested = new URL(url, location.href);
                 const target = new URL(response.url || requested.href);
                 if (requested.pathname === target.pathname) target.hash = requested.hash;
-                if (options.replace || target.href === location.href) history.replaceState({ scroll }, '', target);
-                else history.pushState({ scroll }, '', target);
+                if (options.replace || target.href === location.href) {
+                    history.replaceState({ ...state, scroll }, '', target);
+                } else {
+                    history.replaceState({ ...state, focus: focusSelector(trigger) }, '');
+                    history.pushState({ scroll, soundmessBack: true }, '', target);
+                }
             }
-            document.getElementById('app-shell').replaceWith(shell);
+            const filters = shell.querySelector('details.filters');
+            if (filters && filtersOpen) filters.open = true;
+            const previousShell = document.getElementById('app-shell');
+            if (options.preserveScroll && previousShell.dataset.user === shell.dataset.user &&
+                previousShell.querySelector('#panel-history .history-more[open]')) {
+                shell.querySelector('#panel-history .history-more')?.setAttribute('open', '');
+            }
+            const pinScroll = previousShell.dataset.user === shell.dataset.user
+                ? previousShell.querySelector('.sidebar-pins [data-pin-region]')?.scrollTop : 0;
+            previousShell.replaceWith(shell);
+            const pins = shell.querySelector('.sidebar-pins [data-pin-region]');
+            if (pins && pinScroll) pins.scrollTop = pinScroll;
+            stopLoading();
             this.applyAppearance(next);
             document.title = next.title;
+            document.querySelector('meta[name="description"]').content = next.querySelector('meta[name="description"]').content;
             const csrf = next.querySelector('meta[name="csrf-token"]');
             if (csrf) document.querySelector('meta[name="csrf-token"]').content = csrf.content;
             this.mount();
             this.lists.mount();
+            showPageNotifications(shell);
             await this.lists.restore(options.batches || (returnToBackground || (options.replace && options.preserveScroll) ? batches : {}), controller.signal);
             if (controller.signal.aborted) return;
             document.getElementById('workspace').scrollTop = returnToBackground ? workspace.scrollTop : scroll;
             const hash = new URL(url, location.href).hash;
             const section = hash && document.getElementById(hash.slice(1));
-            if (section && !options.preserveFocus) {
+            if (section && options.history !== false && !options.preserveFocus) {
                 section.scrollIntoView({ block: 'start' });
                 section.querySelector('input[type="search"]')?.focus({ preventScroll: true });
                 return;
@@ -140,13 +194,19 @@ export class Navigation {
                 if (field.setSelectionRange && focus.start !== null) {
                     try { field.setSelectionRange(focus.start, focus.end); } catch { /* Non-text inputs have no selection. */ }
                 }
+            } else if (options.focusSelector) {
+                const previous = document.querySelector(options.focusSelector);
+                (previous?.getClientRects().length ? previous : document.getElementById('main-content')).focus({ preventScroll: true });
             } else {
                 (document.querySelector('[aria-invalid="true"]') || document.getElementById('main-content')).focus({ preventScroll: true });
             }
         } catch (error) {
             if (error.name !== 'AbortError') toast(tr('Не удалось загрузить страницу. Проверьте соединение и повторите.'), true);
         } finally {
-            if (this.controller === controller) document.documentElement.classList.remove('is-navigating');
+            if (this.controller === controller) {
+                stopLoading();
+                document.documentElement.classList.remove('is-navigating');
+            }
         }
     }
 
@@ -158,6 +218,9 @@ export class Navigation {
             root.style.setProperty(property, next.documentElement.style.getPropertyValue(property));
         }
         document.querySelector('meta[name="theme-color"]').content = next.querySelector('meta[name="theme-color"]').content;
+        const favicon = document.querySelector('link[rel="icon"]');
+        const nextFavicon = next.querySelector('link[rel="icon"]').getAttribute('href');
+        if (favicon.getAttribute('href') !== nextFavicon) favicon.setAttribute('href', nextFavicon);
     }
 
     login() {
@@ -181,6 +244,15 @@ export class Navigation {
         const url = new URL(anchor.href, location.href);
         if (url.origin !== location.origin || !['http:', 'https:'].includes(url.protocol) || anchor.target || anchor.hasAttribute('download') || url.pathname.startsWith('/admin/')) return;
         if (url.pathname === location.pathname && url.search === location.search && url.hash) {
+            const tab = document.querySelector('[data-tab="' + CSS.escape(url.hash.slice(1)) + '"]');
+            if (tab) {
+                event.preventDefault();
+                const menu = anchor.closest('.mobile-more, .sidebar-more');
+                if (menu) menu.open = false;
+                tab.click();
+                tab.focus({ preventScroll: true });
+                return;
+            }
             if (url.hash === '#catalog-search') {
                 event.preventDefault();
                 const search = document.getElementById('catalog-search');
@@ -190,7 +262,24 @@ export class Navigation {
             return;
         }
         event.preventDefault();
-        if (url.href !== location.href || this.pageDialog.dialog.open) this.navigate(url.href, { trigger: anchor });
+        if (anchor.hasAttribute('data-page-back')) {
+            if (this.pageDialog.dialog.contains(anchor)) {
+                this.dismissPageDialog();
+                return;
+            }
+            if (!anchor.hasAttribute('data-back-home') && history.state?.soundmessBack) {
+                history.back();
+                return;
+            }
+        }
+        const menu = anchor.closest('.mobile-more');
+        const menuOpener = anchor.closest('.media-menu') && document.querySelector('[aria-controls="media-menu"][aria-expanded="true"]');
+        const trigger = menu?.querySelector('summary') || menuOpener || anchor;
+        if (menu) {
+            menu.open = false;
+            trigger.focus({ preventScroll: true });
+        }
+        if (url.href !== location.href || this.pageDialog.dialog.open) this.navigate(url.href, { trigger });
     }
 
     async onSubmit(event) {
@@ -208,7 +297,7 @@ export class Navigation {
         const confirmation = form.dataset.confirm || (review && (
             decision === 'hidden' ? tr('Скрыть публикацию из каталога?') : tr('Отклонить материал?')
         ));
-        if (confirmation && !await confirmAction(confirmation)) {
+        if (confirmation && !await confirmAction(confirmation, event.submitter)) {
             delete form.dataset.submitting;
             return;
         }
@@ -242,7 +331,6 @@ export class Navigation {
             method, upload, ...(method === 'POST' ? { body: data } : {}),
             preserveScroll: form.hasAttribute('data-filter-form'),
             preserveFocus: form.hasAttribute('data-filter-form'),
-            replace: form.dataset.autoSubmit === 'true',
         });
         if (progress) progress.hidden = true;
         buttons.forEach(button => { button.disabled = false; });

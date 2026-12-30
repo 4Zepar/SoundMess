@@ -1,0 +1,7 @@
+{% load i18n %}
+<div id="{{ loader_id }}" class="brand-loader" role="status" hidden>
+    <svg class="loading-mark" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <use href="#soundmess-mark"></use>
+    </svg>
+    <span class="sr-only">{% translate "Загружаем…" %}</span>
+</div>

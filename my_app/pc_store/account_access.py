@@ -27,4 +27,11 @@ class ProfileLocaleMiddleware:
             response = self.get_response(request)
         response.setdefault('Content-Language', language)
         patch_vary_headers(response, ('Cookie',))
+        if response.get('Content-Type', '').startswith('text/html'):
+            patch_vary_headers(response, ('Save-Data',))
+        if request.path_info.startswith((
+            '/admin/', '/account/', '/profile/', '/moderation/', '/artist/dashboard/',
+            '/artist/application/', '/artist/track/', '/login/', '/register/', '/upload/', '/wallet/', '/feed/',
+        )):
+            response.setdefault('X-Robots-Tag', 'noindex, nofollow')
         return response

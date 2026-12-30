@@ -1,10 +1,11 @@
-from django.utils.translation import gettext_lazy as translate_ui
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as translate_ui
 
 from pc_store.constants import PublicationStatus
-from pc_store.models import Album, Artist, ModerationAction
+from pc_store.models import Album, Artist, ModerationAction, Track
 
 
 def require_approved_artist(user):
@@ -39,6 +40,22 @@ def prepare_submission(instance, *, submit):
     instance.published_at = None
 
 
+def validate_audio_quota(artist, track_id, upload):
+    owned = Track.objects.filter(artist=artist, source_provider='').exclude(pk=track_id)
+    if owned.count() >= settings.SOUNDMESS_ARTIST_TRACK_LIMIT:
+        raise ValidationError(translate_ui('Достигнут лимит треков артиста.'))
+    total = upload.size
+    for track in owned.exclude(audio_file='').only('audio_file'):
+        try:
+            total += track.audio_file.size
+        except FileNotFoundError:
+            continue
+        if total > settings.SOUNDMESS_ARTIST_AUDIO_BYTES:
+            break
+    if total > settings.SOUNDMESS_ARTIST_AUDIO_BYTES:
+        raise ValidationError(translate_ui('Недостаточно места для аудиофайла.'))
+
+
 @transaction.atomic
 def review_content(instance, *, actor, decision, note=''):
     instance = type(instance).objects.select_for_update().get(pk=instance.pk)
@@ -54,6 +71,8 @@ def review_content(instance, *, actor, decision, note=''):
     if decision in {'approved', 'rejected'} and instance.moderation_status not in {'pending', 'hidden'}:
         raise ValidationError('Материал должен быть отправлен на проверку.')
     if decision == 'approved':
+        if not settings.PUBLICATION_ENABLED:
+            raise ValidationError(translate_ui('Публикация временно приостановлена.'))
         if instance.source_provider:
             if isinstance(instance, Album) and not instance.tracks.exists():
                 raise ValidationError('В источнике релиза пока нет треков.')
@@ -63,6 +82,8 @@ def review_content(instance, *, actor, decision, note=''):
             validate_release(instance, instance.tracks.all())
         else:
             require_approved_artist(instance.artist.user)
+            if instance.waveform_state:
+                raise ValidationError(translate_ui('Сначала подготовьте аудиофайл.'))
             if not instance.audio_file or not instance.audio_file.storage.exists(instance.audio_file.name):
                 raise ValidationError('Аудиофайл отсутствует. Попросите артиста загрузить его заново.')
     instance.moderation_status = decision

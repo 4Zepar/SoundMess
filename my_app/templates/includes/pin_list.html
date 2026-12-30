@@ -1,0 +1,9 @@
+{% load i18n %}
+{% for pin in library_pins %}
+    {% if pin.track_id %}{% include 'includes/pin_item.html' with item=pin.track kind='track' label=pin.track.artist.name icon='music' %}
+    {% elif pin.artist_id %}{% include 'includes/artist_pin_item.html' with person=pin.artist %}
+    {% else %}{% include 'includes/pin_item.html' with item=pin.album kind='album' label=pin.album.get_release_type_display icon='disc' %}
+    {% endif %}
+{% empty %}
+    <p class="pin-empty">{% translate 'Закрепляй треки, альбомы и артистов через меню «Ещё».' %}</p>
+{% endfor %}

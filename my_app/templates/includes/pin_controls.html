@@ -1,0 +1,6 @@
+{% load i18n %}
+{% firstof item.title item.name as media_name %}
+<button type="button" class="icon-button pin-remove cover-pin" data-unpin="{{ kind }}" data-media-id="{{ item.pk }}" data-media-name="{{ media_name }}"
+    aria-pressed="true" aria-label="{% translate 'Открепить' %} · {{ media_name }}" title="{% translate 'Открепить' %}">{% include 'includes/icon.html' with name='pin' small=True %}</button>
+<button type="button" class="icon-button pin-grip" data-pin-grip
+    aria-label="{% translate 'Переместить' %} · {{ media_name }}" title="{% translate 'Перетащите или используйте стрелки вверх и вниз' %}" aria-keyshortcuts="ArrowUp ArrowDown Home End">{% include 'includes/icon.html' with name='grip' small=True %}</button>

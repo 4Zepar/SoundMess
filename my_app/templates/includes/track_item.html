@@ -1,33 +1,67 @@
 {% load music i18n %}
+{% partialdef listened_at %}
+    <time class="history-time" datetime="{{ history_entry.timestamp|date:'Y-m-d\TH:i:sO' }}">{{ history_entry.timestamp|date:'d.m.Y H:i' }}</time>
+{% endpartialdef %}
+{% partialdef title %}
+    {% if library_track %}<span class="library-track-title">{% endif %}
+    {{ track.title }}
+    {% if track.is_explicit %}{% include 'includes/explicit_badge.html' %}{% endif %}
+    {% if library_track %}</span>{% endif %}
+{% endpartialdef %}
 
+{% if track.artist_hidden %}
+<div class="track-row" {% if history_entry %}data-history-entry="{{ history_entry.pk }}"{% else %}data-list-item="{{ track.pk }}"{% endif %}>
+    {% if library_track %}
+    <div class="track-art" aria-hidden="true">{% include 'includes/pixel_cover.html' with object_id=track.pk icon='music' %}</div>
+    <div class="track-info"><span class="muted">{% translate "Трек недоступен" %}</span></div>
+    {% else %}
+    <span class="muted">{% translate "Трек недоступен" %}</span>
+    {% endif %}
+    {% if history_entry %}{% partial listened_at %}{% else %}
+    <div class="track-actions">
+        {% if current_album and current_album.owner == user and not current_album.is_favorite_folder %}
+        <button class="icon-button" data-remove-track="{{ track.pk }}" data-album-id="{{ current_album.pk }}"
+            aria-label="{% translate 'Удалить из плейлиста' %}">{% include 'includes/icon.html' with name='pixel-close' small=True %}</button>
+        {% elif track.is_liked %}
+        <button class="icon-button is-liked" type="button" data-like-id="{{ track.pk }}" data-liked="true"
+            data-like-url="{% url 'toggle_like' track.pk %}" aria-pressed="true"
+            aria-label="{% translate 'Убрать из любимого' %}">{% include 'includes/icon.html' with name='heart' small=True %}</button>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% else %}
 {% with cover=track.cover_url audio_url=track.audio_url %}
 
-<div class="track-row{% if audio_url %} is-playable{% endif %}" data-list-item="{{ track.pk }}" {% include 'includes/track_source.html' %}>
-    <div class="track-art">
+<div class="track-row{% if audio_url %} is-playable{% endif %}{% if library_track %} cover-tile library-cover{% endif %}" {% if history_entry %}data-history-entry="{{ history_entry.pk }}"{% else %}data-list-item="{{ track.pk }}"{% endif %} {% include 'includes/track_source.html' %}>
+    <div class="track-art{% if library_track %} cover-image{% endif %}">
         {% if cover %}
         <img src="{{ cover }}" alt="" loading="lazy">
         {% else %}
-        <span class="art-placeholder">
-            {% include 'includes/icon.html' with name='music' %}
-        </span>
+        {% include 'includes/pixel_cover.html' with object_id=track.pk icon='music' %}
         {% endif %}
         <button class="track-play" type="button" data-play-track
             aria-label="{% if audio_url %}Слушать {{ track.title }}{% else %}Аудиофайл недоступен{% endif %}"
-            {% if not audio_url %}disabled{% endif %}><svg class="icon" aria-hidden="true">
+            {% if not audio_url %}disabled{% endif %}><span class="cover-play"><svg class="icon" aria-hidden="true">
                 <use href="#icon-play"></use>
-            </svg></button>
+            </svg></span></button>
     </div>
     <div class="track-info">
-        <button class="track-title" type="button" data-play-track {% if not audio_url %}disabled{% endif %}>
-            {{ track.title }}
-            {% if track.is_explicit %}
-            <span class="badge" title="{% translate 'Ненормативная лексика' %}">E</span>
-            {% endif %}
+        {% if history_entry %}
+        <a class="track-title" href="{{ track.get_absolute_url }}" title="{{ track.title }}">{% partial title %}</a>
+        {% else %}
+        <button class="track-title" type="button" data-play-track {% if library_track %}title="{{ track.title }}"{% endif %} {% if not audio_url %}disabled{% endif %}>
+            {% partial title %}
         </button>
-        <span class="track-artist">{{ track.artist.name }}</span>
-        {% if track.source_url %}<a class="track-source-tag" href="{{ track.source_url }}" target="_blank" rel="noopener noreferrer">{{ track.source_label }}</a>{% endif %}
-        {% if not audio_url and track.source_provider %}<small class="muted">{% translate "Недоступен у источника" %}</small>{% endif %}
+        {% endif %}
+        <a class="track-artist" href="{{ track.artist.get_absolute_url }}"{% if library_track %} title="{{ track.artist.name }}"{% endif %}>{{ track.artist.name }}</a>
+        {% if library_track %}{% with release=track.library_releases.0 %}{% if release %}
+        <a class="library-track-album" href="{{ release.get_absolute_url }}">{{ release.title }}</a>
+        {% endif %}{% endwith %}{% endif %}
+        {% if not audio_url and track.source_provider %}<small class="muted">{% translate "Недоступен у источника" %}</small>
+        {% elif not audio_url and history_entry %}<small class="muted">{% translate "Трек недоступен" %}</small>{% endif %}
     </div>
+    {% if history_entry %}{% partial listened_at %}{% elif not compact_artist_track %}
     <span class="track-genre">{{ track.get_genre_display }}</span><span class="track-stat"
         title="{% translate 'Прослушивания' %}">{{ track.plays_count }}</span>
     <span class="track-duration">
@@ -37,37 +71,30 @@
         —
         {% endif %}
     </span>
-    <div class="track-actions">
+    {% endif %}
+    <div class="track-actions{% if library_track %} cover-controls{% endif %}">
 
         {% if track.moderation_status == 'approved' %}
-        <button class="icon-button{% if track.is_disliked %} is-disliked{% endif %}" type="button"
+        {% if library_track %}{% include 'includes/cover_pin.html' with kind='track' item=track pinned=track.is_pinned only %}{% endif %}
+        {% include 'includes/media_options.html' with kind='track' item=track %}
+        {% if not compact_artist_track %}<button class="icon-button{% if track.is_disliked %} is-disliked{% endif %}" type="button"
             data-radio-dislike data-dislike-id="{{ track.id }}" aria-pressed="{{ track.is_disliked|yesno:'true,false' }}"
-            aria-label="{% translate 'Не нравится' %}">{% include 'includes/icon.html' with name='dislike' small=True %}</button>
+            aria-label="{% translate 'Не нравится' %}">{% include 'includes/icon.html' with name='dislike' small=True %}</button>{% endif %}
 
-        <span class="like-control"><button class="icon-button {% if track.is_liked %}is-liked{% endif %}"
-                data-like-id="{{ track.id }}" data-liked="{{ track.is_liked|yesno:'true,false' }}"
-                data-like-url="{% url 'toggle_like' track.id %}"
-                aria-label="{% if track.is_liked %}Убрать из любимого{% else %}Добавить в любимое{% endif %}"
-                aria-pressed="{{ track.is_liked|yesno:'true,false' }}">
-                {% include 'includes/icon.html' with name='heart' small=True %}
-            </button><span class="like-count"
-                data-like-count="{{ track.id }}">{{ track.like_count|default:0 }}</span></span>
-        <a class="icon-button" href="{{ track.get_absolute_url }}" aria-label="Комментарии к {{ track.title }}">
-            {% include 'includes/icon.html' with name='comment' small=True %}
-        </a>
+        <span class="like-control">{% include 'includes/track_like.html' with liked=track.is_liked %}{% if not compact_artist_track %}<span class="like-count"
+                data-like-count="{{ track.id }}">{{ track.like_count|default:0 }}</span>{% endif %}</span>
+        {% if not compact_artist_track %}
+        {% include 'includes/track_comment.html' %}
 
-        {% if current_album.owner == user and not current_album.is_favorite_folder %}
+        {% if current_album and current_album.owner == user and not current_album.is_favorite_folder %}
         <button class="icon-button" data-remove-track="{{ track.id }}" data-album-id="{{ current_album.id }}"
             aria-label="{% translate 'Удалить из плейлиста' %}">
-            {% include 'includes/icon.html' with name='close' small=True %}
+            {% include 'includes/icon.html' with name='pixel-close' small=True %}
         </button>
 
-        {% else %}
-        <button class="icon-button" data-add-track="{{ track.id }}" aria-label="{% translate 'Добавить в плейлист' %}">
-            {% include 'includes/icon.html' with name='plus' small=True %}
-        </button>
         {% endif %}
 
+        {% endif %}
         {% else %}
 
         {% include 'includes/status.html' with item=track %}
@@ -77,3 +104,4 @@
     </div>
 </div>
 {% endwith %}
+{% endif %}

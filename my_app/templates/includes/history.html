@@ -1,9 +1,11 @@
 {% load i18n %}
+{% if library_history %}<div class="library-history-group">{% endif %}
 {% for entry in entries|slice:":5" %}
     {% include row_template %}
 {% empty %}
     <p class="muted">{{ empty_message }}</p>
 {% endfor %}
+{% if library_history %}</div>{% endif %}
 
 {% with remaining=entries|slice:"5:" %}
 {% if remaining %}
@@ -12,9 +14,11 @@
         <span class="history-expand">{% translate "Посмотреть все" %}</span>
         <span class="history-collapse">{% translate "Свернуть" %}</span>
     </summary>
+    {% if library_history %}<div class="library-history-group">{% endif %}
     {% for entry in remaining %}
         {% include row_template %}
     {% endfor %}
+    {% if library_history %}</div>{% endif %}
 </details>
 {% endif %}
 {% endwith %}

@@ -25,74 +25,119 @@
     </div>
     <div class="detail-info">
         <h1 id="artist-title">{{ artist.name }}</h1>
-        {% if artist.source_url %}<p><a href="{{ artist.source_url }}" target="_blank" rel="noopener noreferrer">{% translate "Профиль на" %} {{ artist.source_label }}</a></p>{% endif %}
         <p>{{ artist.bio|default:'Музыка говорит сама за себя.' }}</p>
         <p><span data-followers-count="{{ artist.id }}">{{ artist.followers.count }}</span> {% translate "подписчиков" %}</p>
-        {% if user != artist.user %}
         <div class="button-row">
-            <button class="btn {% if is_following %}btn-secondary{% endif %}" data-follow-id="{{ artist.id }}"
+            {% if tracks %}
+            <button class="btn" type="button" data-media-play="artist" data-media-id="{{ artist.pk }}" data-media-name="{{ artist.name }}"
+                {% if not artist.has_playable_tracks %}disabled{% endif %}>
+                {% include 'includes/icon.html' with name='play' small=True %}<span data-artist-play-label>{% translate "Слушать" %}</span>
+            </button>
+            {% include 'includes/radio_button.html' with kind='artist' seed=artist.pk name=artist.name label=_("Радио по артисту") %}
+            {% endif %}
+            {% include 'includes/cover_pin.html' with kind='artist' item=artist pinned=artist.is_pinned only %}
+            {% if user != artist.user %}
+            <button class="btn btn-secondary" data-follow-id="{{ artist.id }}"
                 data-following="{{ is_following|yesno:'true,false' }}"
                 data-follow-url="{% url 'toggle_follow' artist.id %}"
-                aria-pressed="{{ is_following|yesno:'true,false' }}">
+                aria-pressed="{{ is_following|yesno:'true,false' }}"><span data-follow-label>
                 {% if is_following %}
                 {% translate "Вы подписаны" %}
                 {% else %}
                 {% translate "Подписаться" %}
                 {% endif %}
-            </button>{% if artist.user_id %}<a class="btn btn-ghost" href="{% url 'support_artist' artist.id %}">
+            </span></button>{% if artist.user_id %}<a class="btn btn-ghost" href="{% url 'support_artist' artist.id %}">
                 {% include 'includes/icon.html' with name='heart' small=True %}
                 {% translate "Поддержать" %}</a>{% endif %}
+            {% endif %}
         </div>
-        {% endif %}
     </div>
 </section>
 
-<section class="surface-section service-panel" aria-labelledby="artist-tracks-title">
-<div class="section-head">
-    <h2 id="artist-tracks-title">{% translate "Треки" %}</h2><small>{{ track_page.paginator.count }} {% translate "треков" %}</small>
+<div class="artist-listening">
+    <section class="surface-section service-panel artist-popular" aria-labelledby="artist-tracks-title">
+        <div class="section-head">
+            <h2 id="artist-tracks-title">
+                <a class="artist-section-link" href="{% url 'artist_tracks' artist.id %}">
+                    {% translate "Популярные треки" %}
+                    {% include 'includes/icon.html' with name='back' small=True %}
+                </a>
+            </h2>
+        </div>
+        {% if tracks %}
+        <div class="track-list" data-list-items="popular">
+            {% for track in tracks %}{% include 'includes/track_item.html' %}{% endfor %}
+        </div>
+        {% else %}
+        <p class="artist-section-empty">{% translate "Первые треки появятся здесь после публикации." %}</p>
+        {% endif %}
+    </section>
+
+    <aside class="surface-section service-panel artist-likes" aria-labelledby="artist-likes-title">
+        <div class="section-head">
+            <h2 id="artist-likes-title">
+                {% if user.is_authenticated %}
+                <a class="artist-section-link" href="{% url 'artist_tracks' artist.id %}?liked=1">
+                    {% translate "У тебя в любимом" %}
+                    {% include 'includes/icon.html' with name='back' small=True %}
+                </a>
+                {% else %}{% translate "У тебя в любимом" %}{% endif %}
+            </h2>
+            {% if user.is_authenticated %}<span class="tab-count">{{ liked_track_count }}</span>{% endif %}
+        </div>
+        {% if liked_tracks %}
+        <div class="track-list" data-list-items="artist-likes">
+            {% for track in liked_tracks %}{% include 'includes/track_item.html' with compact_artist_track=True %}{% endfor %}
+        </div>
+        {% elif user.is_authenticated %}
+        <p class="artist-section-empty">{% translate "Здесь появятся треки этого артиста, которым ты поставишь лайк." %}</p>
+        {% else %}
+        <a class="btn btn-secondary" href="{% url 'login' %}?next={{ request.path|urlencode }}">{% translate "Войти" %}</a>
+        {% endif %}
+    </aside>
 </div>
 
-{% partialdef tracks inline %}
-{% if tracks %}
-<div class="track-list" id="list-tracks" data-list-items="tracks">
-    {% for track in tracks %}
-
-    {% include 'includes/track_item.html' %}
-
-    {% endfor %}
-
-</div>
-{% else %}
-<div class="empty-state">
-    <p>{% translate "Первые треки появятся здесь после публикации." %}</p>
-</div>
-{% endif %}
-{% include 'includes/load_more.html' with page_obj=track_page list_name='tracks' page_parameter='tracks_page' %}
-{% endpartialdef %}
-
+<section class="surface-section service-panel artist-albums" aria-labelledby="artist-releases-title">
+    <div class="section-head">
+        <h2 id="artist-releases-title">
+            <a class="artist-section-link" href="{% url 'artist_discography' artist.id %}">
+                {% translate "Популярные альбомы" %}
+                {% include 'includes/icon.html' with name='back' small=True %}
+            </a>
+        </h2>
+    </div>
+    {% if albums %}
+    <div class="card-grid artist-release-grid">
+        {% for album in albums %}{% include 'includes/album_card.html' with show_release_type=True %}{% endfor %}
+    </div>
+    {% else %}
+    <p class="artist-section-empty">{% translate "Публичных альбомов пока нет." %}</p>
+    {% endif %}
 </section>
 
-<section class="surface-section surface-results" aria-labelledby="artist-releases-title">
-<div class="section-head">
-    <h2 id="artist-releases-title">{% translate "Релизы" %}</h2>
-</div>
-{% partialdef albums inline %}
-{% if albums %}
-<div class="card-grid" id="list-albums" data-list-items="albums">
-
-    {% for album in albums %}
-
-    {% include 'includes/album_card.html' %}
-
-    {% endfor %}
-</div>
-{% else %}
-<p class="muted">
-    {% translate "Публичных релизов пока нет." %}</p>
-{% endif %}
-{% include 'includes/load_more.html' with page_obj=album_page list_name='albums' page_parameter='albums_page' %}
-{% endpartialdef %}
-
+<section class="surface-section service-panel similar-artists" aria-labelledby="similar-artists-title">
+    <div class="section-head">
+        <h2 id="similar-artists-title">
+            {% if similar_artists %}
+            <a class="artist-section-link" href="{% url 'artist_similar' artist.id %}">
+                {% translate 'Похожие исполнители' %}{% include 'includes/icon.html' with name='back' small=True %}
+            </a>
+            {% else %}{% translate 'Похожие исполнители' %}{% endif %}
+        </h2>
+        {% if similar_artists|length > 1 %}
+        <div class="similar-artist-arrows" hidden>
+            <button type="button" class="icon-button" data-artist-step="-1" aria-controls="similar-artist-strip"
+                aria-label="{% translate 'Предыдущая страница' %}">{% include 'includes/icon.html' with name='forward' small=True %}</button>
+            <button type="button" class="icon-button" data-artist-step="1" aria-controls="similar-artist-strip"
+                aria-label="{% translate 'Следующая страница' %}">{% include 'includes/icon.html' with name='forward' small=True %}</button>
+        </div>
+        {% endif %}
+    </div>
+    {% if similar_artists %}
+    <div class="similar-artist-strip" id="similar-artist-strip">
+        {% for other in similar_artists %}{% include 'includes/similar_artist.html' %}{% endfor %}
+    </div>
+    {% else %}<p class="artist-section-empty">{% translate 'В каталоге пока нет похожих исполнителей.' %}</p>{% endif %}
 </section>
 
 {% endblock %}

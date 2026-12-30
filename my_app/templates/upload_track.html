@@ -62,8 +62,7 @@
             {% endif %}
 
             {% if field.name == 'audio_file' %}
-            <audio class="audio-preview" controls data-audio-preview {% if not track.audio_file %}hidden{% endif %}
-                {% if track.audio_file %}src="{{ track.audio_url }}" {% endif %}></audio>
+            {% include 'includes/audio_preview.html' with preview_src=track.audio_url only %}
             <p class="helptext" data-audio-duration>
                 {% if track.duration_seconds %}
                 {% translate "Длительность:" %}

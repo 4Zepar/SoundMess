@@ -2,6 +2,7 @@ import re
 
 from .constants import ACCENTS
 from .permissions import can_manage_users
+from .selectors import library_pins
 
 
 def relative_luminance(rgb):
@@ -30,10 +31,12 @@ def navigation(request):
         'accent_contrast': '#000' if luminance >= .179 else '#fff',
         'accent_ink': accent_hex if contrast >= 4.5 else 'color-mix(in srgb, var(--accent) 32%, var(--text))',
         'theme': theme,
+        'library_pins': library_pins(request.user),
         'equalizer_settings': profile.playback_equalizer if profile else {},
-        'playlist_options': list(
-            request.user.albums.filter(is_public=False, is_favorite_folder=False).values('id', 'title')
-        ) if request.user.is_authenticated else [],
+        'playlist_options': [
+            {'id': playlist.pk, 'title': playlist.title, 'url': playlist.get_absolute_url()}
+            for playlist in request.user.albums.filter(is_public=False, is_favorite_folder=False).only('title')
+        ] if request.user.is_authenticated else [],
         'current_artist': getattr(request.user, 'artist', None) if profile else None,
         'can_manage_users': can_manage_users(request.user),
     }

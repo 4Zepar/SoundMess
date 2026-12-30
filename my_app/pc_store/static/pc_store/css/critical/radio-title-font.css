@@ -1,0 +1,14 @@
+/* The Russian and English radio titles use the 600 instance of the bundled
+   Pixelify Sans. The zero glyph preserves the hero's width in ch units.
+   The full face covers future translations and additional glyphs.
+   Source and OFL license: pc_store/static/pc_store/fonts/. */
+@font-face {
+    font-family: "Pixelify Radio Title";
+    src: url("data:font/woff2;base64,d09GMgABAAAAAAT4ABAAAAAAC/gAAASbAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhwbgywccgZgP1NUQVQqAIEkEQgKiDiGKQE2AiQDWAsuAAQgBYQUByAMBxulCVGUMM5FKL48MKeIzaj+Q0xVlqKdelc2eOPbpGNRNMryh5ZNYtCoz+Ohbz9+d+btN5FEFk8Q8QoNkkcaSZuVLBqpcLpKIkFlr9Z0L6yigW6iCCSRQnK0z2B9xkfWiBpR3Xnt3i8OS+sNwKRhapJLAV++ak7Sag2bveal8HQ22w44y4HFGYyFEJ0k3QwtfnfABEnp/30A2K1sUJn1r/1a3U0nSUPRaCHeXPZIal/eybuHiKRNqC+i00VDpdF/wiyRTFqjMoRWeJkzJhWjxrGMmX0++6cFugEphTahQ48Q6LSsLXAwenmE+PkUS4G4AlUQiHMZhgIxBEKR2qVOBxG9CtKoDCIVPULUS21KpVoq1Vqprkp11x89lRqqVHql4G0odOik0voMlVKpiwFAW8kCoB4ExNwL6ZDwgeysm/Yrvcd9v+Ly/HJn+ZqhQ2gULdp06tZjCBGGhJHatKNBbmhV6hpBwGBPLfXg1Ap3emWHhieWfsTdlDgGWvbhOVU48HFsP9zdcbSj5UWZJ1v0fNFLgpq3u1uluEubkockJ0Vh8mW24QY4PD7Y4V+XmkH7g+dXga/5EtH0//89zYNwBALidW5jXlDw2hl+PaYFrmZxFoEUEE2eFAESDYYFae8bcgfzqBDmNa0cPCCeymSX+eJV/EpQiagCju/5O6ryd9W/9aUumzdlwqhhA/r700O3XXW6oF8jRBX0IYwCbAMzIHaDOCMC3ZFzhASv02EZfBZxfWJ6mDb94SxeJFU8q3hQQFVGbLnWEilDGhZtglIhk2Y75rJdGmVCdJluqNGwlIoDBAEgWRxU2KKfpFebLbkIZN2FZSSkA1+oOaXW+TeEvCyUaGuxXq0obptn1AnnXoc6Z5UmO7NCu7wvuQoP+X0gYy6gl7JLFq8u1SfWYnlyiEd4NnQWI4KQZ4UmHDYoeEVNmj3MKe/sHuTqM5YKEIeyZ13ZAxNdgKvkIWvTAu4EWW4hS6y1C59hgBnhykEnGCfnNqeAcKAxs0dmunVzxDtuJYMvx2Z3Tea9VLnkwxCpxFDkkr+sUFfylbCCXA6PrIW4lsSzeGKNKz7YCJZ0H+1w5jipzpLhrR1ceS4VdTztIKnD4IJKtBei7n4SlmWdVdrAxau5EoIikLb4Ne1VxA1N314SGAPRCWth5xMmD504gCBBBdwOIXAq+gpdHYuuJOv63nmloVLUqm4xtBr5xl5gV/32KGuu7X0JBO5u/if17fyniuY3fJkrFdx/LRe9+pUra9AqQfBrwTYM89hC6MRo7jsrW3Zl7KhuzkKdPwkbUil27MxZGRH4w/yA0whGZQS0S3ZYPK/DBUFROvCQBX+Y9PGnXm/8jd1+/cVmWPlbTEakr9V6JAYE3XH9cRr90ecAlcZn4LE4Fqqtqa2FOtYccYu5nQdJeAwfdfCgMJ0wqARJrxJGYzYLR2XUVCx9mkVj6mhoYPH1abanuheVrAEZBLJ4tZTXVFtv6Zxus4dYNsmDoaWu2YuutY3HOZSWyLpVanLeVy7DN53hFSOvNigo++Iwtl3gU/hVB0jGm1BJ3oJAXdkOXd+nITSenQAA") format("woff2");
+    font-weight: 600;
+    font-display: swap;
+}
+
+.radio-copy h1 {
+    font-family: "Pixelify Radio Title", "Pixelify Sans", "Golos Text", sans-serif;
+}

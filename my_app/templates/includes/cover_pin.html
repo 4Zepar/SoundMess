@@ -1,0 +1,5 @@
+{% load i18n %}
+{% firstof item.title item.name as media_name %}
+<button class="icon-button cover-pin" type="button" data-cover-pin="{{ kind }}" data-media-id="{{ item.pk }}"
+    data-media-name="{{ media_name }}" aria-pressed="{{ pinned|yesno:'true,false' }}"
+    aria-label="{% translate 'Закрепить' %} · {{ media_name }}">{% include 'includes/icon.html' with name='pin' small=True %}</button>

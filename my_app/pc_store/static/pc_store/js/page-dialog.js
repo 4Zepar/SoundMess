@@ -4,12 +4,7 @@ export class PageDialog {
         this.panel = this.dialog.querySelector('.page-dialog-panel');
         this.toolbar = this.dialog.querySelector('.page-dialog-toolbar');
         this.content = this.dialog.querySelector('.page-dialog-scroll');
-        this.dialog.addEventListener('keydown', event => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                dismiss();
-            }
-        });
+        this.back = this.toolbar.querySelector('[data-page-back]');
         this.dialog.addEventListener('cancel', event => {
             event.preventDefault();
             dismiss();
@@ -22,7 +17,7 @@ export class PageDialog {
         });
     }
 
-    show(section, url, messages, { direct = false, trigger = document.activeElement } = {}) {
+    show(section, url, { direct = false, trigger = document.activeElement } = {}) {
         const wasOpen = this.dialog.open;
         const switched = wasOpen && this.url !== url && section.matches('[data-profile-card], [data-profile-panel]');
         if (!wasOpen) {
@@ -40,12 +35,12 @@ export class PageDialog {
         this.dialog.classList.toggle('page-dialog-profile-card', section.hasAttribute('data-profile-card'));
         this.dialog.classList.toggle('page-dialog-profile-panel', section.hasAttribute('data-profile-panel'));
         section.classList.toggle('profile-dialog-enter', switched);
-        this.toolbar.querySelector('.profile-back')?.remove();
+        this.toolbar.querySelector('.profile-back:not([data-page-back])')?.remove();
         const back = section.querySelector('.profile-back');
         if (back) this.toolbar.prepend(back);
-        this.content.replaceChildren(...(messages ? [messages, section] : [section]));
-        const picker = section.querySelector('[data-accent-picker]');
-        if (picker?.type === 'color') picker.form.dataset.nativePicker = '';
+        this.back.hidden = Boolean(back);
+        this.back.href = section.dataset.pageDialog;
+        this.content.replaceChildren(section);
         this.content.scrollTop = 0;
         if (!wasOpen) this.dialog.showModal();
         const invalid = section.querySelector('[aria-invalid="true"]');
@@ -74,13 +69,16 @@ export class PageDialog {
     }
 
     async animateClose() {
-        this.panel.style.setProperty('--dialog-close-from', getComputedStyle(this.panel).transform);
+        const current = getComputedStyle(this.panel);
+        this.panel.style.setProperty('--dialog-close-from', current.transform);
+        this.panel.style.setProperty('--dialog-close-opacity', current.opacity);
         this.dialog.classList.add('is-closing');
         await Promise.allSettled(this.panel.getAnimations().map(animation => animation.finished));
         this.dialog.close();
         this.dialog.classList.remove('is-closing');
         this.panel.style.removeProperty('--dialog-close-from');
-        this.toolbar.querySelector('.profile-back')?.remove();
+        this.panel.style.removeProperty('--dialog-close-opacity');
+        this.toolbar.querySelector('.profile-back:not([data-page-back])')?.remove();
         this.content.replaceChildren();
         this.dialog.removeAttribute('aria-labelledby');
         const trigger = this.trigger;

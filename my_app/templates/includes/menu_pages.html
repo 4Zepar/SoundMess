@@ -1,0 +1,6 @@
+{% load i18n %}
+<div class="media-menu-pages" data-menu-pages role="none" hidden>
+    <button type="button" class="icon-button" data-menu-step="-1" role="menuitem" tabindex="-1" aria-label="{% translate 'Предыдущая страница' %}">{% include 'includes/icon.html' with name='forward' small=True %}</button>
+    <span data-page-number aria-live="polite" aria-atomic="true"></span>
+    <button type="button" class="icon-button" data-menu-step="1" role="menuitem" tabindex="-1" aria-label="{% translate 'Следующая страница' %}">{% include 'includes/icon.html' with name='forward' small=True %}</button>
+</div>

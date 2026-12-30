@@ -34,5 +34,6 @@
     </div>
     <p class="form-footer">{% translate "Ещё нет аккаунта?" %} <a href="{% url 'register' %}">{% translate "Зарегистрироваться" %}</a></p>
     <p class="form-footer"><a href="{% url 'account_resend' %}">{% translate 'Отправить письмо ещё раз' %}</a></p>
+    <p class="form-footer"><a href="{% url 'password_reset' %}">{% translate 'Reset my password' %}</a></p>
 </section>
 {% endblock %}

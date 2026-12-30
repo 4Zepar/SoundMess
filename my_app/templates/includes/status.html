@@ -1,1 +1,8 @@
+{% load i18n %}
 <span class="badge badge-{{ item.moderation_status }}">{{ item.get_moderation_status_display }}</span>
+{% if item.artist_hidden %}<span class="badge badge-hidden">{% translate "Скрыт артистом" %}</span>{% endif %}
+{% if item.waveform_state == 'queued' %}
+<span class="badge badge-pending">{% translate "Аудио обрабатывается" %}</span>
+{% elif item.waveform_state == 'failed' %}
+<span class="badge badge-rejected">{% translate "Не удалось обработать аудио. Загрузите файл заново." %}</span>
+{% endif %}

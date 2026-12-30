@@ -1,6 +1,7 @@
 from decimal import Decimal
+from html import unescape
+from uuid import uuid4
 
-from django.utils.translation import gettext_lazy as translate_ui
 from django.utils.translation import gettext_lazy as translate_ui
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -16,12 +17,12 @@ class ContentQuerySet(models.QuerySet):
     def published(self):
         query = self.filter(moderation_status=PublicationStatus.APPROVED)
         if self.model._meta.model_name == 'track':
-            return query.filter(artist__in=Artist.objects.public())
+            return query.filter(artist__in=Artist.objects.public(), artist_hidden=False)
         query = query.filter(is_public=True).filter(
             Q(owner__artist__moderation_status='approved', owner__is_active=True)
             | Q(external_artist__in=Artist.objects.public())
         )
-        return query.filter(tracks__isnull=False).exclude(
+        return query.filter(tracks__artist_hidden=False).exclude(
             tracks__in=Track.objects.exclude(moderation_status=PublicationStatus.APPROVED)
         ).distinct()
 
@@ -49,6 +50,9 @@ class ContentQuerySet(models.QuerySet):
             return self.filter(public | Q(**{owner: user}))
         return self.filter(public)
 
+    def in_library(self, user):
+        return self.filter(Q(pk__in=self.visible_to(user).values('pk')) | Q(artist_hidden=True))
+
 
 class ModeratedContent(models.Model):
     moderation_status = models.CharField(
@@ -74,8 +78,23 @@ class ModeratedContent(models.Model):
         abstract = True
 
 
+class BetaInvite(models.Model):
+    key = models.CharField(max_length=64, primary_key=True)
+    expires_at = models.DateTimeField(db_index=True)
+    used_at = models.DateTimeField(null=True)
+
+
+class Authenticator(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, primary_key=True, on_delete=models.CASCADE)
+    secret = models.CharField(max_length=255)
+    last_counter = models.BigIntegerField(default=-1)
+    recovery_hashes = models.JSONField(default=list)
+    version = models.UUIDField(default=uuid4, editable=False)
+
+
 class Profile(models.Model):
     ROLE_CHOICES = [('listener', translate_ui('Слушатель')), ('artist', translate_ui('Артист'))]
+    LIBRARY_VIEWS = [('covers', translate_ui('Обложки')), ('list', translate_ui('Список'))]
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='listener')
     bio = models.TextField(blank=True, verbose_name=translate_ui('О себе'), max_length=2000)
@@ -83,7 +102,14 @@ class Profile(models.Model):
     language = models.CharField(max_length=2, choices=SITE_LANGUAGES, default='ru')
     accent = models.CharField(max_length=10, default='orange')
     theme = models.CharField(max_length=5, choices=SITE_THEMES, default='dark')
+    library_view = models.CharField(max_length=6, choices=LIBRARY_VIEWS, default='covers')
     equalizer = models.JSONField(default=dict, blank=True)
+
+    @property
+    def library_views(self):
+        views = dict.fromkeys(LibrarySectionView.Section.values, self.library_view)
+        views.update(self.section_views.values_list('section', 'view'))
+        return views
 
     @property
     def playback_equalizer(self):
@@ -101,6 +127,24 @@ class Profile(models.Model):
 
     def __str__(self):
         return str(self.user)
+
+
+class LibrarySectionView(models.Model):
+    class Section(models.TextChoices):
+        FAVORITES = 'favorites', translate_ui('Любимое')
+        PLAYLISTS = 'playlists', translate_ui('Плейлисты')
+        SAVED = 'saved', translate_ui('Сохранённые релизы')
+        HISTORY = 'history', translate_ui('История')
+        PINS = 'pins', translate_ui('Закреплённое')
+
+    profile = models.ForeignKey(Profile, on_delete=models.CASCADE, related_name='section_views')
+    section = models.CharField(max_length=10, choices=Section)
+    view = models.CharField(max_length=6, choices=Profile.LIBRARY_VIEWS)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=('profile', 'section'), name='unique_profile_library_section'),
+        ]
 
 
 class CatalogSource(models.Model):
@@ -162,7 +206,7 @@ class Artist(CatalogSource):
 
     @property
     def name(self):
-        return self.user.username if self.user_id else self.external_name
+        return self.user.username if self.user_id else unescape(self.external_name)
 
     @property
     def avatar_url(self):
@@ -194,6 +238,10 @@ class Track(ModeratedContent, CatalogSource):
         verbose_name=translate_ui('Тип релиза')
     )
     duration_seconds = models.PositiveIntegerField(null=True, blank=True)
+    waveform_peaks = models.JSONField(default=list, blank=True, editable=False)
+    waveform_version = models.PositiveSmallIntegerField(default=0, editable=False)
+    waveform_state = models.CharField(max_length=10, blank=True, editable=False)
+    artist_hidden = models.BooleanField(default=False, editable=False)
     mood = models.CharField(max_length=50, choices=MOODS, blank=True, verbose_name=translate_ui('Настроение'))
     tempo = models.CharField(max_length=10, choices=TEMPOS, blank=True, verbose_name=translate_ui('Темп'))
     lyrics = models.TextField(blank=True, max_length=30000, verbose_name=translate_ui('Текст песни'))
@@ -221,7 +269,14 @@ class Track(ModeratedContent, CatalogSource):
     @property
     def cover_url(self):
         from .templatetags.music import image_url
-        return self.artwork_url or image_url(self.cover)
+        own = self.artwork_url or image_url(self.cover)
+        if own:
+            return own
+        for album in getattr(self, 'cover_releases', ()):
+            cover = album.cover_url
+            if cover:
+                return cover
+        return ''
 
     @property
     def audio_url(self):
@@ -300,6 +355,30 @@ class Follow(models.Model):
     class Meta:
         ordering = ['-created_at']
         constraints = [models.UniqueConstraint(fields=['follower', 'artist'], name='unique_artist_follow')]
+
+
+class LibraryPin(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='library_pins')
+    position = models.PositiveBigIntegerField(default=0)
+    track = models.ForeignKey(Track, null=True, blank=True, on_delete=models.CASCADE)
+    album = models.ForeignKey(Album, null=True, blank=True, on_delete=models.CASCADE)
+    artist = models.ForeignKey(Artist, null=True, blank=True, on_delete=models.CASCADE)
+
+    class Meta:
+        ordering = ['-position', '-pk']
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(track__isnull=False, album__isnull=True, artist__isnull=True)
+                    | Q(track__isnull=True, album__isnull=False, artist__isnull=True)
+                    | Q(track__isnull=True, album__isnull=True, artist__isnull=False)
+                ),
+                name='pin_one_item',
+            ),
+            models.UniqueConstraint(fields=['user', 'track'], name='pin_unique_track'),
+            models.UniqueConstraint(fields=['user', 'album'], name='pin_unique_album'),
+            models.UniqueConstraint(fields=['user', 'artist'], name='pin_unique_artist'),
+        ]
 
 
 class AlbumTrack(models.Model):
@@ -464,12 +543,56 @@ class ModerationAction(models.Model):
 
 class CatalogSync(models.Model):
     provider = models.CharField(max_length=20)
+    kind = models.CharField(max_length=10, default='sync')
     started_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True)
     imported = models.PositiveIntegerField(default=0)
     updated = models.PositiveIntegerField(default=0)
     unavailable = models.PositiveIntegerField(default=0)
+    unverified = models.PositiveIntegerField(default=0)
+    failure = models.CharField(max_length=16, blank=True)
     error = models.TextField(blank=True)
+
+
+class BackgroundJob(models.Model):
+    key = models.CharField(max_length=100, primary_key=True)
+    kind = models.CharField(max_length=12)
+    state = models.CharField(max_length=12, default='pending')
+    due_at = models.DateTimeField(default=timezone.now)
+    payload = models.JSONField(default=dict)
+
+    class Meta:
+        indexes = [models.Index(fields=['state', 'due_at'])]
+
+
+class RequestBudget(models.Model):
+    key = models.CharField(max_length=64, primary_key=True)
+    hits = models.PositiveIntegerField(default=0)
+    expires_at = models.DateTimeField(db_index=True)
+
+
+class ContentReport(models.Model):
+    reporter = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    track = models.ForeignKey(Track, on_delete=models.CASCADE)
+    comment = models.ForeignKey(Comment, null=True, blank=True, on_delete=models.CASCADE)
+    reason = models.CharField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, db_index=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['reporter', 'track'], condition=Q(comment__isnull=True),
+                                    name='unique_track_report'),
+            models.UniqueConstraint(fields=['reporter', 'comment'], condition=Q(comment__isnull=False),
+                                    name='unique_comment_report'),
+        ]
+
+
+class RadioMetric(models.Model):
+    key = models.CharField(max_length=64, primary_key=True)
+    kind = models.CharField(max_length=12, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    payload = models.JSONField(default=dict)
 
 
 class RadioPreferences(models.Model):
@@ -483,6 +606,23 @@ class RadioDislike(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['user', 'track'], name='radio_unique_dislike')]
+
+
+class RadioStationFeedback(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    station = models.CharField(max_length=64)
+    track = models.ForeignKey(Track, null=True, blank=True, on_delete=models.CASCADE)
+    artist = models.ForeignKey(Artist, null=True, blank=True, on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(track__isnull=False, artist__isnull=True) | Q(track__isnull=True, artist__isnull=False),
+                name='radio_station_one_target',
+            ),
+            models.UniqueConstraint(fields=['user', 'station', 'track'], name='radio_station_unique_track'),
+            models.UniqueConstraint(fields=['user', 'station', 'artist'], name='radio_station_unique_artist'),
+        ]
 
 
 class RadioListen(models.Model):
@@ -505,3 +645,15 @@ class AccountConfirmation(models.Model):
     token_hash = models.CharField(max_length=64, unique=True)
     expires_at = models.DateTimeField()
     sent_at = models.DateTimeField()
+
+
+class PlaybackFailure(models.Model):
+    track = models.ForeignKey(Track, on_delete=models.CASCADE)
+    listener_key = models.CharField(max_length=64)
+    reason = models.CharField(max_length=12)
+    reported_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['track', 'listener_key'], name='unique_playback_failure_listener'),
+        ]

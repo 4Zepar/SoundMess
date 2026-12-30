@@ -1,19 +1,11 @@
 import { tr } from './i18n.js';
+export { mediaToast, toast } from './notifications.js?v=20261121';
+
 export class ApiError extends Error {
     constructor(message, status) {
         super(message);
         this.status = status;
     }
-}
-
-export function toast(message, error = false) {
-    const region = document.getElementById('toast-region');
-    const node = document.createElement('div');
-    node.className = error ? 'toast toast-error' : 'toast';
-    node.textContent = message;
-    region.append(node);
-    while (region.children.length > 3) region.firstElementChild.remove();
-    setTimeout(() => node.remove(), 5000);
 }
 
 export async function api(url, data, { method = 'POST', signal } = {}) {
@@ -36,7 +28,7 @@ export async function api(url, data, { method = 'POST', signal } = {}) {
     return payload;
 }
 
-export function confirmAction(message) {
+export function confirmAction(message, trigger) {
     const dialog = document.getElementById('confirm-dialog');
     document.getElementById('confirm-message').textContent = message;
     return new Promise(resolve => {
@@ -53,6 +45,7 @@ export function confirmAction(message) {
         cancel.addEventListener('click', onCancel);
         dialog.addEventListener('close', onClose, { once: true });
         dialog.returnValue = '';
+        trigger?.focus({ preventScroll: true });
         dialog.showModal();
         cancel.focus();
     });

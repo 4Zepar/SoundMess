@@ -53,6 +53,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'pc_store.services.authenticator.AuthenticatorMiddleware',
     'pc_store.account_access.ProfileLocaleMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -63,7 +64,8 @@ ROOT_URLCONF = 'my_app.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'templates'],
+        # The direct radio response inlines the same CSS asset used on other routes.
+        'DIRS': [BASE_DIR / 'templates', BASE_DIR / 'pc_store/static/pc_store/css/critical'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -88,6 +90,18 @@ DATABASES = {
         'NAME': Path(os.getenv('DJANGO_DB_PATH', str(BASE_DIR / 'db.sqlite3'))),
     }
 }
+if postgres_db := os.getenv('DJANGO_POSTGRES_DB'):
+    DATABASES['default'] = {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': postgres_db,
+        'USER': os.getenv('DJANGO_POSTGRES_USER', 'soundmess'),
+        'PASSWORD': os.getenv('DJANGO_POSTGRES_PASSWORD', ''),
+        'HOST': os.getenv('DJANGO_POSTGRES_HOST', '127.0.0.1'),
+        'PORT': os.getenv('DJANGO_POSTGRES_PORT', '5432'),
+    }
+
+EXTERNAL_CATALOG_ENABLED = os.getenv('SOUNDMESS_EXTERNAL_CATALOG_ENABLED', 'true').lower() in {'1', 'true', 'yes'}
+PUBLICATION_ENABLED = os.getenv('SOUNDMESS_PUBLICATION_ENABLED', 'true').lower() in {'1', 'true', 'yes'}
 
 
 # Password validation
@@ -144,6 +158,11 @@ STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = Path(os.getenv('DJANGO_MEDIA_ROOT', str(BASE_DIR / 'media')))
+SOUNDMESS_NGINX_AUDIO = os.getenv('SOUNDMESS_NGINX_AUDIO') == '1'
+SOUNDMESS_TRUST_PROXY_IP = os.getenv('SOUNDMESS_TRUST_PROXY_IP') == '1'
+SOUNDMESS_FFMPEG = os.getenv('SOUNDMESS_FFMPEG', 'ffmpeg')
+SOUNDMESS_ARTIST_TRACK_LIMIT = int(os.getenv('SOUNDMESS_ARTIST_TRACK_LIMIT', '100'))
+SOUNDMESS_ARTIST_AUDIO_BYTES = int(os.getenv('SOUNDMESS_ARTIST_AUDIO_BYTES', str(1024 ** 3)))
 
 # Куда переходить после успешного входа
 LOGIN_REDIRECT_URL = 'home'
@@ -151,7 +170,10 @@ LOGIN_REDIRECT_URL = 'home'
 # Куда переходить после выхода (на всякий случай)
 LOGOUT_REDIRECT_URL = 'home'
 LOGIN_URL = 'login'
+SOUNDMESS_REQUIRE_TOTP = os.getenv('SOUNDMESS_REQUIRE_TOTP') == '1'
+SOUNDMESS_BETA_INVITE_ONLY = os.getenv('SOUNDMESS_BETA_INVITE_ONLY') == '1'
 DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = True
+PASSWORD_RESET_TIMEOUT = 3600

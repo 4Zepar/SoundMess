@@ -1,0 +1,28 @@
+{% load i18n %}
+{% with cover=item.cover_url %}
+<div class="pin-row cover-tile library-cover" data-pin-id="{{ pin.pk }}" data-pinned-item="{{ kind }}-{{ item.pk }}"
+    {% if kind == 'track' %}{% with track=item audio_url=item.audio_url %}{% include 'includes/track_source.html' %}{% endwith %}{% endif %}>
+    <button type="button" class="pin-art cover-image" data-media-play="{{ kind }}" data-media-id="{{ item.pk }}" data-media-name="{{ item.title }}" aria-label="{% translate 'Воспроизвести' %} · {{ item.title }}">
+        {% if cover %}<img src="{{ cover }}" alt="" loading="lazy" draggable="false">{% else %}{% include 'includes/pixel_cover.html' with object_id=item.pk %}{% endif %}
+        <span class="pin-play-overlay"><span class="cover-play">{% include 'includes/icon.html' with name='play' small=True %}</span></span>
+    </button>
+    <a class="pin-link" href="{{ item.get_absolute_url }}">
+        <span class="pin-copy"><strong>{{ item.title }}</strong><small>{% if kind == 'album' and not item.is_public %}{% translate 'Плейлист' %}{% else %}{{ label }}{% endif %}</small></span>
+    </a>
+    <div class="cover-controls">
+        {% include 'includes/pin_controls.html' with kind=kind item=item only %}
+        {% if kind == 'track' %}
+            {% include 'includes/track_comment.html' with track=item %}
+            {% include 'includes/media_options.html' with kind='track' item=item %}
+            {% if item.moderation_status == 'approved' and item.artist.moderation_status == 'approved' %}
+            {% include 'includes/track_like.html' with track=item liked=pin.track_liked %}
+            {% endif %}
+        {% else %}
+            {% include 'includes/media_options.html' with kind='album' item=item %}
+            {% if item.is_public and item.moderation_status == 'approved' %}
+            <button class="icon-button cover-like" type="button" data-save-album="{{ item.pk }}" aria-pressed="{{ pin.album_saved|yesno:'true,false' }}" aria-label="{% translate 'Нравится' %} · {{ item.title }}">{% include 'includes/icon.html' with name='heart' small=True %}</button>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endwith %}

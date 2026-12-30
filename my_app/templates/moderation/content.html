@@ -32,7 +32,7 @@
         {% include 'includes/icon.html' with name='search' %}
         <label class="sr-only" for="queue-search">{% translate "Поиск" %}</label><input type="search" id="queue-search" name="q"
             value="{{ search }}" placeholder="{% translate 'Название или артист' %}">
-    </div><label class="sr-only" for="queue-status">{% translate "Статус" %}</label><select id="queue-status" name="status">
+    </div><label class="sr-only" for="moderation-status-filter">{% translate "Статус" %}</label><select id="moderation-status-filter" name="status">
         <option value="pending" {% if status == 'pending' %}selected{% endif %}>{% translate "На проверке" %}</option>
         <option value="approved" {% if status == 'approved' %}selected{% endif %}>{% translate "Опубликованные" %}</option>
         <option value="rejected" {% if status == 'rejected' %}selected{% endif %}>{% translate "Отклонённые" %}</option>
@@ -67,7 +67,7 @@
 
     </div>
     {% if kind == 'track' %}
-    {% if item.audio_url %}<audio controls preload="none" class="audio-preview" data-audio-preview src="{{ item.audio_url }}"></audio>
+    {% if item.audio_url %}{% include 'includes/audio_preview.html' with preview_src=item.audio_url only %}
     {% else %}<p class="muted">{% translate "Аудио недоступно." %}</p>{% endif %}
     {% else %}
     <p class="review-description">{{ item.description }}</p>
@@ -90,7 +90,7 @@
             {% if item.moderation_status == 'approved' %}
             <button class="btn btn-danger" name="decision" value="hidden">{% translate "Скрыть публикацию" %}</button>
             {% else %}
-            <button class="btn" name="decision" value="approved">
+            <button class="btn" name="decision" value="approved" {% if item.waveform_state %}disabled{% endif %}>
                 {% if item.moderation_status == 'hidden' %}
                 {% translate "Восстановить публикацию" %}
                 {% else %}

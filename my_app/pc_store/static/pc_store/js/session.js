@@ -1,3 +1,8 @@
+export function randomToken() {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
 export class PlaybackSession {
     constructor(token) {
         this.token = token;
@@ -6,6 +11,8 @@ export class PlaybackSession {
         this.pending = false;
         this.retryAt = 0;
         this.anchor = null;
+        this.selectedAt = performance.now();
+        this.metrics = new Set();
     }
 
     observe(time, { now, playing, seeking = false }) {

@@ -36,10 +36,16 @@
     <form class="panel appearance-form accent-custom" method="post" action="{% url 'appearance' %}">
         {% csrf_token %}
         <label for="accent-color">{% translate 'Свой цвет' %}</label>
-        <input type="color" id="accent-color" name="accent" value="{{ accent_hex }}" data-accent-picker
-            pattern="#[0-9a-fA-F]{6}" maxlength="7" required>
-        <code aria-hidden="true">{{ accent_hex }}</code>
+        <span class="accent-sample" aria-hidden="true" style="--sample: {{ accent_hex }}"></span>
+        <input type="text" id="accent-color" name="accent" value="{{ accent_hex }}" data-accent-picker
+            pattern="#[0-9a-fA-F]{6}" maxlength="7" spellcheck="false" autocomplete="off" required>
         <button class="btn btn-ghost" type="submit">{% translate 'Сохранить' %}</button>
+        <div class="accent-channels" hidden>
+            <label>R<input class="ui-range" type="range" min="0" max="255" aria-label="{% translate 'Красный' %}"></label>
+            <label>G<input class="ui-range" type="range" min="0" max="255" aria-label="{% translate 'Зелёный' %}"></label>
+            <label>B<input class="ui-range" type="range" min="0" max="255" aria-label="{% translate 'Синий' %}"></label>
+        </div>
     </form>
+
 </section>
 {% endblock %}

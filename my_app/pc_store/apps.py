@@ -5,4 +5,4 @@ class PcStoreConfig(AppConfig):
     name = 'pc_store'
 
     def ready(self):
-        from . import signals  # noqa: F401
+        from . import search, signals  # noqa: F401

@@ -30,15 +30,15 @@
         <p class="eyebrow">{% translate "Подписчики" %}</p><strong>{{ followers_count }}</strong><small>{% translate "следят за музыкой" %}</small>
     </article>
     <article class="stat-card service-panel">
-        <p class="eyebrow">{% translate "Треки" %}</p><strong>{{ tracks.count }}</strong><small>{% translate "в твоём кабинете" %}</small>
+        <p class="eyebrow">{% translate "Треки" %}</p><strong>{{ track_total }}</strong><small>{% translate "в твоём кабинете" %}</small>
     </article>
 </div>
 <div class="dashboard-columns service-grid">
     <section class="surface-section service-panel" aria-labelledby="plays-title">
         <div class="section-head">
             <h2 id="plays-title">{% translate "Прослушивания" %}</h2>
-            <nav class="period-switch" aria-label="Период аналитики"><a href="?period=7"
-                    class="{% if period == 7 %}is-active{% endif %}">{% translate "7 дней" %}</a><a href="?period=30"
+            <nav class="period-switch" aria-label="Период аналитики"><a href="{% querystring period=7 %}"
+                    class="{% if period == 7 %}is-active{% endif %}">{% translate "7 дней" %}</a><a href="{% querystring period=30 %}"
                     class="{% if period == 30 %}is-active{% endif %}">{% translate "30 дней" %}</a></nav>
         </div><svg class="chart" viewBox="0 0 600 170" role="img"
             aria-label="Динамика прослушиваний за {{ period }} дней. Всего {{ chart_total }}. Максимум за день {{ chart_max }}.">
@@ -71,6 +71,7 @@
 <div class="section-head">
     <h2 id="own-tracks-title">{% translate "Мои треки" %}</h2>
 </div>
+{% include 'includes/artist_track_filters.html' %}
 {% partialdef tracks inline %}
 {% if tracks %}
 <div id="list-tracks" data-list-items="tracks">
@@ -78,15 +79,28 @@
 <div class="management-row" data-list-item="{{ track.pk }}">
     <div><a href="{{ track.get_absolute_url }}"><strong>{{ track.title }}</strong></a><small>{{ track.get_genre_display }}
             · {{ track.plays_count }} {% translate "прослушиваний" %}</small></div>
-    {% include 'includes/status.html' with item=track %}
-    <a class="btn btn-ghost" href="{% url 'edit_track' track.id %}">{% translate "Изменить" %}</a>
+    <div class="button-row">{% include 'includes/status.html' with item=track %}</div>
+    <div class="button-row">
+        <a class="btn btn-ghost" href="{% url 'edit_track' track.id %}">{% translate "Изменить" %}</a>
+        {% if track.moderation_status == 'approved' %}
+        <form method="post" action="{% url 'track_visibility' track.pk %}">
+            {% csrf_token %}
+            {% if track.artist_hidden %}
+            <button class="btn btn-secondary" type="submit" name="visibility" value="show">{% translate "Вернуть в каталог" %}</button>
+            {% else %}
+            <button class="btn btn-ghost" type="submit" name="visibility" value="hide">{% translate "Скрыть" %}</button>
+            {% endif %}
+        </form>
+        {% endif %}
+    </div>
 </div>
 {% endfor %}
 </div>
 {% else %}
 <div class="empty-state">
-    <h2>{% translate "Первая публикация начинается здесь" %}</h2>
-    <p>{% translate "Загрузи трек и отправь его на проверку." %}</p>
+    {% if track_total %}<h2>{% translate "Треки не найдены" %}</h2>
+    {% else %}<h2>{% translate "Первая публикация начинается здесь" %}</h2>
+    <p>{% translate "Загрузи трек и отправь его на проверку." %}</p>{% endif %}
 </div>
 {% endif %}
 {% include 'includes/load_more.html' with page_obj=track_page list_name='tracks' page_parameter='tracks_page' %}

@@ -1,0 +1,5 @@
+{% load i18n %}
+<button class="icon-button cover-like{% if liked %} is-liked{% endif %}" type="button"
+    data-like-id="{{ track.pk }}" data-liked="{{ liked|yesno:'true,false' }}" data-like-url="{% url 'toggle_like' track.pk %}"
+    aria-label="{% if liked %}{% translate 'Убрать из любимого' %}{% else %}{% translate 'Добавить в любимое' %}{% endif %}"
+    aria-pressed="{{ liked|yesno:'true,false' }}">{% include 'includes/icon.html' with name='heart' small=True %}</button>

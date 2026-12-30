@@ -18,7 +18,7 @@ export class Equalizer {
         this.adjust();
     }
 
-    prepare() {
+    prepare(audio = this.audio) {
         if (!this.settings.enabled || this.unavailable) return false;
         try {
             if (!this.context) {
@@ -32,10 +32,14 @@ export class Equalizer {
                     filter.Q.value = 1.1;
                     return filter;
                 });
-                const source = this.context.createMediaElementSource(this.audio);
-                const chain = [source, this.preamp, ...this.filters, this.context.destination];
+                this.sources = new WeakSet();
+                const chain = [this.preamp, ...this.filters, this.context.destination];
                 chain.slice(0, -1).forEach((node, index) => node.connect(chain[index + 1]));
                 this.adjust();
+            }
+            if (!this.sources.has(audio)) {
+                this.context.createMediaElementSource(audio).connect(this.preamp);
+                this.sources.add(audio);
             }
             this.context.resume().catch(() => {});
             return true;

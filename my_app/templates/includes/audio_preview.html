@@ -1,0 +1,14 @@
+{% load i18n %}
+<div class="preview-player">
+    <audio class="audio-preview" controls preload="none" data-audio-preview {% if preview_src %}src="{{ preview_src }}"{% else %}hidden{% endif %}></audio>
+    <div class="preview-controls">
+        <button type="button" class="icon-button" data-preview-play aria-label="{% translate 'Воспроизвести' %}">{% include 'includes/icon.html' with name='play' %}</button>
+        <input class="ui-range" type="range" data-preview-seek min="0" max="0" step=".1" value="0" disabled aria-label="{% translate 'Позиция воспроизведения' %}">
+        <span class="preview-time" data-preview-time>0:00 / 0:00</span>
+        <button type="button" class="icon-button" data-preview-mute aria-label="{% translate 'Выключить звук' %}">{% include 'includes/icon.html' with name='volume' %}</button>
+        <input class="ui-range preview-volume" type="range" data-preview-volume min="0" max="1" step=".01" value="1" aria-label="{% translate 'Громкость' %}">
+        <select data-preview-speed aria-label="{% translate 'Скорость воспроизведения' %}">
+            <option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+        </select>
+    </div>
+</div>
