@@ -572,7 +572,6 @@ input[type=checkbox] {
 
 .player {
     --player-accent: var(--accent);
-    --playback-progress: 0%;
     position: fixed;
     bottom: 0;
     inset-inline: var(--sidebar-width) 0;
@@ -584,13 +583,27 @@ input[type=checkbox] {
     align-items: center;
     gap: 20px;
     background-color: var(--surface);
-    background-image: linear-gradient(to right,
-        rgb(var(--accent-rgb) / 10%) 0 var(--playback-progress),
-        transparent var(--playback-progress) 100%);
     border: 0;
     border-top: 1px solid var(--border);
     border-radius: 0;
     isolation: isolate;
+}
+
+.player-progress-background {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: inherit;
+}
+
+.player-progress-tint {
+    display: block;
+    height: 100%;
+    background: rgb(var(--accent-rgb) / 10%);
+    transform: scaleX(0);
+    transform-origin: left center;
 }
 
 .player :focus-visible {
@@ -725,24 +738,32 @@ input[type=checkbox] {
 }
 
 .player-timeline::before,
-.player-timeline::after {
-    content: "";
+.player-progress-fill,
+.player-progress-thumb {
     position: absolute;
+    inset-inline: 0;
     top: 50%;
     pointer-events: none;
 }
 
 .player-timeline::before {
-    inset-inline: 0;
+    content: "";
     height: 3px;
     transform: translateY(-50%);
-    background: linear-gradient(to right,
-        var(--player-accent) 0 var(--playback-progress),
-        rgb(255 255 255 / 24%) var(--playback-progress) 100%);
+    background: rgb(255 255 255 / 24%);
 }
 
-.player-timeline::after {
-    left: var(--playback-progress);
+.player-progress-fill {
+    height: 3px;
+    background: var(--player-accent);
+    transform: translateY(-50%) scaleX(0);
+    transform-origin: left center;
+}
+
+.player-progress-thumb::before {
+    content: "";
+    position: absolute;
+    left: 0;
     width: 10px;
     height: 10px;
     transform: translate(-50%, -50%);

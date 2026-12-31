@@ -24,6 +24,21 @@ class RadioBoundaryTests(AppTestCase):
         self.assertNotContains(navigation, 'media="print"')
         self.assertIn('X-Requested-With', direct.headers['Vary'])
 
+    def test_shell_navigation_keeps_page_metadata_and_omits_persistent_controls(self):
+        url = reverse('radio_page')
+        direct = self.client.get(url)
+        shell = self.client.get(
+            url, HTTP_X_REQUESTED_WITH='XMLHttpRequest', HTTP_X_SOUNDMESS_NAVIGATION='shell',
+        )
+
+        for marker in ('id="app-shell"', 'id="workspace"', '<title>', 'name="csrf-token"', 'rel="icon"'):
+            self.assertContains(shell, marker)
+        for marker in ('id="player-bar"', 'id="radio-lights"', 'id="page-dialog"'):
+            self.assertContains(direct, marker)
+            self.assertNotContains(shell, marker)
+        self.assertIn('X-SoundMess-Navigation', direct.headers['Vary'])
+        self.assertIn('X-SoundMess-Navigation', shell.headers['Vary'])
+
     def make_pool(self, size):
         Track.objects.all().delete()
         artists = [

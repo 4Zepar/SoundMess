@@ -1,7 +1,7 @@
 import { tr } from './i18n.js';
 import { api, toast } from './http.js?v=20261121';
 import { PlaybackSession, randomToken } from './session.js?v=radio-metrics';
-import { Radio } from './radio.js?v=radio-pixels-fade';
+import { Radio } from './radio.js?v=radio-render';
 import { NowPlaying } from './now-playing.js?v=radio-pixels';
 import { panelTriggerReady } from './panel-styles.js';
 import { Equalizer } from './equalizer.js?v=radio-pixels';
@@ -34,6 +34,17 @@ export function trackData(row) {
 
 export class Player {
     constructor() {
+        this.progressTint = document.querySelector('.player-progress-tint');
+        this.progressFill = document.querySelector('.player-progress-fill');
+        this.progressThumb = document.querySelector('.player-progress-thumb');
+        this.progressMotion = matchMedia('(prefers-reduced-motion: reduce)');
+        this.paintProgress = () => {
+            this.progressFrame = null;
+            this.drawProgress();
+            this.scheduleProgress();
+        };
+        document.addEventListener('visibilitychange', () => this.scheduleProgress());
+        this.progressMotion.addEventListener('change', () => this.scheduleProgress());
         this.directAudio = document.getElementById('main-player');
         this.processedAudio = document.getElementById('equalized-player');
         this.audio = this.directAudio;
@@ -630,6 +641,7 @@ export class Player {
     }
 
     sync() {
+        this.scheduleProgress();
         this.updatePreload();
         const playing = !this.audio.paused && !this.audio.ended;
         const button = document.getElementById('player-toggle');
@@ -652,17 +664,18 @@ export class Player {
         this.radio.syncView(playing);
         this.syncCoverButtons();
         this.syncShuffle();
-        for (const row of document.querySelectorAll('[data-track-source]')) {
-            const active = row.dataset.trackId === this.current?.id;
-            row.classList.toggle('is-playing', active && playing);
-            const icon = row.querySelector('[data-play-track] use, .record-play-icon use');
-            if (icon) icon.setAttribute('href', active && playing ? '#icon-pause' : '#icon-play');
-            const cardPlay = row.querySelector('[data-card-play], .track-play:not(:disabled)');
-            if (cardPlay) cardPlay.setAttribute('aria-label', tr(active && playing ? 'Пауза' : 'Воспроизвести') + ' · ' + row.dataset.title);
-            const label = row.querySelector('[data-track-play-label] span');
-            if (label) label.textContent = tr(active && playing ? 'Пауза' : 'Слушать');
+        const currentRows = this.current
+            ? document.querySelectorAll('[data-track-source][data-track-id="' + CSS.escape(this.current.id) + '"]')
+            : [];
+        const playingRows = new Set(playing ? currentRows : []);
+        for (const row of this.playingRows || []) {
+            if (row.isConnected && !playingRows.has(row)) this.syncTrackRow(row, false);
         }
-        const visible = this.current && document.querySelector('[data-track-source][data-track-id="' + this.current.id + '"]');
+        for (const row of playingRows) {
+            if (!this.playingRows?.has(row)) this.syncTrackRow(row, true);
+        }
+        this.playingRows = playingRows;
+        const visible = currentRows[0];
         if (visible) {
             this.current.disliked = visible.dataset.disliked === 'true';
             this.setLiked(this.current.id, visible.dataset.liked === 'true');
@@ -672,6 +685,16 @@ export class Player {
             this.setLiked(this.current.id, false);
         }
         this.now.sync();
+    }
+
+    syncTrackRow(row, playing) {
+        row.classList.toggle('is-playing', playing);
+        const icon = row.querySelector('[data-play-track] use, .record-play-icon use');
+        if (icon) icon.setAttribute('href', playing ? '#icon-pause' : '#icon-play');
+        const cardPlay = row.querySelector('[data-card-play], .track-play:not(:disabled)');
+        if (cardPlay) cardPlay.setAttribute('aria-label', tr(playing ? 'Пауза' : 'Воспроизвести') + ' · ' + row.dataset.title);
+        const label = row.querySelector('[data-track-play-label] span');
+        if (label) label.textContent = tr(playing ? 'Пауза' : 'Слушать');
     }
 
     updatePreload() {
@@ -705,18 +728,41 @@ export class Player {
         this.lookahead.prepare(manual || next, audio, remaining);
     }
 
+    scheduleProgress() {
+        const moving = this.progressDuration && !document.hidden && !this.progressMotion.matches
+            && !this.audio.paused && !this.audio.ended && !this.audio.seeking && !this.buffering;
+        if (moving) {
+            if (!this.progressFrame) this.progressFrame = requestAnimationFrame(this.paintProgress);
+        } else if (this.progressFrame) {
+            cancelAnimationFrame(this.progressFrame);
+            this.progressFrame = null;
+            this.drawProgress();
+        }
+    }
+
+    drawProgress() {
+        const fraction = this.progressDuration
+            ? Math.min(1, Math.max(0, this.audio.currentTime / this.progressDuration)) : 0;
+        if (fraction === this.progressFraction) return;
+        this.progressFraction = fraction;
+        this.progressTint.style.transform = 'scaleX(' + fraction + ')';
+        this.progressFill.style.transform = 'translateY(-50%) scaleX(' + fraction + ')';
+        this.progressThumb.style.transform = 'translateX(' + fraction * 100 + '%)';
+    }
+
     updateProgress() {
         this.updatePreload();
         const fallback = Number(this.current?.duration);
         const duration = Number.isFinite(this.audio.duration) && this.audio.duration > 0 ? this.audio.duration
             : Number.isFinite(fallback) && fallback > 0 ? fallback : 0;
         const position = Math.min(duration, Math.max(0, this.audio.currentTime || 0));
-        const percentage = duration ? position / duration * 100 : 0;
+        this.progressDuration = duration;
+        this.drawProgress();
+        this.scheduleProgress();
         this.progress.max = duration;
         this.progress.value = position;
         this.progress.disabled = !duration;
         this.progress.setAttribute('aria-valuetext', `${formatTime(position)} из ${formatTime(duration)}`);
-        document.getElementById('player-bar').style.setProperty('--playback-progress', `${percentage}%`);
         const currentTime = formatTime(position);
         const totalTime = formatTime(duration);
         document.getElementById('current-time').textContent = currentTime;

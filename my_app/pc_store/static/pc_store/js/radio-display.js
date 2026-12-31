@@ -56,13 +56,16 @@ export class RadioDisplay {
             }
             this.frame = requestAnimationFrame(this.tick);
         };
-        const refresh = () => this.refresh();
+        const refresh = () => {
+            if (this.refreshFrame || !this.playing || document.hidden) return;
+            this.refreshFrame = requestAnimationFrame(() => this.refresh());
+        };
         new ResizeObserver(refresh).observe(this.canvas);
         new MutationObserver(refresh).observe(document.documentElement, {
             attributes: true, attributeFilter: ['style', 'data-theme', 'data-accent'],
         });
-        document.addEventListener('visibilitychange', refresh);
-        this.reduced.addEventListener('change', refresh);
+        document.addEventListener('visibilitychange', () => this.refresh());
+        this.reduced.addEventListener('change', () => this.refresh());
         window.addEventListener('resize', refresh);
     }
 
@@ -104,6 +107,8 @@ export class RadioDisplay {
     }
 
     refresh() {
+        cancelAnimationFrame(this.refreshFrame);
+        this.refreshFrame = null;
         cancelAnimationFrame(this.frame);
         this.frame = null;
         if (this.fade && (document.hidden || this.reduced.matches)) this.finishFade();

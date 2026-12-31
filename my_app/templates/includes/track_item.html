@@ -41,7 +41,7 @@
         {% include 'includes/pixel_cover.html' with object_id=track.pk icon='music' %}
         {% endif %}
         <button class="track-play" type="button" data-play-track
-            aria-label="{% if audio_url %}Слушать {{ track.title }}{% else %}Аудиофайл недоступен{% endif %}"
+            aria-label="{% if audio_url %}{% translate 'Воспроизвести' %} · {{ track.title }}{% else %}{% translate 'Аудиофайл недоступен' %}{% endif %}"
             {% if not audio_url %}disabled{% endif %}><span class="cover-play"><svg class="icon" aria-hidden="true">
                 <use href="#icon-play"></use>
             </svg></span></button>

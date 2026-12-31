@@ -19,6 +19,7 @@
         {% translate "Музыка" %}
         {% endblock %}
         · SoundMess</title>
+    {% if not request.soundmess_shell %}
     {% if share_preview %}
     <meta property="og:site_name" content="SoundMess">
     <meta property="og:type" content="website">
@@ -40,12 +41,14 @@
     {% include 'includes/panel_styles.html' with deferred=True only %}
     <noscript>{% include 'includes/panel_styles.html' only %}</noscript>
     {% else %}
-    <link rel="stylesheet" href="{% static 'pc_store/css/critical/radio-shell.css' %}?v=radio-pixels">
+    <link rel="stylesheet" href="{% static 'pc_store/css/critical/radio-shell.css' %}?v=player-progress">
     {% include 'includes/panel_styles.html' only %}
     {% endif %}
-    <script type="module" src="{% static 'pc_store/js/app.js' %}?v=radio-pixels-fade"></script>
+    <script type="module" src="{% static 'pc_store/js/app.js' %}?v=player-performance"></script>
+    {% endif %}
 </head>
 <body data-login-url="{% url 'login' %}">
+    {% if not request.soundmess_shell %}
     {% if request.resolver_match.url_name != 'radio_page' %}
     {% include 'includes/brand_loader.html' with loader_id='startup-loading' only %}
     <script>
@@ -67,6 +70,7 @@
 
     {% include 'includes/sprite.html' %}
     {% include 'includes/ambient_tree.html' %}
+    {% endif %}
 
     <div class="app-layout" id="app-shell" data-authenticated="{{ user.is_authenticated|yesno:'true,false' }}"
         data-page="{{ request.resolver_match.url_name }}" data-user="{{ user.pk|default:'' }}"{% if request.headers.save_data == 'on' %} data-save-data="on"{% endif %}>
@@ -202,11 +206,15 @@
         {{ playlist_options|json_script:"playlist-options" }}
         {{ equalizer_settings|json_script:"equalizer-settings" }}
     </div>
+    {% if not request.soundmess_shell %}
     <section class="player is-empty" id="player-bar" aria-label="{% translate 'Аудиоплеер' %}">
         <audio id="main-player" preload="metadata"></audio>
         <audio id="equalized-player" preload="metadata" crossorigin="anonymous"></audio>
         <span id="player-status" class="sr-only" role="status"></span>
+        <span class="player-progress-background" aria-hidden="true"><span class="player-progress-tint"></span></span>
         <div class="player-timeline">
+            <span class="player-progress-fill" aria-hidden="true"></span>
+            <span class="player-progress-thumb" aria-hidden="true"></span>
             <div class="player-time-labels" aria-hidden="true"><span id="current-time">0:00</span><span
                     id="total-time">0:00</span></div>
             <input id="progress-bar" type="range" min="0" max="0" value="0" step="0.1" disabled
@@ -337,5 +345,6 @@
         </div>
     </template>
     <div class="toast-region" id="toast-region" popover="manual" aria-live="polite" aria-atomic="true"></div>
+    {% endif %}
 </body>
 </html>

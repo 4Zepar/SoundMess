@@ -57,6 +57,7 @@ MIDDLEWARE = [
     'pc_store.account_access.ProfileLocaleMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'pc_store.navigation.navigation_shell',
 ]
 
 ROOT_URLCONF = 'my_app.urls'

@@ -107,7 +107,9 @@ export class Navigation {
             const response = options.upload ? await uploadPage(url, options.body, controller.signal, options.upload) : await fetch(url, {
                 method: options.method || 'GET', body: options.body,
                 signal: controller.signal, credentials: 'same-origin',
-                headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+                headers: {
+                    Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest', 'X-SoundMess-Navigation': 'shell',
+                },
             });
             const [html] = await Promise.all([response.text(), panelStylesReady]);
             if (controller.signal.aborted) return;
@@ -212,10 +214,13 @@ export class Navigation {
 
     applyAppearance(next) {
         const root = document.documentElement;
-        root.dataset.accent = next.documentElement.dataset.accent;
-        root.dataset.theme = next.documentElement.dataset.theme;
+        for (const key of ['accent', 'theme']) {
+            const value = next.documentElement.dataset[key];
+            if (root.dataset[key] !== value) root.dataset[key] = value;
+        }
         for (const property of ['--accent', '--accent-rgb', '--accent-contrast', '--accent-ink']) {
-            root.style.setProperty(property, next.documentElement.style.getPropertyValue(property));
+            const value = next.documentElement.style.getPropertyValue(property);
+            if (root.style.getPropertyValue(property) !== value) root.style.setProperty(property, value);
         }
         document.querySelector('meta[name="theme-color"]').content = next.querySelector('meta[name="theme-color"]').content;
         const favicon = document.querySelector('link[rel="icon"]');

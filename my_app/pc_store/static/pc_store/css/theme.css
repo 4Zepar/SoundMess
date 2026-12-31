@@ -1019,6 +1019,12 @@ dialog:has(> .dialog-close) > h2 {
     backdrop-filter: blur(10px);
 }
 
+/* Keep off-screen tracks available to browser search and the playback queue. */
+.track-list[data-list-items]:has(> .track-row:nth-child(49)) > .track-row:not(.cover-tile) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 48px;
+}
+
 .surface-results[aria-labelledby="tracks-title"] > .section-head {
     margin: 0 12px 4px;
 }

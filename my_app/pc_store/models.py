@@ -258,6 +258,7 @@ class Track(ModeratedContent, CatalogSource):
         ordering = ['-published_at', '-pk']
         indexes = [
             models.Index(fields=['moderation_status', '-published_at'], name='track_mod_pub_idx'),
+            models.Index(fields=['artist', 'moderation_status', 'source_available'], name='track_artist_catalog_idx'),
         ]
 
     def __str__(self):

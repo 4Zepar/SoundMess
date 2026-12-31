@@ -2,7 +2,7 @@ import { tr } from './i18n.js?v=station-feedback';
 import { api, toast } from './http.js?v=20261121';
 import { randomToken } from './session.js?v=radio-metrics';
 import { recordCard } from './record-card.js?v=radio-pixels';
-import { RadioDisplay } from './radio-display.js?v=radio-pixels-fade';
+import { RadioDisplay } from './radio-display.js?v=radio-render';
 
 const RECENT_LIMIT = 35;
 const PREFETCH_AT = 2;
