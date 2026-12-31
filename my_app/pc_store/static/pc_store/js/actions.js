@@ -1,6 +1,6 @@
 import { tr } from './i18n.js?v=station-feedback';
 import { api, ApiError, confirmAction, mediaToast, toast } from './http.js?v=20261121';
-import { coverQueueSource, formatTime, trackData } from './player.js?v=radio-pixels-fade';
+import { coverQueueSource, formatTime, trackData } from './player.js?v=mobile-playback';
 import { MediaMenu } from './media-menu.js?v=menu-bounds';
 import { installPinOrder } from './pin-order.js?v=pin-scroll';
 import { PRESETS } from './equalizer.js?v=radio-pixels';
@@ -75,8 +75,7 @@ export class Actions {
     }
 
     mount() {
-        const radio = this.player.radio;
-        if (radio.active && radio.account !== document.getElementById('app-shell').dataset.user) radio.stop();
+        this.player.syncAccount();
         this.player.setEqualizer(JSON.parse(document.getElementById('equalizer-settings').textContent));
         this.player.sync();
         this.player.trackMoments.mount();

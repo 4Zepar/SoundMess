@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { mobilePlayback } = require('./mobile_playback.cjs');
 const { chromium, firefox, webkit } = require(process.env.SOUNDMESS_PLAYWRIGHT || 'playwright');
 
 const baseURL = process.env.SOUNDMESS_TEST_URL || 'http://127.0.0.1:8001';
@@ -143,6 +144,7 @@ async function artistJourney(browser, audio) {
     try {
         await checkAlbumMenu(browser);
         await artistJourney(browser, await guestJourney(browser));
+        await mobilePlayback(browser, name);
         console.log(`Browser smoke passed: ${name} ${browser.version()}`);
     } finally {
         await browser.close();

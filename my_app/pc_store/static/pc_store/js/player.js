@@ -1,7 +1,7 @@
 import { tr } from './i18n.js';
 import { api, toast } from './http.js?v=20261121';
 import { PlaybackSession, randomToken } from './session.js?v=radio-metrics';
-import { Radio } from './radio.js?v=radio-render';
+import { Radio } from './radio.js?v=mobile-playback';
 import { NowPlaying } from './now-playing.js?v=radio-pixels';
 import { panelTriggerReady } from './panel-styles.js';
 import { Equalizer } from './equalizer.js?v=radio-pixels';
@@ -9,7 +9,10 @@ import { NextTrackAudio } from './next-track-audio.js';
 import { artistLink, recordCard } from './record-card.js?v=radio-pixels';
 import { TrackMoments } from './track-moments.js?v=instant-waveform';
 
-const STORAGE_KEY = 'soundmess.player.v2';
+import { SystemMediaControls } from './system-media-controls.js';
+import { playbackAccount, readPlayback, readQueue, writePlayback, writeQueue } from './playback-storage.js';
+
+const BUFFER_TIMEOUT_MS = 12000;
 
 export function formatTime(value) {
     const seconds = Number.isFinite(Number(value)) ? Math.max(0, Math.floor(Number(value))) : 0;
@@ -56,6 +59,8 @@ export class Player {
         this.playOrder = [];
         this.manual = [];
         this.radio = new Radio(this);
+        this.systemMedia = new SystemMediaControls(this);
+        this.account = playbackAccount();
         this.queueDialog = document.getElementById('queue-dialog');
         this.session = null;
         this.lastSave = 0;
@@ -105,8 +110,7 @@ export class Player {
         document.getElementById('player-shuffle').addEventListener('click', () => this.toggleShuffle());
         document.getElementById('player-repeat').addEventListener('click', () => this.toggleRepeat());
         this.progress.addEventListener('input', () => {
-            this.audio.currentTime = Number(this.progress.value);
-            this.updateProgress();
+            this.seek(Number(this.progress.value));
         });
         const volume = document.getElementById('volume-slider');
         volume.addEventListener('input', () => {
@@ -125,9 +129,21 @@ export class Player {
         const checkDataPreference = () => this.updatePreload();
         navigator.connection?.addEventListener?.('change', checkDataPreference);
         this.lookahead.reducedData.addEventListener('change', checkDataPreference);
+        const checkpoint = () => {
+            this.save();
+            this.saveQueue();
+        };
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) checkpoint();
+        });
         window.addEventListener('pagehide', () => {
             this.lookahead.cancel();
-            this.save();
+            checkpoint();
+        });
+        window.addEventListener('offline', () => {
+            if (!this.audio.paused || this.buffering || this.radio.advanceRequest || this.radio.opening) {
+                this.interruptPlayback();
+            }
         });
     }
 
@@ -138,7 +154,7 @@ export class Player {
         listen('timeupdate', () => this.updateProgress());
         listen('loadedmetadata', () => {
             if (this.pendingSeek !== null) {
-                this.audio.currentTime = Math.min(this.pendingSeek, this.audio.duration || 0);
+                this.audio.currentTime = Math.min(this.pendingSeek, this.audio.duration || this.pendingSeek);
                 this.pendingSeek = null;
             }
             this.updateProgress();
@@ -172,8 +188,13 @@ export class Player {
         });
         listen('error', () => {
             if (this.current) {
+                // Metadata may fail before the listener has pressed Play on a restored track.
+                if ((!this.playRequest && audio.paused) || audio.error?.code === 2 || navigator.onLine === false) {
+                    this.interruptPlayback({ reload: true });
+                    return;
+                }
                 if (audio === this.processedAudio) {
-                    const position = this.pendingSeek ?? audio.currentTime;
+                    const position = this.position;
                     this.equalizerBypass = this.current.id;
                     this.useOutput(this.directAudio, position);
                     this.play();
@@ -181,7 +202,7 @@ export class Player {
                 }
                 this.pause();
                 toast(tr('Аудио недоступно.'), true);
-                const reason = { 2: 'network', 3: 'decode', 4: 'unsupported' }[audio.error?.code];
+                const reason = { 3: 'decode', 4: 'unsupported' }[audio.error?.code];
                 if (reason && this.current.countable && this.current.provider !== 'local' && navigator.onLine !== false
                     && this.session && !this.session.metrics.has('source-failure')) {
                     this.session.metrics.add('source-failure');
@@ -196,8 +217,35 @@ export class Player {
     setBuffering(buffering) {
         if (this.buffering === buffering) return;
         this.buffering = buffering;
+        clearTimeout(this.bufferTimeout);
+        if (buffering) {
+            this.bufferTimeout = setTimeout(() => this.interruptPlayback({ reload: true }), BUFFER_TIMEOUT_MS);
+        }
         document.getElementById('player-bar').classList.toggle('is-buffering', buffering);
         this.status.textContent = buffering ? tr('Загружаем аудио…') : '';
+    }
+
+    get position() {
+        return this.pendingSeek ?? this.audio.currentTime;
+    }
+
+    interruptPlayback({ reload = false } = {}) {
+        if (reload && this.current) {
+            this.pendingSeek = this.pendingSeek ?? (this.audio.currentTime || this.checkpointPosition || 0);
+            this.reloadOnPlay = true;
+        }
+        this.lookahead.cancel();
+        this.pause();
+        this.sync();
+    }
+
+    seek(seconds) {
+        if (!this.current || !Number.isFinite(seconds)) return;
+        const position = Math.max(0, Math.min(seconds, this.progressDuration || seconds));
+        if (this.reloadOnPlay || !this.audio.readyState) this.pendingSeek = position;
+        else this.audio.currentTime = position;
+        this.updateProgress();
+        this.save();
     }
 
     audioOutput() {
@@ -207,6 +255,7 @@ export class Player {
 
     useOutput(output, position, prepared = false) {
         this.setBuffering(false);
+        this.reloadOnPlay = false;
         if (output !== this.audio) {
             const previous = this.audio;
             this.audio = output;
@@ -218,6 +267,7 @@ export class Player {
             previous.load();
         }
         this.pendingSeek = position > 0 ? position : null;
+        this.checkpointPosition = position;
         if (!prepared) output.src = this.current.url;
         else if (this.pendingSeek !== null && output.readyState >= HTMLMediaElement.HAVE_METADATA) {
             output.currentTime = Math.min(this.pendingSeek, output.duration || this.pendingSeek);
@@ -240,39 +290,57 @@ export class Player {
     }
 
     restore() {
-        let saved;
-        try {
-            saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        } catch {
-            saved = null;
-        }
+        const saved = readPlayback();
         this.repeat = saved?.repeat === true;
         this.shuffle = saved?.shuffle === true;
         this.syncRepeat();
         this.syncShuffle();
         this.audio.volume = Number.isFinite(saved?.volume) ? Math.max(0, Math.min(1, saved.volume)) : 0.8;
-        if (!saved?.track?.id || !saved.track.url) return;
-        const url = new URL(saved.track.url, location.origin);
-        if (url.origin !== location.origin || !/^\/track\/\d+\/audio\/$/.test(url.pathname)) return;
+        if (!saved?.track) return;
         this.current = saved.track;
-        this.pendingSeek = Number(saved.position) || 0;
+        this.pendingSeek = Number.isFinite(saved.position) ? Math.max(0, saved.position) : 0;
+        this.restoringQueue = true;
+        setTimeout(() => this.restoreQueue(), 0);
         this.audio.src = this.current.url;
         this.audio.dataset.trackId = this.current.id;
         this.newSession();
         this.renderMetadata();
+        this.updateProgress();
         this.sync();
     }
 
+    restoreQueue() {
+        if (!this.restoringQueue) return;
+        this.restoringQueue = false;
+        if (this.account !== playbackAccount()) return;
+        const saved = readQueue(this.current?.id);
+        if (!saved) return;
+        this.queue = saved.queue;
+        this.playOrder = saved.order;
+        this.manual = saved.manual;
+        this.queueSource = saved.source;
+        this.radio.restore(saved.station, this.current);
+        this.sync();
+    }
+
+    syncAccount() {
+        const account = playbackAccount();
+        if (account === this.account) return;
+        this.account = account;
+        this.restoringQueue = false;
+        this.queue = [];
+        this.playOrder = [];
+        this.manual = [];
+        this.queueSource = null;
+        if (this.radio.active) this.radio.stop();
+    }
+
     save() {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({
-                track: this.current, position: this.audio.currentTime || 0, volume: this.audio.volume,
-                repeat: this.repeat,
-                shuffle: this.shuffle,
-            }));
-        } catch {
-            // Playback remains available when browser storage is disabled.
-        }
+        if (this.account === playbackAccount()) writePlayback(this);
+    }
+
+    saveQueue() {
+        if (!this.restoringQueue && this.account === playbackAccount()) writeQueue(this);
     }
 
     playFromRow(row) {
@@ -302,12 +370,14 @@ export class Player {
             });
             this.queue.push(...tracks);
             this.playOrder.push(...(this.shuffle ? this.shuffleTracks([...tracks]) : tracks));
+            this.saveQueue();
         }
         this.sync();
     }
 
     playFromList(metadata, queue, source = null, { toggleCurrent = true } = {}) {
         if (!metadata.url) return;
+        this.restoreQueue();
         if (toggleCurrent && this.radio.active && this.current?.id === metadata.id) {
             this.toggle();
             return;
@@ -321,6 +391,7 @@ export class Player {
             this.setPlayOrder(metadata.id);
         }
         if (this.current?.id === metadata.id) {
+            this.saveQueue();
             if (toggleCurrent) this.toggle();
             else this.play();
             return;
@@ -329,6 +400,7 @@ export class Player {
     }
 
     select(metadata, position = 0) {
+        this.restoreQueue();
         this.current = { ...metadata };
         this.radio.remember(this.current);
         this.ended = false;
@@ -342,6 +414,7 @@ export class Player {
         this.updateProgress();
         this.play(ready ? output : null);
         this.save();
+        this.saveQueue();
         if (metadata.countable && document.getElementById('app-shell').dataset.authenticated === 'true') {
             api('/history/add/' + metadata.id + '/', {}).catch(() => {});
         }
@@ -354,11 +427,11 @@ export class Player {
     }
 
     play(unlockedOutput = null) {
-        if (!this.current) return;
+        if (!this.current || navigator.onLine === false) return;
         const output = this.audioOutput();
-        if (output !== this.audio || this.audio.error) {
+        if (output !== this.audio || this.audio.error || this.reloadOnPlay) {
             unlockedOutput = null;
-            this.useOutput(output, this.pendingSeek ?? this.audio.currentTime);
+            this.useOutput(output, this.position);
         }
         document.querySelectorAll('[data-audio-preview]').forEach(audio => audio.pause());
         if (this.ended) {
@@ -369,6 +442,7 @@ export class Player {
         const audio = this.audio;
         const request = audio.play();
         this.playRequest = request;
+        this.radio.prefetch();
         request.catch(error => {
             if (this.playRequest !== request || this.audio !== audio) return;
             if (error.name === 'NotAllowedError') {
@@ -389,6 +463,8 @@ export class Player {
     }
 
     pause() {
+        this.playRequest = null;
+        this.radio.cancelAdvance();
         this.setBuffering(false);
         this.audio.pause();
         this.save();
@@ -429,6 +505,7 @@ export class Player {
         this.setPlayOrder(this.current?.id);
         this.sync();
         this.save();
+        this.saveQueue();
     }
 
     syncShuffle() {
@@ -450,11 +527,14 @@ export class Player {
     onEnded() {
         this.updateProgress();
         this.ended = true;
+        if (!this.playRequest || navigator.onLine === false || this.reloadOnPlay) return;
         if (this.repeat && this.current) this.play();
         else if (!this.next()) this.sync();
     }
 
     next(skipped = false) {
+        if (navigator.onLine === false) return false;
+        this.restoreQueue();
         if (skipped && this.current && this.session && !this.audio.error) {
             if (!this.session.metrics.has('completed')) this.radio.outcome(this.current, this.session, 'skipped');
             const duration = this.audio.duration || this.current.duration || 100;
@@ -475,9 +555,11 @@ export class Player {
     }
 
     addManual(track) {
+        this.restoreQueue();
         if (!track.url || this.current?.id === track.id || this.manual.some(item => item.id === track.id)) return false;
         this.manual.push(track);
         this.radio.upcoming = this.radio.upcoming.filter(item => item.id !== track.id);
+        this.saveQueue();
         this.sync();
         return true;
     }
@@ -498,6 +580,7 @@ export class Player {
     }
 
     async openQueue(trigger) {
+        this.restoreQueue();
         if (!await panelTriggerReady(trigger) || this.queueDialog.open) return;
         this.renderQueue();
         this.queueDialog.showModal();
@@ -550,8 +633,9 @@ export class Player {
     }
 
     previous() {
-        if (this.audio.currentTime > 3) {
-            this.audio.currentTime = 0;
+        this.restoreQueue();
+        if (this.position > 3) {
+            this.seek(0);
             return;
         }
         const index = this.playOrder.findIndex(track => track.id === this.current?.id);
@@ -569,11 +653,7 @@ export class Player {
             this.ended = false;
             this.newSession();
         }
-        if (this.audio.readyState) {
-            this.audio.currentTime = Math.min(seconds, this.audio.duration || seconds);
-        } else {
-            this.pendingSeek = seconds;
-        }
+        this.seek(seconds);
         this.play();
     }
 
@@ -657,6 +737,7 @@ export class Player {
         const index = this.playOrder.findIndex(track => track.id === this.current?.id);
         document.getElementById('player-prev').disabled = !this.current;
         const canAdvance = this.radio.active || this.manual.length || (index >= 0 && index < this.playOrder.length - 1);
+        this.systemMedia.sync(playing, canAdvance);
         document.getElementById('player-next').disabled = !canAdvance;
         document.getElementById('queue-skip').disabled = !canAdvance;
         document.getElementById('player-queue').disabled = !this.current && !canAdvance;
@@ -742,7 +823,7 @@ export class Player {
 
     drawProgress() {
         const fraction = this.progressDuration
-            ? Math.min(1, Math.max(0, this.audio.currentTime / this.progressDuration)) : 0;
+            ? Math.min(1, Math.max(0, this.position / this.progressDuration)) : 0;
         if (fraction === this.progressFraction) return;
         this.progressFraction = fraction;
         this.progressTint.style.transform = 'scaleX(' + fraction + ')';
@@ -755,7 +836,11 @@ export class Player {
         const fallback = Number(this.current?.duration);
         const duration = Number.isFinite(this.audio.duration) && this.audio.duration > 0 ? this.audio.duration
             : Number.isFinite(fallback) && fallback > 0 ? fallback : 0;
-        const position = Math.min(duration, Math.max(0, this.audio.currentTime || 0));
+        const position = Math.min(duration, Math.max(0, this.position || 0));
+        if (this.audio.readyState >= HTMLMediaElement.HAVE_METADATA && !this.audio.error) {
+            this.checkpointPosition = position;
+        }
+        this.systemMedia.updatePosition(position, duration, this.audio.playbackRate);
         this.progressDuration = duration;
         this.drawProgress();
         this.scheduleProgress();

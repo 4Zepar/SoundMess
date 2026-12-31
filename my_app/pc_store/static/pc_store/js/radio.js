@@ -3,6 +3,7 @@ import { api, toast } from './http.js?v=20261121';
 import { randomToken } from './session.js?v=radio-metrics';
 import { recordCard } from './record-card.js?v=radio-pixels';
 import { RadioDisplay } from './radio-display.js?v=radio-render';
+import { compactTrack, playbackAccount, restoreStationTracks } from './playback-storage.js';
 
 const RECENT_LIMIT = 35;
 const PREFETCH_AT = 2;
@@ -22,7 +23,6 @@ export class Radio {
         this.failureStreak = 0;
         this.generation = 0;
         this.request = null;
-        this.waitingForNext = false;
         this.message = '';
         this.position = 0;
         this.discovery = false;
@@ -83,18 +83,18 @@ export class Radio {
     }
 
     async start(options, seed) {
+        this.player.restoreQueue();
         this.stop();
-        const station = this.mode = { ...options, discovery: this.discovery };
+        const station = this.openStation({ ...options, discovery: this.discovery });
         const shell = document.getElementById('app-shell');
-        this.account = shell.dataset.user;
-        this.sessionId = randomToken();
-        this.batchNumber = 0;
         if (seed?.url) {
             const signedIn = shell.dataset.authenticated === 'true';
             if (signedIn) {
+                const opening = this.opening = {};
                 await this.fetchBatch(seed);
                 while (station === this.mode && this.request) await this.request;
-                if (station !== this.mode) return;
+                if (station !== this.mode || opening !== this.opening) return;
+                this.opening = null;
                 if (this.stationExcluded.has(seed.id)) {
                     if (this.upcoming.length) await this.advance(false);
                     else {
@@ -111,11 +111,47 @@ export class Radio {
                 this.remember(this.player.current);
                 if (this.player.audio.paused) this.player.play();
                 else this.player.sync();
+                this.player.saveQueue();
             } else this.player.select({ ...seed, reason, radioSession: this.sessionId });
             if (!signedIn) this.prefetch();
         } else {
             await this.advance(false);
         }
+    }
+
+    openStation(options) {
+        this.mode = options;
+        this.account = playbackAccount();
+        this.sessionId = randomToken();
+        this.batchNumber = 0;
+        return this.mode;
+    }
+
+    snapshot() {
+        if (!this.hasCurrent) return null;
+        return {
+            mode: this.mode, recent: this.recent, position: this.position, upcoming: this.upcoming.map(compactTrack),
+        };
+    }
+
+    restore(snapshot, current) {
+        const mode = snapshot?.mode;
+        if (!mode || !['personal', 'genre', 'track', 'artist', 'album'].includes(mode.mode)) return;
+        this.discovery = mode.discovery === true;
+        this.openStation({ ...mode, discovery: this.discovery });
+        this.recent = Array.isArray(snapshot.recent) ? snapshot.recent.map(String).slice(-RECENT_LIMIT) : [];
+        this.position = Number.isSafeInteger(snapshot.position) && snapshot.position > 0 ? snapshot.position : 0;
+        this.upcoming = restoreStationTracks(snapshot.upcoming, this.sessionId);
+        current.radioSession = this.sessionId;
+        this.remember(current);
+        const discovery = document.querySelector('[data-radio-discovery]');
+        if (discovery) discovery.checked = this.discovery;
+        this.prefetch();
+    }
+
+    cancelAdvance() {
+        this.opening = null;
+        this.advanceRequest = null;
     }
 
     stop() {
@@ -132,7 +168,7 @@ export class Radio {
         this.lastFeedback = null;
         this.feedbackPending = false;
         this.failureStreak = 0;
-        this.waitingForNext = false;
+        this.cancelAdvance();
         this.message = '';
         this.position = 0;
         this.player.sync();
@@ -188,6 +224,7 @@ export class Radio {
         }).finally(() => {
             if (generation === this.generation) {
                 this.request = null;
+                this.player.saveQueue();
                 this.player.sync();
             }
         });
@@ -195,8 +232,8 @@ export class Radio {
     }
 
     async advance(allowManual = true) {
-        if (!this.active || this.waitingForNext) return;
-        this.waitingForNext = true;
+        if (!this.active || this.advanceRequest) return;
+        const advance = this.advanceRequest = {};
         const mode = this.mode;
         try {
             if (allowManual && this.player.playManual()) {
@@ -204,8 +241,10 @@ export class Radio {
                 return;
             }
             if (!this.upcoming.length) await this.fetchBatch();
-            while (this.request && this.mode === mode && !this.upcoming.length) await this.request;
-            if (this.mode !== mode) return;
+            while (this.request && this.mode === mode && this.advanceRequest === advance && !this.upcoming.length) {
+                await this.request;
+            }
+            if (this.mode !== mode || this.advanceRequest !== advance) return;
             if (allowManual && this.player.playManual()) {
                 this.prefetch();
                 return;
@@ -215,15 +254,15 @@ export class Radio {
                 this.prefetch();
             } else if (this.message) toast(this.message, true);
         } finally {
-            if (this.mode === mode) {
-                this.waitingForNext = false;
+            if (this.advanceRequest === advance) {
+                this.advanceRequest = null;
                 this.player.sync();
             }
         }
     }
 
     prefetch() {
-        if (this.active && this.upcoming.length <= PREFETCH_AT) this.fetchBatch();
+        if (this.active && navigator.onLine !== false && this.upcoming.length <= PREFETCH_AT) this.fetchBatch();
     }
 
     refresh(rebuild = false) {
@@ -232,6 +271,7 @@ export class Radio {
         this.controller?.abort();
         this.request = null;
         if (rebuild) this.upcoming = [];
+        this.player.saveQueue();
         this.prefetch();
         this.player.sync();
     }

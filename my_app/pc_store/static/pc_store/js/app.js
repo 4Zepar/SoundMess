@@ -1,8 +1,8 @@
-import { Actions } from './actions.js?v=radio-pixels-fade';
+import { Actions } from './actions.js?v=mobile-playback';
 import { AmbientTree } from './ambient.js?v=radio-pixels';
 import { Navigation } from './navigation.js?v=page-shell';
 import { InfiniteLists } from './infinite-lists.js?v=radio-library';
-import { Player, formatTime } from './player.js?v=player-performance';
+import { Player, formatTime } from './player.js?v=mobile-playback';
 import { mountControls } from './form-controls.js?v=library-sections';
 import { installSelectMenu } from './select-menu.js';
 import { mountArtistStrip } from './artist-strip.js';
