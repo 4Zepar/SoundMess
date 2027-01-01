@@ -98,7 +98,9 @@ def release_list(request):
             albums = albums.order_by('-total_plays' if sort == 'popular' else '-published_at', '-pk')
     else:
         albums = albums.none()
-    page = batch(request, albums)
+    # Page by ID so the count and sort skip card details and unused per-album totals.
+    page = batch(request, albums.values_list('pk', flat=True))
+    page.object_list = albums.filter(pk__in=list(page.object_list))
     return render_batches(
         request,
         'releases.html',

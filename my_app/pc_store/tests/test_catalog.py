@@ -128,6 +128,19 @@ class CatalogTests(AppTestCase):
         response = self.client.get(reverse('home'), {'search': 'Private secret'})
         self.assertEqual(response.context['page_obj'].paginator.count, 0)
 
+    def test_release_pages_keep_global_sort_and_counts(self):
+        albums = []
+        for plays in range(26):
+            track = self.make_track(title=f'Song {plays}', plays_count=plays)
+            albums.append(self.make_album(title=f'Release {plays}', tracks=[track]))
+        self.make_album(title='Private', is_public=False)
+        url = reverse('release_list')
+        first = self.client.get(url, {'sort': 'popular'})
+        second = self.client.get(url, {'sort': 'popular', 'page': 2, '_list': 'results'})
+        self.assertEqual(first.context['page_obj'].paginator.count, 26)
+        self.assertEqual(list(first.context['albums']) + list(second.context['albums']), albums[::-1])
+        self.assertEqual(first.context['albums'][0].total_plays, 25)
+
     def test_release_duration_includes_all_tracks_after_genre_filter(self):
         long_track = self.make_track(duration_seconds=400, genre='indie')
         album = self.make_album(tracks=[self.track, long_track])
