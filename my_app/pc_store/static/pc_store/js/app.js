@@ -46,3 +46,12 @@ const navigation = new Navigation({
 actions = new Actions(player, navigation);
 mountPage();
 lists.mount();
+
+if (window.isSecureContext && 'serviceWorker' in navigator) {
+    const worker = document.querySelector('script[data-worker]')?.dataset.worker;
+    if (worker) {
+        navigator.serviceWorker.register(worker, { updateViaCache: 'none' }).catch(error => {
+            console.warn('SoundMess service worker', error);
+        });
+    }
+}

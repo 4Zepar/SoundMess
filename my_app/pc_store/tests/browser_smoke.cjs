@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { mobilePlayback } = require('./mobile_playback.cjs');
+const { checkPwa, checkInstallProfiles } = require('./pwa.cjs');
 const { chromium, firefox, webkit } = require(process.env.SOUNDMESS_PLAYWRIGHT || 'playwright');
 
 const baseURL = process.env.SOUNDMESS_TEST_URL || 'http://127.0.0.1:8001';
@@ -140,8 +141,10 @@ async function artistJourney(browser, audio) {
 (async () => {
     const name = process.env.SOUNDMESS_BROWSER || 'chromium';
     const engine = { chromium, firefox, webkit }[name];
+    await checkInstallProfiles(name);
     const browser = engine ? await engine.launch() : await chromium.launch({ channel: name });
     try {
+        await checkPwa(browser, name);
         await checkAlbumMenu(browser);
         await artistJourney(browser, await guestJourney(browser));
         await mobilePlayback(browser, name);

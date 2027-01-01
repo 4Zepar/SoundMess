@@ -8,7 +8,10 @@ async function playing(page, expected, minimum = 0) {
 }
 
 async function mobilePlayback(browser, engine) {
-    const page = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
+    // This test must intercept and hold the refill request. pwa.cjs tests the real worker and Django radio.
+    const page = await browser.newPage({
+        baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block',
+    });
     const errors = [];
     let releaseBatch;
     page.on('pageerror', error => errors.push(error.message));

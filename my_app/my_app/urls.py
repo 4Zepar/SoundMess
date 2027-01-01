@@ -5,11 +5,13 @@ from django.urls import path, re_path
 from django.views.static import serve
 from pc_store.forms import ConfirmationLoginForm, RecoveryPasswordForm
 
-from pc_store.views import accounts, artists, authenticator, catalog, errors, library, moderation, playback, radio, social, wallet
+from pc_store.views import accounts, artists, authenticator, catalog, errors, library, moderation, playback, pwa, radio, social, wallet
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', catalog.track_list, name='home'),
+    path('manifest.webmanifest', pwa.manifest, name='pwa_manifest'),
+    path('sw.js', pwa.service_worker, name='pwa_worker'),
     path('catalog/external-search/', catalog.external_search, name='external_search'),
     path('radio/batch/', radio.batch, name='radio_batch'),
     path('radio/metric/', radio.metric, name='radio_metric'),
