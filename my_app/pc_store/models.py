@@ -31,11 +31,14 @@ class ContentQuerySet(models.QuerySet):
             Q(source_provider='', audio_file='') | Q(source_available=False)
         )
 
-    def listed(self):
+    def listed(self, *, artist_ids=None):
+        artists = Artist.objects.listed()
+        if artist_ids is not None:
+            artists = artists.filter(pk__in=artist_ids)
         if self.model._meta.model_name == 'track':
-            return self.filter(artist__in=Artist.objects.listed()).filter(Q(source_provider='') | Q(source_catalog_at__isnull=False))
+            return self.filter(artist__in=artists).filter(Q(source_provider='') | Q(source_catalog_at__isnull=False))
         return self.filter(Q(external_artist__isnull=True) | Q(
-            external_artist__in=Artist.objects.listed(),
+            external_artist__in=artists,
             tracks__source_catalog_at__isnull=False,
         )).distinct()
 

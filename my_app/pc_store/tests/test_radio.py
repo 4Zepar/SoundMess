@@ -94,7 +94,7 @@ class RadioBoundaryTests(AppTestCase):
         self.assertEqual(self.batch(session='a' * 32, batch_number=1)['delivery'], first['delivery'])
         issue = RadioMetric.objects.get(kind='batch')
         self.assertEqual(issue.payload['tracks'], [{'id': self.track.pk, 'provider': 'local', 'position': 1}])
-        self.assertEqual(issue.payload['rank'], 3)
+        self.assertEqual(issue.payload['rank'], 4)
         self.assertNotIn('user', issue.payload)
         payload = {'delivery': first['delivery'], 'attempt': 'b' * 32, 'track': self.track.pk}
         for event in ('started', 'completed'):

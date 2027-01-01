@@ -4,6 +4,7 @@ from hashlib import sha256
 from django.utils.translation import gettext_lazy as translate_ui
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import prefetch_related_objects
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.vary import vary_on_headers
@@ -11,7 +12,7 @@ from django.views.decorators.vary import vary_on_headers
 from pc_store.constants import GENRES
 from pc_store.http import api_endpoint, integer, json_body
 from pc_store.models import Album, Artist, RadioDislike, RadioListen, RadioMetric, RadioPreferences, RadioStationFeedback, Track
-from pc_store.selectors import player_track_data, track_cards
+from pc_store.selectors import artist_playable_tracks, player_track_data, release_covers, track_cards
 from pc_store.services.radio import RANK_VERSION, RECENT_LIMIT, feedback_for, recommend, station_key, station_profile
 
 
@@ -87,9 +88,15 @@ def batch(request):
     selection = recommend(
         request.user, mode=mode, genre=genre, seed=seed, profile=profile, exclude=excluded, recent=recent,
         last_artist=last_artist, position=position, discovery=discovery, feedback=(excluded_tracks, less_artists),
+        session=session,
     )
-    tracks = Track.objects.playable().listed().defer('lyrics', 'tags')
-    cards = track_cards(request.user, tracks).in_bulk(track.pk for track, _ in selection)
+    # Recheck eligibility just for the selected artists before returning cards.
+    artist_ids = {track.artist_id for track, _ in selection}
+    tracks = artist_playable_tracks().listed(artist_ids=artist_ids).defer('lyrics', 'tags')
+    cards = track_cards(request.user, tracks).prefetch_related(None).in_bulk(track.pk for track, _ in selection)
+    missing_covers = [t for t in cards.values() if not t.artwork_url and not t.cover]
+    if missing_covers:
+        prefetch_related_objects(missing_covers, release_covers())
     selection = [(cards[track.pk], reason) for track, reason in selection if track.pk in cards]
     delivery = ''
     if session and selection:
