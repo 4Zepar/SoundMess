@@ -15,7 +15,7 @@ SITE_THEMES = (('dark', translate_ui('Тёмная')), ('light', translate_ui('�
 SITE_LANGUAGES = (('ru', 'Русский'), ('en', 'English'))
 EQ_FREQUENCIES = (60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000)
 MIN_ARTIST_TRACKS = 5
-EXTERNAL_CATALOG_LIMIT = 500
+EXTERNAL_CATALOG_LIMIT = 2000
 
 
 class PublicationStatus(models.TextChoices):

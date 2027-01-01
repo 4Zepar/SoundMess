@@ -20,6 +20,7 @@ from pc_store.models import Album, AlbumTrack, Artist, BackgroundJob, Track
 
 
 MIN_AUDIUS_FOLLOWERS = 25
+JAMENDO_GENRES = ('indie', 'rock', 'hiphop', 'jazz', 'pop', 'classical', 'electronic')
 
 
 class CatalogError(Exception):
@@ -112,14 +113,17 @@ def creative_commons(value):
 
 
 def year(date):
-    return number(str(date)[:4], 9999) or None
+    match = re.match(r'^([1-9]\d{3})(?:-|$)', str(date))
+    return int(match[1]) if match else None
 
 
 def genre_for(value):
-    tag = str(value).lower()
+    tag = re.sub(r'[\s_-]+', '', str(value).casefold())
+    if tag in {'rap', 'trap', 'rapcore', 'trapmusic', 'gangstarap', 'cloudrap', 'chillhop'}:
+        return 'hiphop'
     for genre, keywords in (
         ('phonk', ('phonk',)), ('indie', ('indie', 'alternative')),
-        ('hiphop', ('hip hop', 'hip-hop', 'hiphop', 'rap', 'trap')),
+        ('hiphop', ('hiphop',)),
         ('rock', ('rock', 'metal', 'punk')), ('jazz', ('jazz',)),
         ('classical', ('classical', 'orchestral')),
         ('electronic', ('electronic', 'house', 'techno', 'bass', 'garage', 'dubstep', 'edm', 'trance', 'dance')),
@@ -127,13 +131,63 @@ def genre_for(value):
     ):
         if any(keyword in tag for keyword in keywords):
             return genre
+    if tag in {'ambient', 'chillout', 'downtempo', 'synthwave', 'electro', 'triphop', 'dnb'}:
+        return 'electronic'
+    if tag in {'baroque', 'symphonic', 'chambermusic'}:
+        return 'classical'
+    if tag in {'bebop', 'swing'}:
+        return 'jazz'
     return 'other'
 
 
 def tags_for(tags):
     return list(dict.fromkeys(
-        tag.strip().lower()[:50] for tag in tags if isinstance(tag, str) and tag.strip()
+        ' '.join(tag.casefold().split())[:50] for tag in tags if isinstance(tag, str) and tag.strip()
     ))[:24]
+
+
+MOOD_TAGS = {
+    'happy': 'happy', 'joyful': 'happy', 'cheerful': 'happy',
+    'sad': 'sad', 'sadness': 'sad',
+    'melancholic': 'melancholic', 'melancholy': 'melancholic', 'nostalgic': 'melancholic',
+    'energetic': 'energetic', 'upbeat': 'energetic',
+    'peaceful': 'relax', 'relax': 'relax', 'relaxing': 'relax', 'calm': 'relax',
+    'neutral': 'neutral',
+}
+
+
+def mood_for(tags):
+    moods = {MOOD_TAGS[tag] for tag in tags if tag in MOOD_TAGS}
+    if len(moods) > 1:
+        moods.discard('neutral')
+    return next(iter(moods)) if len(moods) == 1 else ''
+
+
+def jamendo_metadata(info):
+    info = info if isinstance(info, dict) else {}
+    raw = info.get('tags')
+    raw = raw if isinstance(raw, dict) else {}
+
+    def group(name):
+        values = raw.get(name)
+        return tags_for(values) if isinstance(values, list) else []
+
+    genres, descriptions, instruments = group('genres'), group('vartags'), group('instruments')
+    mood_reported = bool(descriptions)
+    primary = next((tag for tag in genres if tag in JAMENDO_GENRES or tag == 'phonk'), None)
+    genre = primary or next((key for key in map(genre_for, genres) if key != 'other'), 'other')
+    voice = info.get('vocalinstrumental')
+    if voice in ('vocal', 'instrumental') and not {'vocal', 'instrumental'}.intersection(descriptions):
+        descriptions.append(voice)
+    speed = str(info.get('speed')).strip().lower()
+    tempo = {'low': 'slow', 'verylow': 'slow', 'medium': 'medium',
+             'high': 'fast', 'veryhigh': 'fast'}.get(speed, '')
+    return {
+        'genre': genre, 'mood': mood_for(descriptions), 'tempo': tempo,
+        'tags': tags_for(genres + descriptions + instruments),
+        'genre_reported': bool(genres), 'mood_reported': mood_reported,
+        'tags_reported': all(isinstance(raw.get(key), list) for key in ('genres', 'vartags', 'instruments')),
+    }
 
 
 @dataclass
@@ -167,6 +221,9 @@ class CatalogTrack:
     album_reported: bool = True
     album_artwork: str = ''
     artist_listing_reported: bool = True
+    genre_reported: bool = True
+    mood_reported: bool = True
+    tags_reported: bool = True
 
     @property
     def usable(self):
@@ -360,14 +417,17 @@ class Jamendo:
                 return rows
         return []
 
-    def tracks(self, limit):
-        genres = ('indie', 'rock', 'hiphop', 'jazz', 'pop', 'classical', 'electronic')
+    def tracks(self, limit, *, exclude_artists=None):
+        genres = JAMENDO_GENRES
         # Leave room for artists who appear in several genres or have too few eligible tracks.
         artists_per_genre = (limit - 1) // (len(genres) * MIN_ARTIST_TRACKS) + 3
-        groups = [
-            self.rows(tags=genre, groupby='artist_id', limit=artists_per_genre, order='popularity_month')
-            for genre in genres
-        ]
+        if exclude_artists is None:
+            groups = [
+                self.rows(tags=genre, groupby='artist_id', limit=artists_per_genre, order='popularity_month')
+                for genre in genres
+            ]
+        else:
+            groups = [self.new_artists(genre, artists_per_genre, exclude_artists) for genre in genres]
         seeds = []
         previous = {}
         for group in zip_longest(*groups):
@@ -379,6 +439,25 @@ class Jamendo:
                     previous[key] = row
                     seeds.append(self.parse(row))
         return self.expand(seeds)
+
+    def new_artists(self, genre, count, excluded):
+        # A repeated extension should move past the same top artists, even for small batches.
+        size = min(100, max(30, count * 2))
+        found = {}
+        seen = set()
+        for offset in range(0, len(excluded) + count + size, size):
+            rows = self.rows(tags=genre, groupby='artist_id', limit=size, offset=offset, order='popularity_month')
+            before = len(seen)
+            for row in rows:
+                artist = str(row.get('artist_id') or '')
+                seen.add(artist)
+                if artist and artist not in excluded and artist not in found and self.parse(row).usable:
+                    found[artist] = row
+                    if len(found) == count:
+                        return list(found.values())
+            if len(rows) < size or len(seen) == before:
+                break
+        return list(found.values())
 
     def search(self, query):
         needle = query.casefold()
@@ -467,9 +546,6 @@ class Jamendo:
         return tracks
 
     def parse(self, row):
-        info = row.get('musicinfo') or {}
-        raw_tags = info.get('tags') or {}
-        genres = raw_tags.get('genres') or []
         raw_license = row.get('license_ccurl')
         license_url = creative_commons(raw_license)
         declared_license = https(re.sub(r'^http://', 'https://', raw_license)) if isinstance(raw_license, str) else ''
@@ -483,10 +559,7 @@ class Jamendo:
             album_id=album_id, album_title=str(row.get('album_name') or '')[:200],
             album_url=f'https://www.jamendo.com/album/{quote(album_id)}' if album_id else '',
             album_reported='album_id' in row, album_artwork=https(row.get('album_image')),
-            genre=next((genre for genre in map(genre_for, genres) if genre != 'other'), 'other'),
-            tempo={'low': 'slow', 'verylow': 'slow', 'medium': 'medium',
-                   'high': 'fast', 'veryhigh': 'fast'}.get(info.get('speed'), ''),
-            tags=tags_for(genres + (raw_tags.get('vartags') or []) + (raw_tags.get('instruments') or [])),
+            **jamendo_metadata(row.get('musicinfo')),
             license=license_url,
             duration=number(row.get('duration')),
             release_year=year(row.get('releasedate')),
@@ -605,6 +678,7 @@ def _reconcile_tracks(provider, items, *, catalog_at=None):
     artists, _, _ = _sync_rows(Artist, provider, artist_fields, lambda _: {'moderation_status': 'approved', 'catalog_listed': False})
     approved = {'moderation_status': PublicationStatus.APPROVED, 'published_at': timezone.now()}
     track_fields = {}
+    initial_tags = {}
     album_fields = {}
     album_defaults = {}
     memberships = {}
@@ -633,13 +707,26 @@ def _reconcile_tracks(provider, items, *, catalog_at=None):
             'release_year': item.release_year, 'is_explicit': item.explicit,
             'waveform_peaks': item.waveform_peaks,
         }
+        if provider == 'jamendo':
+            # Missing optional details in a partial response must not erase known values.
+            for name in ('artwork_url', 'release_year', 'tempo', 'tags', 'waveform_peaks'):
+                if not metadata[name]:
+                    del metadata[name]
+            if not item.mood_reported:
+                del metadata['mood']
+            if not item.genre_reported:
+                del metadata['genre']
+            if not item.tags_reported and item.tags:
+                initial_tags[item.id] = metadata.pop('tags')
         if release_type:
             metadata['release_type'] = release_type
         if catalog_at is not None:
             metadata['source_catalog_at'] = catalog_at
         track_fields[item.id] = metadata
 
-    tracks, created, updated = _sync_rows(Track, provider, track_fields, lambda _: approved)
+    tracks, created, updated = _sync_rows(Track, provider, track_fields, lambda key: {
+        **approved, 'genre': 'other', 'tags': initial_tags.get(key, []),
+    })
     albums, _, _ = _sync_rows(Album, provider, album_fields, album_defaults.__getitem__)
     changed_entries = _sync_album_entries(provider, {
         tracks[key].pk: albums[album_key].pk if album_key else None for key, album_key in memberships.items()
@@ -661,6 +748,21 @@ def refresh_batch(provider, items, removed_ids):
         source_provider=provider, pk__in=removed_ids, source_available=True,
     ).update(source_available=False)
     return imported, updated, unavailable
+
+
+def distinct_recordings(items):
+    """Skip repeat releases within discovery, keeping different versions and incomplete waveforms."""
+    seen = set()
+    for item in items:
+        if not item.usable or not item.artist_listed:
+            continue
+        if len(item.waveform_peaks) >= 16 and len(set(item.waveform_peaks)) > 1:
+            title = ' '.join(item.title.casefold().split())
+            key = item.artist_id, title, item.duration, tuple(item.waveform_peaks)
+            if key in seen:
+                continue
+            seen.add(key)
+        yield item
 
 
 def select_batch(items, limit, established):
